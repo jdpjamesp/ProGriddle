@@ -4,6 +4,18 @@ A port of the deck building card game, for 2 to 4 players, one human and the res
 
 Namespace `ProGriddle.Games.Dominion`, folder `src/ProGriddle/Games/Dominion`. Run file `run/run-dominion.p` with `Arcade: Dominion | ...` and `Category: Cards`. Needs only Core and Engine, so it stays headless testable.
 
+## Quality bar
+
+The owner wants this to feel like a professional, shipped game, as good as the pixel canvas allows. That shapes the plan:
+- The art brief (`dominion-art-brief.md`) asks the designer for a style guide, every interactive state, motion with timings and easing, a possible larger canvas (up to 960 x 600) and a self critique.
+- Phase 2 is not done at "playable": it includes the "cannot" feedback and hint bar, hover and zoom, eased card moves, the shuffle, buy and trash effects, and a title, setup and end flow that feel finished.
+- The canvas size is not fixed until the designer answers, so the painter takes it from `DominionLook` rather than hard coding 640 x 400.
+- Brain pacing, log and animation speed are tuned by playing, and phase 4 includes a pass for rough edges (alignment, text clipping, every state) checked with preview BMPs at 1x.
+
+## Layout model
+
+The screen shows one player's area at a time, as a well liked online version does, which keeps 4 players readable: a player list column at the side (name, score, turn marker, hand count) where a click selects the viewed player (`DominionUi:ViewedSeat`), the 7 fixed piles in two narrow columns on the left, the 10 kingdom piles in a 5 by 2 grid in the middle, a status bar ("1 ACTION | 1 BUY | coin 0") with a hint line under it and a phase button (END ACTIONS, END BUYS) at its end plus AUTOPLAY TREASURES, the trash top right, the viewed player's hand, deck, discard and played cards below. The table cards show only title, picture, cost and count; a button opens a separate supply details screen (`FootballMode`-style `DominionMode:Details`) with the 10 kingdom cards at full size and their rules text, also reachable from setup, and hovering or right clicking a card still zooms it. This is a layout reference only: the look, art and text are the designer's own. The human's hand is hidden or dimmed while an opponent is viewed, and a computer's hand is never shown.
+
 ## Design decisions
 
 - **Turn based, mouse first.** `DominionGame` is an `ITurnBasedGame` plus `IAnimated`, so the clock paces the computer players' moves. Keys are a fallback for every click.
