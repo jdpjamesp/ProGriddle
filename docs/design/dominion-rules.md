@@ -39,7 +39,7 @@ Some cards stop the game and ask a player something. Nothing else can happen unt
 | Card | Cost | Types | What it does |
 |---|---|---|---|
 | Cellar | 2 | Action | +1 Action. Discard any number of cards (none is allowed), then draw that many. |
-| Moat | 2 | Action, Reaction | +2 Cards. When another player plays an attack, you may reveal this from your hand to be unaffected by it. |
+| Moat | 2 | Action, Reaction | +2 Cards. When attacked, you may show this from your hand to be safe. |
 | Village | 3 | Action | +1 Card, +2 Actions. |
 | Woodcutter | 3 | Action | +1 Buy, +2 Coins. |
 | Workshop | 3 | Action | Gain a card costing up to 4 coins. |

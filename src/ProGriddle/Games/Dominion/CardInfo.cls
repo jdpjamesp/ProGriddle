@@ -103,7 +103,7 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:Province THEN RETURN "6 Victory Points".
             WHEN CardKind:Curse THEN RETURN "-1 Victory Point".
             WHEN CardKind:Cellar THEN RETURN "+1 Action|Discard any number of cards, then draw that many.".
-            WHEN CardKind:Moat THEN RETURN "+2 Cards|When another player plays an Attack, you may reveal this from your hand to be unaffected by it.".
+            WHEN CardKind:Moat THEN RETURN "+2 Cards|When attacked, you may show this from your hand to be safe.".
             WHEN CardKind:Village THEN RETURN "+1 Card|+2 Actions".
             WHEN CardKind:Woodcutter THEN RETURN "+1 Buy|+2 Coins".
             WHEN CardKind:Workshop THEN RETURN "Gain a card costing up to 4 Coins.".

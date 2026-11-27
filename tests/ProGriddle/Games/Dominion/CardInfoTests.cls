@@ -76,6 +76,38 @@ CLASS ProGriddle.Games.Dominion.CardInfoTests:
         Assert:Equals(0, CardInfo:Points(INTEGER(CardKind:Gold))).
     END METHOD.
 
+    /* Lines a rules text takes on a zoom card: words wrapped at 18 letters, one paragraph at a time, and one blank line between the plus lines and the rest. */
+    METHOD PRIVATE INTEGER LinesFor(INPUT pcText AS CHARACTER):
+        VAR INTEGER p.
+        VAR INTEGER w.
+        VAR INTEGER used.
+        VAR INTEGER wrapped.
+        VAR CHARACTER para.
+        VAR CHARACTER oneWord.
+        DO p = 1 TO NUM-ENTRIES(pcText, "|"):
+            para = ENTRY(p, pcText, "|").
+            used = 0.
+            wrapped = wrapped + 1.
+            DO w = 1 TO NUM-ENTRIES(para, " "):
+                oneWord = ENTRY(w, para, " ").
+                IF used = 0 THEN used = LENGTH(oneWord).
+                ELSE IF used + 1 + LENGTH(oneWord) <= 18 THEN used = used + 1 + LENGTH(oneWord).
+                ELSE ASSIGN wrapped = wrapped + 1
+                            used = LENGTH(oneWord).
+            END.
+        END.
+        IF NUM-ENTRIES(pcText, "|") > 1 THEN wrapped = wrapped + 1.
+        RETURN wrapped.
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID EveryRulesTextFitsTheSixLinesOfEighteenLettersOfAZoomCard():
+        VAR INTEGER i.
+        DO i = 0 TO CardInfo:LastKingdom():
+            Assert:IsTrue(LinesFor(CardInfo:RulesText(i)) <= 6).
+        END.
+    END METHOD.
+
     @Test.
     METHOD PUBLIC VOID EveryCardHasRulesText():
         VAR INTEGER i.
