@@ -374,6 +374,27 @@ CLASS ProGriddle.Engine.PixelCanvas FINAL:
         END.
     END METHOD.
 
+    /* Puts one colour on every other cell of a rectangle, in a chessboard pattern: the cells where the column plus the row plus piPhase is even
+       (piPhase 0 or 1). A half dim with no blending, for the table behind a dialog or a card that cannot be chosen. Only the colour is set, the
+       kind stays as it was. The part outside the board is skipped. In a batch it works on the batch's memory, outside one a cell at a time. */
+    METHOD PUBLIC VOID CheckerRect(INPUT piX AS INTEGER, INPUT piY AS INTEGER, INPUT piWidth AS INTEGER, INPUT piHeight AS INTEGER,
+                                   INPUT piColour AS INTEGER, INPUT piPhase AS INTEGER):
+        VAR INTEGER x.
+        VAR INTEGER y.
+        VAR INTEGER x0.
+        VAR INTEGER x1.
+        VAR INTEGER viewBase.
+        x0 = MAXIMUM(piX, 0).
+        x1 = MINIMUM(piX + piWidth - 1, mWidth - 1).
+        viewBase = (mView - 1) * mWidth * mHeight * 4 + 1.
+        DO y = MAXIMUM(piY, 0) TO MINIMUM(piY + piHeight - 1, mHeight - 1):
+            DO x = x0 + ((x0 + y + piPhase) MODULO 2) TO x1 BY 2:
+                IF mBatch THEN PUT-LONG(mWork, viewBase + (y * mWidth + x) * 4) = piColour.
+                ELSE mStore:SetCellAt(mView, y * mWidth + x, piColour).
+            END.
+        END.
+    END METHOD.
+
     /* Fills a rectangle with one colour and one kind, a row at a time: the first row is made once and the others are copied from it,
        so a plate of a hundred cells is far quicker than the same lines drawn one by one. The part outside the board is skipped. In a
        batch it goes into the batch. */

@@ -29,7 +29,7 @@ CLASS ProGriddle.Engine.PixelStamp FINAL:
         GET.
         PRIVATE SET.
 
-    /* How many runs of neighbouring coloured pixels there are along the rows (a card with round corners has a run or two a row). */
+    /* How many runs of neighbouring coloured pixels there are along the rows (a card with round corners has a run or two in a row). */
     DEFINE PUBLIC PROPERTY RunCount AS INTEGER NO-UNDO
         GET.
         PRIVATE SET.

@@ -105,6 +105,29 @@ CLASS ProGriddle.Engine.PixelCanvasTests:
         SET-SIZE(colours) = 0.
     END METHOD.
 
+    @Test.
+    METHOD PUBLIC VOID CheckerRectColoursEveryOtherCellWherePhaseColumnAndRowAddUpEven():
+        mCanvas:BeginBatch().
+        mCanvas:CheckerRect(2, 1, 4, 3, 77, 0).
+        mCanvas:EndBatch().
+        Assert:Equals(100, mCanvas:ColourAt(2, 1)).
+        Assert:Equals(77, mCanvas:ColourAt(3, 1)).
+        Assert:Equals(100, mCanvas:ColourAt(4, 1)).
+        Assert:Equals(77, mCanvas:ColourAt(2, 2)).
+        Assert:Equals(100, mCanvas:ColourAt(3, 2)).
+        Assert:Equals(100, mCanvas:ColourAt(1, 2)).
+        Assert:Equals(100, mCanvas:ColourAt(6, 2)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID CheckerRectPhaseOneGivesTheOtherCellsAndWorksOutsideABatchAndOffTheBoard():
+        mCanvas:CheckerRect(10, 8, 6, 6, 55, 1).
+        Assert:Equals(55, mCanvas:ColourAt(11, 8)).
+        Assert:Equals(100, mCanvas:ColourAt(10, 8)).
+        Assert:Equals(55, mCanvas:ColourAt(10, 9)).
+        Assert:Equals(55, mCanvas:ColourAt(11, 8)).
+    END METHOD.
+
     /* ---- building it ---- */
 
     @Test.
