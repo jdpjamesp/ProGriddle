@@ -52,6 +52,39 @@ CLASS ProGriddle.Engine.PixelStampTests:
     END METHOD.
 
     @Test.
+    METHOD PUBLIC VOID ARunIsAStretchOfColouredPixelsAlongOneRow():
+        VAR PixelStamp s = Stamp().
+        /* red, nothing, blue / nothing, green, white: three runs */
+        Assert:Equals(3, s:RunCount).
+        s:Dispose().
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID DrawRunsToGivesTheSameResultAsDrawToInABatch():
+        VAR PixelStamp s = Stamp().
+        VAR INTEGER x.
+        VAR INTEGER y.
+        VAR INTEGER expected.
+        VAR INTEGER[12] viaCells.
+        s:DrawTo(mCanvas, 5, 4).
+        DO y = 0 TO 11:
+            viaCells[y + 1] = mCanvas:ColourAt(5 + y MODULO 3, 4 + INTEGER(TRUNCATE(y / 3, 0))).
+        END.
+        mCanvas:Restore().
+        mCanvas:BeginBatch().
+        s:DrawRunsTo(mCanvas, 5, 4).
+        mCanvas:EndBatch().
+        DO y = 0 TO 11:
+            expected = mCanvas:ColourAt(5 + y MODULO 3, 4 + INTEGER(TRUNCATE(y / 3, 0))).
+            Assert:Equals(viaCells[y + 1], expected).
+        END.
+        Assert:Equals(10, mCanvas:ColourAt(5, 4)).
+        Assert:Equals(100, mCanvas:ColourAt(6, 4)).
+        Assert:Equals(40, mCanvas:ColourAt(7, 5)).
+        s:Dispose().
+    END METHOD.
+
+    @Test.
     METHOD PUBLIC VOID AStampOfNoBufferIsRefused():
         VAR LOGICAL refused.
         VAR PixelBuffer noPicture.

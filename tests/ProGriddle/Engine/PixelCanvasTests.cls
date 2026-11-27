@@ -37,6 +37,74 @@ CLASS ProGriddle.Engine.PixelCanvasTests:
         mGrid = ?.
     END METHOD.
 
+    /* ---- runs of colours ---- */
+
+    METHOD PRIVATE MEMPTR Colours():
+        VAR MEMPTR made.
+        VAR INTEGER i.
+        SET-SIZE(made) = 5 * 4.
+        DO i = 0 TO 4:
+            PUT-LONG(made, i * 4 + 1) = 200 + i.
+        END.
+        RETURN made.
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID PutRunInABatchCopiesTheColoursOntoOneRowAndLeavesKindsAlone():
+        VAR MEMPTR colours = Colours().
+        mCanvas:Plot(6, 4, {&KIND-ALIEN}, 150).
+        mCanvas:BeginBatch().
+        mCanvas:PutRun(colours, 0, 5, 2, 4).
+        mCanvas:EndBatch().
+        Assert:Equals(200, mCanvas:ColourAt(2, 4)).
+        Assert:Equals(204, mCanvas:ColourAt(6, 4)).
+        Assert:Equals(100, mCanvas:ColourAt(7, 4)).
+        Assert:Equals(100, mCanvas:ColourAt(1, 4)).
+        Assert:Equals({&KIND-ALIEN}, mCanvas:KindAt(6, 4)).
+        SET-SIZE(colours) = 0.
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID PutRunOutsideABatchGivesTheSameResultACellAtATime():
+        VAR MEMPTR colours = Colours().
+        mCanvas:PutRun(colours, 4, 3, 5, 2).
+        Assert:Equals(201, mCanvas:ColourAt(5, 2)).
+        Assert:Equals(203, mCanvas:ColourAt(7, 2)).
+        Assert:Equals(100, mCanvas:ColourAt(8, 2)).
+        SET-SIZE(colours) = 0.
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID PutRunSkipsThePartOffTheBoardAtEitherEndAndAnyRowOffIt():
+        VAR MEMPTR colours = Colours().
+        mCanvas:BeginBatch().
+        mCanvas:PutRun(colours, 0, 5, -2, 0).
+        mCanvas:PutRun(colours, 0, 5, 10, 1).
+        mCanvas:PutRun(colours, 0, 5, 0, -1).
+        mCanvas:PutRun(colours, 0, 5, 0, 10).
+        mCanvas:EndBatch().
+        Assert:Equals(202, mCanvas:ColourAt(0, 0)).
+        Assert:Equals(204, mCanvas:ColourAt(2, 0)).
+        Assert:Equals(200, mCanvas:ColourAt(10, 1)).
+        Assert:Equals(201, mCanvas:ColourAt(11, 1)).
+        Assert:Equals(100, mCanvas:ColourAt(0, 9)).
+        SET-SIZE(colours) = 0.
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID PutRunRefusesAColourListThatIsTooShort():
+        VAR MEMPTR colours = Colours().
+        VAR LOGICAL refused.
+        DO ON ERROR UNDO, THROW:
+            mCanvas:PutRun(colours, 8, 5, 0, 0).
+            CATCH e AS GridException:
+                refused = TRUE.
+            END CATCH.
+        END.
+        Assert:IsTrue(refused).
+        SET-SIZE(colours) = 0.
+    END METHOD.
+
     /* ---- building it ---- */
 
     @Test.

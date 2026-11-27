@@ -349,6 +349,31 @@ CLASS ProGriddle.Engine.PixelCanvas FINAL:
         END.
     END METHOD.
 
+    /* Colours one run of cells in a row in one block copy, which is how a PixelStamp is drawn quickly (DrawRunsTo): piCount colours,
+       four bytes each, taken from pmColours piOffset bytes in, go onto the board from (piX, piY) to the right. Only the colour is set,
+       the kind stays as it was. The part outside the board is skipped. In a batch it is one block copy, outside one it is a cell at
+       a time. Throws GridException when pmColours is too short. */
+    METHOD PUBLIC VOID PutRun(INPUT pmColours AS MEMPTR, INPUT piOffset AS INTEGER, INPUT piCount AS INTEGER, INPUT piX AS INTEGER, INPUT piY AS INTEGER):
+        VAR INTEGER cutOff.
+        VAR INTEGER n.
+        VAR INTEGER x.
+        VAR INTEGER i.
+        IF piCount < 1 OR piY < 0 OR piY >= mHeight THEN RETURN.
+        IF GET-SIZE(pmColours) < piOffset + piCount * 4 THEN
+            UNDO, THROW NEW GridException(SUBSTITUTE("A run of &1 colours at &2 needs &3 bytes, not &4", piCount, piOffset, piOffset + piCount * 4, GET-SIZE(pmColours))).
+        n = piCount.
+        x = piX.
+        IF x < 0 THEN ASSIGN cutOff = - x
+                             n = n + x
+                             x = 0.
+        IF x + n > mWidth THEN n = mWidth - x.
+        IF n <= 0 THEN RETURN.
+        IF mBatch THEN COPY-LOB FROM pmColours STARTING AT piOffset + cutOff * 4 + 1 FOR n * 4 TO mWork OVERLAY AT (mView - 1) * mWidth * mHeight * 4 + (piY * mWidth + x) * 4 + 1.
+        ELSE DO i = 0 TO n - 1:
+            mStore:SetCellAt(mView, piY * mWidth + x + i, GET-LONG(pmColours, piOffset + (cutOff + i) * 4 + 1)).
+        END.
+    END METHOD.
+
     /* Fills a rectangle with one colour and one kind, a row at a time: the first row is made once and the others are copied from it,
        so a plate of a hundred cells is far quicker than the same lines drawn one by one. The part outside the board is skipped. In a
        batch it goes into the batch. */

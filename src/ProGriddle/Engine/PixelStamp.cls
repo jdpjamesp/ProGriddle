@@ -18,12 +18,19 @@ CLASS ProGriddle.Engine.PixelStamp FINAL:
     /* the colour of every pixel, row by row, four bytes each, -1 for none, kept to answer ColourAt (a MEMPTR, because an array of
        whole numbers cannot hold more than about 8000) */
     VAR PRIVATE MEMPTR mColour.
+    /* the runs of coloured pixels along the rows, three whole numbers each: the row, the column the run starts at, and its length */
+    VAR PRIVATE MEMPTR mRuns.
 
     DEFINE PUBLIC PROPERTY Width AS INTEGER NO-UNDO
         GET.
         PRIVATE SET.
 
     DEFINE PUBLIC PROPERTY Height AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* How many runs of neighbouring coloured pixels there are along the rows (a card with round corners has a run or two a row). */
+    DEFINE PUBLIC PROPERTY RunCount AS INTEGER NO-UNDO
         GET.
         PRIVATE SET.
 
@@ -67,24 +74,50 @@ CLASS ProGriddle.Engine.PixelStamp FINAL:
     METHOD PUBLIC VOID Dispose():
         SET-SIZE(mCells) = 0.
         SET-SIZE(mColour) = 0.
+        SET-SIZE(mRuns) = 0.
     END METHOD.
 
-    /* Works the list of coloured cells out of the colour of every pixel. */
+    /* Works the list of coloured cells, and the list of runs along the rows, out of the colour of every pixel. */
     METHOD PRIVATE VOID BuildCells():
         VAR INTEGER i.
         VAR INTEGER o.
+        VAR INTEGER r.
         VAR INTEGER colour.
+        VAR LOGICAL inRun.
         DO i = 0 TO Width * Height - 1:
-            IF GET-LONG(mColour, i * 4 + 1) >= 0 THEN Count = Count + 1.
+            IF i MODULO Width = 0 THEN inRun = FALSE.
+            IF GET-LONG(mColour, i * 4 + 1) >= 0 THEN
+            DO:
+                Count = Count + 1.
+                IF NOT inRun THEN RunCount = RunCount + 1.
+                inRun = TRUE.
+            END.
+            ELSE inRun = FALSE.
         END.
         IF Count > 0 THEN SET-SIZE(mCells) = Count * 12.
+        IF RunCount > 0 THEN SET-SIZE(mRuns) = RunCount * 12.
+        r = -1.
         DO i = 0 TO Width * Height - 1:
+            IF i MODULO Width = 0 THEN inRun = FALSE.
             colour = GET-LONG(mColour, i * 4 + 1).
-            IF colour < 0 THEN NEXT.
+            IF colour < 0 THEN
+            DO:
+                inRun = FALSE.
+                NEXT.
+            END.
             PUT-LONG(mCells, o * 12 + 1) = i MODULO Width.
             PUT-LONG(mCells, o * 12 + 5) = INTEGER(TRUNCATE(i / Width, 0)).
             PUT-LONG(mCells, o * 12 + 9) = colour.
             o = o + 1.
+            IF NOT inRun THEN
+            DO:
+                r = r + 1.
+                PUT-LONG(mRuns, r * 12 + 1) = INTEGER(TRUNCATE(i / Width, 0)).
+                PUT-LONG(mRuns, r * 12 + 5) = i MODULO Width.
+                PUT-LONG(mRuns, r * 12 + 9) = 0.
+                inRun = TRUE.
+            END.
+            PUT-LONG(mRuns, r * 12 + 9) = GET-LONG(mRuns, r * 12 + 9) + 1.
         END.
     END METHOD.
 
@@ -102,6 +135,22 @@ CLASS ProGriddle.Engine.PixelStamp FINAL:
         IF NOT VALID-OBJECT(poCanvas) THEN UNDO, THROW NEW GridException("There is no canvas to draw on").
         IF Count > 0 AND GET-SIZE(mCells) = 0 THEN UNDO, THROW NEW GridException("This pixel stamp has been disposed of").
         IF Count > 0 THEN poCanvas:PutCells(mCells, Count, piX, piY).
+    END METHOD.
+
+    /* Copies the stamp onto a canvas like DrawTo, but a run of pixels at a time (one block copy for each run) instead of a pixel at a time, which is
+       many times quicker for a big picture such as a card. It is quick only inside a canvas batch (BeginBatch), and outside one it is as slow as
+       DrawTo. Throws GridException for no canvas, or a stamp that has been disposed of. */
+    METHOD PUBLIC VOID DrawRunsTo(INPUT poCanvas AS PixelCanvas, INPUT piX AS INTEGER, INPUT piY AS INTEGER):
+        VAR INTEGER r.
+        VAR INTEGER rowAt.
+        VAR INTEGER colAt.
+        IF NOT VALID-OBJECT(poCanvas) THEN UNDO, THROW NEW GridException("There is no canvas to draw on").
+        IF Count > 0 AND GET-SIZE(mColour) = 0 THEN UNDO, THROW NEW GridException("This pixel stamp has been disposed of").
+        DO r = 0 TO RunCount - 1:
+            rowAt = GET-LONG(mRuns, r * 12 + 1).
+            colAt = GET-LONG(mRuns, r * 12 + 5).
+            poCanvas:PutRun(mColour, (rowAt * Width + colAt) * 4, GET-LONG(mRuns, r * 12 + 9), piX + colAt, piY + rowAt).
+        END.
     END METHOD.
 
     /* Copies the stamp into the background of a canvas with its top left at piX, piY, so it stays there (a scorch on a land that
