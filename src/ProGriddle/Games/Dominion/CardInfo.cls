@@ -92,6 +92,58 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
         END CASE.
     END METHOD.
 
+    /* The tone row of the card's frame: the most specific type wins, so an attack has the Attack frame and a reaction the Reaction frame,
+       whatever else they are. */
+    METHOD PUBLIC STATIC DominionRow FrameRow(INPUT piCard AS INTEGER):
+        IF IsAttack(piCard) THEN RETURN DominionRow:Attack.
+        IF IsReaction(piCard) THEN RETURN DominionRow:Reaction.
+        CASE TypeOf(piCard):
+            WHEN CardType:TreasureCard THEN RETURN DominionRow:Treasure.
+            WHEN CardType:VictoryCard THEN RETURN DominionRow:Victory.
+            WHEN CardType:CurseCard THEN RETURN DominionRow:Curse.
+            OTHERWISE RETURN DominionRow:Action.
+        END CASE.
+    END METHOD.
+
+    /* The word of the card's frame type on a table card: TREASURE, VICTORY, ACTION, ATTACK, REACTION or CURSE. */
+    METHOD PUBLIC STATIC CHARACTER FrameWord(INPUT piCard AS INTEGER):
+        RETURN CAPS(STRING(FrameRow(piCard))).
+    END METHOD.
+
+    /* Every type of the card, in the order the zoom card shows them, as a comma list of the type names: "TREASURE", "VICTORY", "CURSE", "ACTION", "ACTION,ATTACK" or "ACTION,REACTION". */
+    METHOD PUBLIC STATIC CHARACTER TypeNames(INPUT piCard AS INTEGER):
+        CASE TypeOf(piCard):
+            WHEN CardType:TreasureCard THEN RETURN "TREASURE".
+            WHEN CardType:VictoryCard THEN RETURN "VICTORY".
+            WHEN CardType:CurseCard THEN RETURN "CURSE".
+            OTHERWISE RETURN "ACTION" + (IF IsAttack(piCard) THEN ",ATTACK" ELSE IF IsReaction(piCard) THEN ",REACTION" ELSE "").
+        END CASE.
+    END METHOD.
+
+    /* What the card does, as the short line on a table card: a comma list of tokens, each "text:icon" with the icon one of coin, vp, card, action or buy, or empty for a word. For example "+1:card,+2:action" or "TRASH:,+2:". */
+    METHOD PUBLIC STATIC CHARACTER Glance(INPUT piCard AS INTEGER):
+        CASE CardKind:GetEnum(piCard):
+            WHEN CardKind:Copper THEN RETURN "+1:coin".
+            WHEN CardKind:Silver THEN RETURN "+2:coin".
+            WHEN CardKind:Gold THEN RETURN "+3:coin".
+            WHEN CardKind:Estate THEN RETURN "1:vp".
+            WHEN CardKind:Duchy THEN RETURN "3:vp".
+            WHEN CardKind:Province THEN RETURN "6:vp".
+            WHEN CardKind:Curse THEN RETURN "-1:vp".
+            WHEN CardKind:Cellar THEN RETURN "+1:action,SWAP:".
+            WHEN CardKind:Moat THEN RETURN "+2:card,SAFE:".
+            WHEN CardKind:Village THEN RETURN "+1:card,+2:action".
+            WHEN CardKind:Woodcutter THEN RETURN "+1:buy,+2:coin".
+            WHEN CardKind:Workshop THEN RETURN "GAIN:,4:coin".
+            WHEN CardKind:Smithy THEN RETURN "+3:card".
+            WHEN CardKind:Militia THEN RETURN "+2:coin,HIT:".
+            WHEN CardKind:Remodel THEN RETURN "TRASH:,+2:".
+            WHEN CardKind:Market THEN RETURN "+1:card,+1:action,+1:buy,+1:coin".
+            WHEN CardKind:CouncilRoom THEN RETURN "+4:card,+1:buy".
+            OTHERWISE UNDO, THROW NEW GridException("No glance line for card " + STRING(piCard)).
+        END CASE.
+    END METHOD.
+
     /* The rules text, one paragraph per entry, separated by a vertical bar. */
     METHOD PUBLIC STATIC CHARACTER RulesText(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
@@ -109,7 +161,7 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:Workshop THEN RETURN "Gain a card costing up to 4 Coins.".
             WHEN CardKind:Smithy THEN RETURN "+3 Cards".
             WHEN CardKind:Militia THEN RETURN "+2 Coins|Each other player discards down to 3 cards in hand.".
-            WHEN CardKind:Remodel THEN RETURN "Trash a card from your hand. Gain a card costing up to 2 Coins more than it.".
+            WHEN CardKind:Remodel THEN RETURN "Trash a card from your hand. Gain a card costing up to 2 more than it.".
             WHEN CardKind:Market THEN RETURN "+1 Card|+1 Action|+1 Buy|+1 Coin".
             WHEN CardKind:CouncilRoom THEN RETURN "+4 Cards|+1 Buy|Each other player draws a card.".
             OTHERWISE UNDO, THROW NEW GridException("No rules text for card " + STRING(piCard)).

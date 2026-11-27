@@ -45,7 +45,7 @@ Some cards stop the game and ask a player something. Nothing else can happen unt
 | Workshop | 3 | Action | Gain a card costing up to 4 coins. |
 | Smithy | 4 | Action | +3 Cards. |
 | Militia | 4 | Action, Attack | +2 Coins. Each other player discards down to 3 cards in hand. |
-| Remodel | 4 | Action | Trash a card from your hand. Gain a card costing up to 2 coins more than it. |
+| Remodel | 4 | Action | Trash a card from your hand. Gain a card costing up to 2 more than it. |
 | Market | 5 | Action | +1 Card, +1 Action, +1 Buy, +1 Coin. |
 | Council Room | 5 | Action | +4 Cards, +1 Buy. Each other player draws a card. |
 

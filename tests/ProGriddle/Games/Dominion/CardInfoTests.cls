@@ -109,6 +109,44 @@ CLASS ProGriddle.Games.Dominion.CardInfoTests:
     END METHOD.
 
     @Test.
+    METHOD PUBLIC VOID TheFrameRowIsTheMostSpecificTypeAndTheWordIsItsName():
+        Assert:IsTrue(CardInfo:FrameRow(INTEGER(CardKind:Militia)) = DominionRow:Attack).
+        Assert:IsTrue(CardInfo:FrameRow(INTEGER(CardKind:Moat)) = DominionRow:Reaction).
+        Assert:IsTrue(CardInfo:FrameRow(INTEGER(CardKind:Market)) = DominionRow:Action).
+        Assert:IsTrue(CardInfo:FrameRow(INTEGER(CardKind:Silver)) = DominionRow:Treasure).
+        Assert:IsTrue(CardInfo:FrameRow(INTEGER(CardKind:Duchy)) = DominionRow:Victory).
+        Assert:IsTrue(CardInfo:FrameRow(INTEGER(CardKind:Curse)) = DominionRow:Curse).
+        Assert:Equals("ATTACK", CardInfo:FrameWord(INTEGER(CardKind:Militia))).
+        Assert:Equals("TREASURE", CardInfo:FrameWord(INTEGER(CardKind:Copper))).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TypeNamesListEveryTypeOfACard():
+        Assert:Equals("TREASURE", CardInfo:TypeNames(INTEGER(CardKind:Gold))).
+        Assert:Equals("VICTORY", CardInfo:TypeNames(INTEGER(CardKind:Province))).
+        Assert:Equals("CURSE", CardInfo:TypeNames(INTEGER(CardKind:Curse))).
+        Assert:Equals("ACTION", CardInfo:TypeNames(INTEGER(CardKind:Village))).
+        Assert:Equals("ACTION,ATTACK", CardInfo:TypeNames(INTEGER(CardKind:Militia))).
+        Assert:Equals("ACTION,REACTION", CardInfo:TypeNames(INTEGER(CardKind:Moat))).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID EveryCardHasAGlanceLineOfTokensWithAnOptionalIcon():
+        VAR INTEGER i.
+        VAR INTEGER k.
+        VAR CHARACTER glance.
+        DO i = 0 TO CardInfo:LastKingdom():
+            glance = CardInfo:Glance(i).
+            Assert:IsTrue(NUM-ENTRIES(glance) >= 1 AND NUM-ENTRIES(glance) <= 4).
+            DO k = 1 TO NUM-ENTRIES(glance):
+                Assert:Equals(2, NUM-ENTRIES(ENTRY(k, glance), ":")).
+            END.
+        END.
+        Assert:Equals("+1:card,+2:action", CardInfo:Glance(INTEGER(CardKind:Village))).
+        Assert:Equals("TRASH:,+2:", CardInfo:Glance(INTEGER(CardKind:Remodel))).
+    END METHOD.
+
+    @Test.
     METHOD PUBLIC VOID EveryCardHasRulesText():
         VAR INTEGER i.
         DO i = 0 TO CardInfo:LastKingdom():
