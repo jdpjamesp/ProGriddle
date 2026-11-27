@@ -36,6 +36,51 @@ CLASS ProGriddle.Engine.PixelStampTests:
     END METHOD.
 
     @Test.
+    METHOD PUBLIC VOID AStampOfABufferHoldsMoreThanAnArrayOfColoursCanAndDrawsLikeAnyOther():
+        VAR PixelBuffer picture = NEW PixelBuffer(128, 176).
+        VAR PixelStamp s.
+        picture:SetPixel(0, 0, 11).
+        picture:SetPixel(127, 175, 22).
+        s = NEW PixelStamp(picture).
+        picture:Dispose().
+        Assert:Equals(128, s:Width).
+        Assert:Equals(176, s:Height).
+        Assert:Equals(2, s:Count).
+        Assert:Equals(11, s:ColourAt(0, 0)).
+        Assert:Equals(22, s:ColourAt(127, 175)).
+        s:Dispose().
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID AStampOfNoBufferIsRefused():
+        VAR LOGICAL refused.
+        VAR PixelBuffer noPicture.
+        VAR PixelStamp made.
+        DO ON ERROR UNDO, THROW:
+            made = NEW PixelStamp(noPicture).
+            CATCH e AS GridException:
+                refused = TRUE.
+            END CATCH.
+        END.
+        Assert:IsTrue(refused).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID AStampOfABufferDrawsItsColouredPixelsOntoACanvas():
+        VAR PixelBuffer picture = NEW PixelBuffer(3, 2).
+        VAR PixelStamp s.
+        picture:SetPixel(0, 0, 10).
+        picture:SetPixel(2, 1, 40).
+        s = picture:ToStamp().
+        picture:Dispose().
+        s:DrawTo(mCanvas, 5, 4).
+        Assert:Equals(10, mCanvas:ColourAt(5, 4)).
+        Assert:Equals(100, mCanvas:ColourAt(6, 4)).
+        Assert:Equals(40, mCanvas:ColourAt(7, 5)).
+        s:Dispose().
+    END METHOD.
+
+    @Test.
     METHOD PUBLIC VOID AStampKnowsItsSizeItsCountAndEachPixel():
         VAR PixelStamp s.
         s = Stamp().

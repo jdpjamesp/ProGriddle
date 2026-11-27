@@ -15,8 +15,9 @@ CLASS ProGriddle.Engine.PixelStamp FINAL:
 
     /* three whole numbers a cell: across, down, and the colour */
     VAR PRIVATE MEMPTR mCells.
-    /* the colour of every pixel, row by row, -1 for none, kept to answer ColourAt */
-    VAR PRIVATE INTEGER[] mColour.
+    /* the colour of every pixel, row by row, four bytes each, -1 for none, kept to answer ColourAt (a MEMPTR, because an array of
+       whole numbers cannot hold more than about 8000) */
+    VAR PRIVATE MEMPTR mColour.
 
     DEFINE PUBLIC PROPERTY Width AS INTEGER NO-UNDO
         GET.
@@ -34,26 +35,28 @@ CLASS ProGriddle.Engine.PixelStamp FINAL:
     /* Throws GridException for a size under 1, or a list of colours that is not width times height long. */
     CONSTRUCTOR PUBLIC PixelStamp(INPUT piWidth AS INTEGER, INPUT piHeight AS INTEGER, INPUT piColours AS INTEGER EXTENT):
         VAR INTEGER i.
-        VAR INTEGER o.
         IF piWidth = ? OR piWidth < 1 OR piHeight = ? OR piHeight < 1 THEN
             UNDO, THROW NEW GridException(SUBSTITUTE("A pixel stamp is 1 x 1 or more, not &1 x &2", piWidth, piHeight)).
         IF EXTENT(piColours) <> piWidth * piHeight THEN
             UNDO, THROW NEW GridException(SUBSTITUTE("A pixel stamp of &1 x &2 needs &3 colours, not &4", piWidth, piHeight, piWidth * piHeight, EXTENT(piColours))).
         Width = piWidth.
         Height = piHeight.
-        EXTENT(mColour) = piWidth * piHeight.
+        SET-SIZE(mColour) = piWidth * piHeight * 4.
         DO i = 1 TO piWidth * piHeight:
-            mColour[i] = piColours[i].
-            IF piColours[i] >= 0 THEN Count = Count + 1.
+            PUT-LONG(mColour, (i - 1) * 4 + 1) = piColours[i].
         END.
-        IF Count > 0 THEN SET-SIZE(mCells) = Count * 12.
-        DO i = 0 TO piWidth * piHeight - 1:
-            IF mColour[i + 1] < 0 THEN NEXT.
-            PUT-LONG(mCells, o * 12 + 1) = i MODULO piWidth.
-            PUT-LONG(mCells, o * 12 + 5) = INTEGER(TRUNCATE(i / piWidth, 0)).
-            PUT-LONG(mCells, o * 12 + 9) = mColour[i + 1].
-            o = o + 1.
-        END.
+        BuildCells().
+    END CONSTRUCTOR.
+
+    /* A stamp of a finished PixelBuffer (the picture is copied, so the buffer can be disposed of). Use this for a picture of more
+       than about 8000 pixels, which an array of colours cannot hold. Throws GridException for no buffer. */
+    CONSTRUCTOR PUBLIC PixelStamp(INPUT poBuffer AS PixelBuffer):
+        IF NOT VALID-OBJECT(poBuffer) THEN UNDO, THROW NEW GridException("There is no buffer to make a stamp of").
+        Width = poBuffer:Width.
+        Height = poBuffer:Height.
+        SET-SIZE(mColour) = Width * Height * 4.
+        poBuffer:CopyColoursInto(mColour).
+        BuildCells().
     END CONSTRUCTOR.
 
     DESTRUCTOR PUBLIC PixelStamp():
@@ -63,13 +66,34 @@ CLASS ProGriddle.Engine.PixelStamp FINAL:
     /* Frees the cells. Safe to call more than once. */
     METHOD PUBLIC VOID Dispose():
         SET-SIZE(mCells) = 0.
+        SET-SIZE(mColour) = 0.
+    END METHOD.
+
+    /* Works the list of coloured cells out of the colour of every pixel. */
+    METHOD PRIVATE VOID BuildCells():
+        VAR INTEGER i.
+        VAR INTEGER o.
+        VAR INTEGER colour.
+        DO i = 0 TO Width * Height - 1:
+            IF GET-LONG(mColour, i * 4 + 1) >= 0 THEN Count = Count + 1.
+        END.
+        IF Count > 0 THEN SET-SIZE(mCells) = Count * 12.
+        DO i = 0 TO Width * Height - 1:
+            colour = GET-LONG(mColour, i * 4 + 1).
+            IF colour < 0 THEN NEXT.
+            PUT-LONG(mCells, o * 12 + 1) = i MODULO Width.
+            PUT-LONG(mCells, o * 12 + 5) = INTEGER(TRUNCATE(i / Width, 0)).
+            PUT-LONG(mCells, o * 12 + 9) = colour.
+            o = o + 1.
+        END.
     END METHOD.
 
     /* The colour of the pixel at (piX, piY) of the stamp, or -1 where it has none. Throws GridException outside it. */
     METHOD PUBLIC INTEGER ColourAt(INPUT piX AS INTEGER, INPUT piY AS INTEGER):
         IF piX = ? OR piX < 0 OR piX >= Width OR piY = ? OR piY < 0 OR piY >= Height THEN
             UNDO, THROW NEW GridException(SUBSTITUTE("Pixel (&1,&2) is outside a stamp of &3 x &4", piX, piY, Width, Height)).
-        RETURN mColour[piY * Width + piX + 1].
+        IF GET-SIZE(mColour) = 0 THEN UNDO, THROW NEW GridException("This pixel stamp has been disposed of").
+        RETURN GET-LONG(mColour, (piY * Width + piX) * 4 + 1).
     END METHOD.
 
     /* Copies the stamp onto a canvas with its top left at piX, piY. Pixels off the canvas are skipped. In a batch it goes
