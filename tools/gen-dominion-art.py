@@ -408,6 +408,95 @@ END CLASS.
 ''' % ''.join(EXTRA.keys())
 write('DominionGlyphs.cls', G)
 
+# ---------------------------------------------------------------- DominionBackdropData (section 8.1 of the design: the desk and its mats, 800 x 480)
+BW, BH = 800, 480
+MAT_SUPPLY = [(4, 4, 466, 192), (4, 196, 136, 182)]
+MAT_YOU = (4, 380, 792, 96)
+
+
+def desk_hash(a, b):
+    return ((a * 73856093) ^ (b * 19349663)) & 0xffff
+
+
+def desk_rows(mats):
+    """The desk as BH rows of letters: A Desk, B Desk Grain, C Desk Dark, D Mat, E Mat Light, F Mat Stud."""
+    g = [['A'] * BW for _ in range(BH)]
+    for y in range(BH):
+        x = -(desk_hash(y, 7) % 90)
+        while x < BW:
+            ln = 30 + desk_hash(x, y) % 120
+            if desk_hash(y, x) % 3 == 0:
+                for i in range(max(0, x), min(BW, x + ln)):
+                    g[y][i] = 'B'
+            elif desk_hash(y, x) % 11 == 0:
+                for i in range(max(0, x), min(BW, x + ln // 3)):
+                    g[y][i] = 'C'
+            x += ln + 10
+    for i in range(BW):
+        g[0][i] = 'C'
+        g[BH - 1][i] = 'C'
+    if mats:
+        for rects in (MAT_SUPPLY, [MAT_YOU]):
+            inside = set()
+            for (x, y, w, h) in rects:
+                for j in range(y, y + h):
+                    for i in range(x, x + w):
+                        inside.add((i, j))
+            for (i, j) in inside:
+                g[j][i] = 'D'
+            for (i, j) in inside:
+                if (i - 1, j) not in inside or (i, j - 1) not in inside:
+                    g[j][i] = 'E'
+                elif (i + 1, j) not in inside or (i, j + 1) not in inside:
+                    g[j][i] = 'C'
+            for (i, j) in inside:
+                edge3 = any((i + a, j + b) not in inside for a in (-3, 0, 3) for b in (-3, 0, 3))
+                edge2 = any((i + a, j + b) not in inside for a in (-2, 0, 2) for b in (-2, 0, 2))
+                if edge3 and not edge2 and (i + j) % 4 == 0:
+                    g[j][i] = 'F'
+    return [''.join(r) for r in g]
+
+
+def rle(flat):
+    out = []
+    n = 0
+    while n < len(flat):
+        ch = flat[n]
+        run = 1
+        while n + run < len(flat) and flat[n + run] == ch:
+            run += 1
+        out.append(ch + (str(run) if run > 1 else ''))
+        n += run
+    return ''.join(out)
+
+
+D = HEADER + '''/* The run length packed desk of the Dominion table: the walnut with its grain, and the leather mats of the supply and of the player's area
+   (the title screen has the desk without them). A letter is a cell (A Desk, B Desk Grain, C Desk Dark, D Mat, E Mat Light, F Mat Stud)
+   followed by how many in a row, when that is more than one, counted along the rows, one after the other. DominionBackdrop unpacks it. */
+USING Progress.Lang.*.
+USING ProGriddle.Games.Dominion.*.
+
+BLOCK-LEVEL ON ERROR UNDO, THROW.
+
+CLASS ProGriddle.Games.Dominion.DominionBackdropData FINAL:
+
+    /* The packed desk, with the mats of the table or without them. */
+    METHOD PUBLIC STATIC CHARACTER Packed(INPUT plMats AS LOGICAL):
+        VAR CHARACTER packed = "".
+'''
+for mats in (True, False):
+    data = rle(''.join(desk_rows(mats)))
+    D += '        IF %s THEN\n        DO:\n' % ('plMats' if mats else 'NOT plMats')
+    for k in range(0, len(data), 20000):
+        D += '            packed = packed + "%s".\n' % data[k:k + 20000]
+    D += '        END.\n'
+D += '''        RETURN packed.
+    END METHOD.
+
+END CLASS.
+'''
+write('DominionBackdropData.cls', D)
+
 raw_cells = sum(sp[1] * sp[2] for sp in sprites)
 packed_cells = sum(len(pack(sp[5])) for sp in sprites)
 print('%d tone rows, %d colours (%d fixed extras), %d sprites, %d cells packed into %d characters' % (

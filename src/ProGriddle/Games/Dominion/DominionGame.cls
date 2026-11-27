@@ -1,20 +1,68 @@
-/* A game of Dominion from the outside (it keeps each computer seat's IBrain): add the players (a brain for each computer, none for the human), Begin it, and then either call the Turn commands for the human or call Step to let the computer players move one step at a time. Step is one move (play an action, play the treasures, buy a card, answer a question, end the turn), so a screen can pause between moves and the player can follow what the computers do. */
+/* A game of Dominion from the outside: add the players (a brain for each computer, none for the human), Begin it, and then either call the Turn commands for the human or let the clock run the computer players. A window drives it as a real time game: Tick is given the milliseconds that went by, and every PaceMs of them the computer player who has to act makes one move (Step: play an action, play the treasures, buy a card, answer a question, or end the turn), so the human can follow what the computers do. It keeps each computer seat's IBrain, and what it needs to start the game again (Initialise). */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
+USING ProGriddle.Engine.*.
 USING ProGriddle.Games.Dominion.*.
 
 BLOCK-LEVEL ON ERROR UNDO, THROW.
 
-CLASS ProGriddle.Games.Dominion.DominionGame FINAL:
+CLASS ProGriddle.Games.Dominion.DominionGame FINAL IMPLEMENTS IRealTimeGame, IAnimated:
 
     VAR PRIVATE IBrain[4] mBrain.
+    VAR PRIVATE CHARACTER[4] mPlayerName.
+    VAR PRIVATE INTEGER mPlayers.
+    VAR PRIVATE CHARACTER mKingdom.
+    VAR PRIVATE LOGICAL mBegun.
+    VAR PRIVATE IRandom mDice.
+    VAR PRIVATE INTEGER mWaitMs.
 
     DEFINE PUBLIC PROPERTY World AS DominionWorld NO-UNDO
         GET.
         PRIVATE SET.
 
+    DEFINE PUBLIC PROPERTY Name AS CHARACTER NO-UNDO INITIAL "Dominion"
+        GET.
+
+    /* The window's grid for the game. The picture is on the painter's own canvas, so this is a token one. */
+    DEFINE PUBLIC PROPERTY Grid AS Grid NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* True once the game has ended. */
+    DEFINE PUBLIC PROPERTY IsOver AS LOGICAL NO-UNDO
+        GET():
+            RETURN World:GameOver.
+        END GET.
+
+    /* While true the clock does nothing. */
+    DEFINE PUBLIC PROPERTY Paused AS LOGICAL NO-UNDO
+        GET.
+        SET.
+
+    /* The screen has time based parts (the zoom card's wait, the title, the banners), so it is always drawn on every tick. */
+    DEFINE PUBLIC PROPERTY Animating AS LOGICAL NO-UNDO INITIAL TRUE
+        GET.
+
+    /* The milliseconds between two moves of the computer players. */
+    DEFINE PUBLIC PROPERTY PaceMs AS INTEGER NO-UNDO INITIAL 500
+        GET.
+        SET.
+
+    /* The milliseconds the clock has run, not counting the time paused. */
+    DEFINE PUBLIC PROPERTY ClockMs AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
+
     /* The random source is used for every shuffle and for the first player. */
     CONSTRUCTOR PUBLIC DominionGame(INPUT poDice AS IRandom):
+        THIS-OBJECT(NEW Grid(NEW ArrayStore(1, 1, "state")), poDice).
+    END CONSTRUCTOR.
+
+    CONSTRUCTOR PUBLIC DominionGame(INPUT poGrid AS Grid, INPUT poDice AS IRandom):
+        IF NOT VALID-OBJECT(poGrid) THEN UNDO, THROW NEW GridException("A Dominion game needs a grid").
+        IF NOT VALID-OBJECT(poDice) THEN UNDO, THROW NEW GridException("A Dominion game needs a random source").
+        Grid = poGrid.
+        mDice = poDice.
         World = NEW DominionWorld(poDice).
     END CONSTRUCTOR.
 
@@ -22,6 +70,8 @@ CLASS ProGriddle.Games.Dominion.DominionGame FINAL:
     METHOD PUBLIC INTEGER AddPlayer(INPUT pcName AS CHARACTER, INPUT poBrain AS IBrain):
         VAR INTEGER seat = World:AddPlayer(pcName).
         mBrain[seat] = poBrain.
+        mPlayerName[seat] = pcName.
+        mPlayers = seat.
         RETURN seat.
     END METHOD.
 
@@ -33,7 +83,28 @@ CLASS ProGriddle.Games.Dominion.DominionGame FINAL:
 
     /* Deals the game and starts the first turn. pcKingdom is ten card names, or empty for a random kingdom. */
     METHOD PUBLIC VOID Begin(INPUT pcKingdom AS CHARACTER):
+        mKingdom = pcKingdom.
+        mBegun = TRUE.
+        mWaitMs = PaceMs.
         DominionSetup:Start(World, pcKingdom).
+    END METHOD.
+
+    /* Starts the game again with the same players and the same kingdom choice (a new shuffle, from the random source that goes on). Does nothing before Begin. */
+    METHOD PUBLIC VOID Initialise():
+        VAR INTEGER seat.
+        IF NOT mBegun THEN RETURN.
+        World = NEW DominionWorld(mDice).
+        DO seat = 1 TO mPlayers:
+            World:AddPlayer(mPlayerName[seat]).
+        END.
+        ClockMs = 0.
+        mWaitMs = PaceMs.
+        DominionSetup:Start(World, mKingdom).
+    END METHOD.
+
+    /* Releases the grid. */
+    METHOD PUBLIC VOID Dispose():
+        IF VALID-OBJECT(Grid) THEN Grid:Dispose().
     END METHOD.
 
     /* True while the game is waiting for the human (the seat that has to act has no brain) and is not over. */
@@ -82,6 +153,21 @@ CLASS ProGriddle.Games.Dominion.DominionGame FINAL:
             IF moves >= piMaxSteps THEN UNDO, THROW NEW GridException("The computer players made " + STRING(moves) + " moves without stopping").
         END.
         RETURN moves.
+    END METHOD.
+
+    /* Moves time on by piElapsedMs milliseconds. Every PaceMs of them, while a computer player has to act, it makes one move (the human's own moves wait for the human, and the pace starts again from when the human has finished). Returns true when a move was made. Does nothing before Begin, while Paused or when the game is over. */
+    METHOD PUBLIC LOGICAL Tick(INPUT piElapsedMs AS INTEGER):
+        IF Paused OR NOT mBegun OR World:GameOver THEN RETURN FALSE.
+        ClockMs = ClockMs + piElapsedMs.
+        IF AwaitingHuman() THEN
+        DO:
+            mWaitMs = PaceMs.
+            RETURN FALSE.
+        END.
+        mWaitMs = mWaitMs - piElapsedMs.
+        IF mWaitMs > 0 THEN RETURN FALSE.
+        mWaitMs = PaceMs.
+        RETURN Step().
     END METHOD.
 
     METHOD PRIVATE LOGICAL HasTreasureInHand():

@@ -139,6 +139,93 @@ CLASS ProGriddle.Games.Dominion.DominionGameTests:
         Assert:Equals(gameA:World:GameLog:Version, gameB:World:GameLog:Version).
     END METHOD.
 
+    METHOD PRIVATE DominionGame HumanAndBot():
+        VAR DominionGame game = NEW DominionGame(NEW ScriptedRandom("0")).
+        game:AddPlayer("You", ?).
+        game:AddPlayer("Bot", NEW BigMoneyBrain("")).
+        game:Begin(mKingdom).
+        RETURN game.
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TheGameHasANameAGridAndStartsUnpausedAndAlwaysAnimating():
+        VAR DominionGame game = HumanAndBot().
+        Assert:Equals("Dominion", game:Name).
+        Assert:IsTrue(VALID-OBJECT(game:Grid)).
+        Assert:IsFalse(game:Paused).
+        Assert:IsTrue(game:Animating).
+        Assert:Equals(500, game:PaceMs).
+        Assert:IsFalse(game:IsOver).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TheClockDoesNothingBeforeBeginOrWhilePausedOrWhenItIsTheHumansMove():
+        VAR DominionGame early = NEW DominionGame(NEW ScriptedRandom("0")).
+        VAR DominionGame game = HumanAndBot().
+        Assert:IsFalse(early:Tick(1000)).
+        Assert:Equals(0, early:ClockMs).
+        Assert:IsFalse(game:Tick(1000)).
+        Assert:Equals(1000, game:ClockMs).
+        game:Paused = TRUE.
+        Assert:IsFalse(game:Tick(1000)).
+        Assert:Equals(1000, game:ClockMs).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID AComputerPlayerMakesOneMoveEveryPaceMillisecondsOfTheClock():
+        VAR DominionGame game = HumanAndBot().
+        VAR INTEGER logBefore.
+        Turn:EndTurn(game:World).
+        logBefore = game:World:GameLog:Version.
+        Assert:IsFalse(game:Tick(499)).
+        Assert:Equals(logBefore, game:World:GameLog:Version).
+        Assert:IsTrue(game:Tick(1)).
+        Assert:IsTrue(game:World:GameLog:Version > logBefore).
+        Assert:IsFalse(game:Tick(100)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID ThePaceCanBeChangedAndTheComputerPlaysOnUntilItIsTheHumansTurnAgain():
+        VAR DominionGame game = HumanAndBot().
+        VAR INTEGER ticks.
+        game:PaceMs = 100.
+        Turn:EndTurn(game:World).
+        DO WHILE NOT game:AwaitingHuman() AND ticks < 500:
+            game:Tick(100).
+            ticks = ticks + 1.
+        END.
+        Assert:IsTrue(game:AwaitingHuman()).
+        Assert:IsTrue(ticks < 500).
+        Assert:Equals(1, game:World:ActiveSeat).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID InitialiseDealsANewGameWithTheSamePlayersAndDoesNothingBeforeBegin():
+        VAR DominionGame early = NEW DominionGame(NEW ScriptedRandom("0")).
+        VAR DominionGame game = HumanAndBot().
+        early:AddPlayer("A", ?).
+        early:Initialise().
+        Assert:Equals(0, early:World:SupplyTotal).
+        Turn:EndTurn(game:World).
+        game:Tick(1000).
+        game:Initialise().
+        Assert:Equals(2, game:World:PlayerCount).
+        Assert:Equals("You", game:World:PlayerAt(1):PlayerName).
+        Assert:Equals(17, game:World:SupplyTotal).
+        Assert:Equals(5, game:World:PlayerAt(1):Hand:Total).
+        Assert:Equals(0, game:ClockMs).
+        Assert:IsTrue(game:IsHuman(1)).
+        Assert:IsFalse(game:IsHuman(2)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID DisposeReleasesTheGrid():
+        VAR DominionGame game = HumanAndBot().
+        game:Dispose().
+        game:Dispose().
+        Assert:IsTrue(TRUE).
+    END METHOD.
+
     @Test.
     METHOD PUBLIC VOID ABrainThatNeverEndsIsStoppedByTheMoveLimit():
         VAR DominionGame game = Computers(1, 2).
