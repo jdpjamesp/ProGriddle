@@ -1,0 +1,155 @@
+/* The rules of a turn, working on a DominionWorld: the action phase (PlayAction, EndActions), the buy phase (PlayTreasure, PlayAllTreasures, Buy), the cleanup and the next player (EndTurn), and answering a question a card has asked (Choose). Nothing here names a card: the cards' own effects (ICardEffect) do what they do. A move that is not allowed throws GridException. The game never moves on while a question is waiting. */
+USING Progress.Lang.*.
+USING ProGriddle.Core.*.
+USING ProGriddle.Games.Dominion.*.
+
+BLOCK-LEVEL ON ERROR UNDO, THROW.
+
+CLASS ProGriddle.Games.Dominion.Turn FINAL:
+
+    /* Starts the active player's turn: one action, one buy, no coins, in the action phase (or straight to the buy phase when there is no action card to play). */
+    METHOD PUBLIC STATIC VOID Begin(INPUT poWorld AS DominionWorld):
+        VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
+        poWorld:Actions = 1.
+        poWorld:Buys = 1.
+        poWorld:Coins = 0.
+        poWorld:Phase = TurnPhase:Acting.
+        who:Turns = who:Turns + 1.
+        poWorld:Say(who:PlayerName + " starts turn " + STRING(who:Turns)).
+        Settle(poWorld).
+    END METHOD.
+
+    /* True when the active player has an action card in hand. */
+    METHOD PUBLIC STATIC LOGICAL HasActionInHand(INPUT poWorld AS DominionWorld):
+        VAR INTEGER i.
+        VAR CardZone hand = poWorld:PlayerAt(poWorld:ActiveSeat):Hand.
+        DO i = 1 TO hand:Total:
+            IF CardInfo:IsAction(hand:CardAt(i)) THEN RETURN TRUE.
+        END.
+        RETURN FALSE.
+    END METHOD.
+
+    /* Moves the action phase on to the buy phase when there is nothing left to do in it (no action left or no action card in hand). Does nothing while a question is waiting. */
+    METHOD PUBLIC STATIC VOID Settle(INPUT poWorld AS DominionWorld):
+        IF poWorld:GameOver OR VALID-OBJECT(poWorld:Pending) THEN RETURN.
+        IF poWorld:Phase = TurnPhase:Acting AND (poWorld:Actions < 1 OR NOT HasActionInHand(poWorld)) THEN
+            poWorld:Phase = TurnPhase:Buying.
+    END METHOD.
+
+    /* Plays the action card at a hand position: it costs an action, goes to the played cards and does what it says. */
+    METHOD PUBLIC STATIC VOID PlayAction(INPUT poWorld AS DominionWorld, INPUT piPosition AS INTEGER):
+        VAR INTEGER card.
+        VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
+        Guard(poWorld).
+        IF NOT (poWorld:Phase = TurnPhase:Acting) THEN UNDO, THROW NEW GridException("Action cards are played in the action phase").
+        IF poWorld:Actions < 1 THEN UNDO, THROW NEW GridException("There are no actions left").
+        card = who:Hand:CardAt(piPosition).
+        IF NOT CardInfo:IsAction(card) THEN UNDO, THROW NEW GridException(CardInfo:Title(card) + " is not an action card").
+        who:Hand:TakeAt(piPosition).
+        who:Played:AddCard(card).
+        poWorld:Actions = poWorld:Actions - 1.
+        poWorld:Say(who:PlayerName + " plays " + CardInfo:Title(card)).
+        CardCatalog:EffectFor(card):Play(poWorld).
+        Settle(poWorld).
+    END METHOD.
+
+    /* Gives up the rest of the action phase and goes to the buy phase. */
+    METHOD PUBLIC STATIC VOID EndActions(INPUT poWorld AS DominionWorld):
+        Guard(poWorld).
+        IF poWorld:Phase = TurnPhase:Acting THEN poWorld:Phase = TurnPhase:Buying.
+    END METHOD.
+
+    /* Plays the treasure at a hand position for its coins. Playing a treasure ends the action phase. */
+    METHOD PUBLIC STATIC VOID PlayTreasure(INPUT poWorld AS DominionWorld, INPUT piPosition AS INTEGER):
+        VAR INTEGER card.
+        VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
+        Guard(poWorld).
+        card = who:Hand:CardAt(piPosition).
+        IF NOT CardInfo:IsTreasure(card) THEN UNDO, THROW NEW GridException(CardInfo:Title(card) + " is not a treasure").
+        poWorld:Phase = TurnPhase:Buying.
+        who:Hand:TakeAt(piPosition).
+        who:Played:AddCard(card).
+        poWorld:Coins = poWorld:Coins + CardInfo:Coins(card).
+    END METHOD.
+
+    /* Plays every treasure in hand and returns the coins they brought. */
+    METHOD PUBLIC STATIC INTEGER PlayAllTreasures(INPUT poWorld AS DominionWorld):
+        VAR INTEGER i.
+        VAR INTEGER before = poWorld:Coins.
+        VAR INTEGER played.
+        VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
+        Guard(poWorld).
+        DO i = who:Hand:Total TO 1 BY -1:
+            IF CardInfo:IsTreasure(who:Hand:CardAt(i)) THEN
+            DO:
+                PlayTreasure(poWorld, i).
+                played = played + 1.
+            END.
+        END.
+        IF played > 0 THEN poWorld:Say(who:PlayerName + " plays " + STRING(played) + " treasure" + (IF played = 1 THEN "" ELSE "s") + " for " + STRING(poWorld:Coins) + " coins").
+        RETURN poWorld:Coins - before.
+    END METHOD.
+
+    /* True when the active player may buy a card now: a buy left, the pile not empty, and the coins to pay for it. */
+    METHOD PUBLIC STATIC LOGICAL CanBuy(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
+        IF poWorld:GameOver OR VALID-OBJECT(poWorld:Pending) THEN RETURN FALSE.
+        RETURN poWorld:Buys > 0 AND poWorld:PileCount(piCard) > 0 AND CardInfo:Cost(piCard) <= poWorld:Coins.
+    END METHOD.
+
+    /* Buys a card: the coins and a buy are spent and the card goes to the discard pile. Buying ends the action phase. */
+    METHOD PUBLIC STATIC VOID Buy(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
+        VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
+        Guard(poWorld).
+        IF poWorld:Buys < 1 THEN UNDO, THROW NEW GridException("There are no buys left").
+        IF poWorld:PileCount(piCard) < 1 THEN UNDO, THROW NEW GridException("There is no " + CardInfo:Title(piCard) + " left to buy").
+        IF CardInfo:Cost(piCard) > poWorld:Coins THEN
+            UNDO, THROW NEW GridException(CardInfo:Title(piCard) + " costs " + STRING(CardInfo:Cost(piCard)) + " and there are " + STRING(poWorld:Coins) + " coins").
+        poWorld:Phase = TurnPhase:Buying.
+        poWorld:GainCard(poWorld:ActiveSeat, piCard).
+        poWorld:Buys = poWorld:Buys - 1.
+        poWorld:Coins = poWorld:Coins - CardInfo:Cost(piCard).
+        poWorld:Say(who:PlayerName + " buys " + CardInfo:Title(piCard)).
+    END METHOD.
+
+    /* True when the game has to end: the Province pile is empty or three piles of the supply are. */
+    METHOD PUBLIC STATIC LOGICAL GameEnded(INPUT poWorld AS DominionWorld):
+        IF poWorld:InSupply(INTEGER(CardKind:Province)) AND poWorld:PileCount(INTEGER(CardKind:Province)) = 0 THEN RETURN TRUE.
+        RETURN poWorld:EmptyPiles() >= DominionRules:EmptyPilesToEnd().
+    END METHOD.
+
+    /* Ends the turn: the hand and the played cards go to the discard pile, five new cards are drawn, and the next player starts, unless the game has ended. */
+    METHOD PUBLIC STATIC VOID EndTurn(INPUT poWorld AS DominionWorld):
+        VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
+        Guard(poWorld).
+        who:Hand:MoveAllTo(who:Discard).
+        who:Played:MoveAllTo(who:Discard).
+        poWorld:DrawCards(poWorld:ActiveSeat, DominionRules:HandSize()).
+        IF GameEnded(poWorld) THEN
+        DO:
+            poWorld:GameOver = TRUE.
+            poWorld:Phase = TurnPhase:Finished.
+            poWorld:Say("The game is over").
+            RETURN.
+        END.
+        poWorld:ActiveSeat = (poWorld:ActiveSeat MODULO poWorld:PlayerCount) + 1.
+        Begin(poWorld).
+    END METHOD.
+
+    /* Answers the question that is waiting. pcPicks is a comma list of hand positions, the card number of a pile, or the number of an option. A bad answer throws GridException and the question stays. */
+    METHOD PUBLIC STATIC VOID Choose(INPUT poWorld AS DominionWorld, INPUT pcPicks AS CHARACTER):
+        VAR CHARACTER problem.
+        VAR PendingChoice asked = poWorld:Pending.
+        IF NOT VALID-OBJECT(asked) THEN UNDO, THROW NEW GridException("No question is waiting for an answer").
+        problem = Picks:Problem(poWorld, asked, pcPicks).
+        IF problem > "" THEN UNDO, THROW NEW GridException(problem).
+        poWorld:ClearAsk().
+        CardCatalog:EffectFor(asked:Source):Answer(poWorld, asked, pcPicks).
+        Settle(poWorld).
+    END METHOD.
+
+    METHOD PRIVATE STATIC VOID Guard(INPUT poWorld AS DominionWorld):
+        IF poWorld:GameOver THEN UNDO, THROW NEW GridException("The game is over").
+        IF VALID-OBJECT(poWorld:Pending) THEN UNDO, THROW NEW GridException("Answer the question first: " + poWorld:Pending:HintText).
+    END METHOD.
+
+END CLASS.

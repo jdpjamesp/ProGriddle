@@ -1,0 +1,81 @@
+/* Sets a game up once the players have been added: the seven fixed piles and the ten kingdom piles (sorted by cost, the way they are laid out), each player's starting deck of 7 Coppers and 3 Estates shuffled with a first hand of 5, a random first player, and the first turn. */
+USING Progress.Lang.*.
+USING ProGriddle.Core.*.
+USING ProGriddle.Games.Dominion.*.
+
+BLOCK-LEVEL ON ERROR UNDO, THROW.
+
+CLASS ProGriddle.Games.Dominion.DominionSetup FINAL:
+
+    /* Starts the game. pcKingdom is the ten kingdom cards as a comma list of names ("Smithy,Village,..."), or empty to have ten picked at random. Throws GridException for fewer than two players or a list that is not ten different kingdom cards. */
+    METHOD PUBLIC STATIC VOID Start(INPUT poWorld AS DominionWorld, INPUT pcKingdom AS CHARACTER):
+        VAR INTEGER i.
+        VAR INTEGER seat.
+        VAR INTEGER players = poWorld:PlayerCount.
+        VAR INTEGER[10] kingdom.
+        IF players < DominionRules:MinPlayers() THEN UNDO, THROW NEW GridException("A game needs at least 2 players").
+        DO i = INTEGER(CardKind:Copper) TO INTEGER(CardKind:Curse):
+            poWorld:AddPile(i, DominionRules:PileSize(i, players)).
+        END.
+        ChooseKingdom(poWorld, pcKingdom, kingdom).
+        DO i = 1 TO DominionRules:KingdomSize():
+            poWorld:AddPile(kingdom[i], DominionRules:PileSize(kingdom[i], players)).
+        END.
+        DO seat = 1 TO players:
+            DO i = 1 TO DominionRules:StarterCoppers():
+                poWorld:PlayerAt(seat):Deck:AddCard(INTEGER(CardKind:Copper)).
+            END.
+            DO i = 1 TO DominionRules:StarterEstates():
+                poWorld:PlayerAt(seat):Deck:AddCard(INTEGER(CardKind:Estate)).
+            END.
+            poWorld:PlayerAt(seat):Deck:ShuffleWith(poWorld:Dice).
+            poWorld:DrawCards(seat, DominionRules:HandSize()).
+        END.
+        poWorld:ActiveSeat = poWorld:Dice:NextInt(players) + 1.
+        Turn:Begin(poWorld).
+    END METHOD.
+
+    /* Fills the ten places of poKingdom with card numbers, cheapest first, from the list or at random. */
+    METHOD PRIVATE STATIC VOID ChooseKingdom(INPUT poWorld AS DominionWorld, INPUT pcKingdom AS CHARACTER, INPUT-OUTPUT piKingdom AS INTEGER EXTENT 10):
+        VAR INTEGER i.
+        VAR INTEGER j.
+        VAR INTEGER held.
+        VAR INTEGER poolSize = CardInfo:LastKingdom() - CardInfo:FirstKingdom() + 1.
+        VAR INTEGER[40] pool.
+        IF LENGTH(TRIM(pcKingdom)) > 0 THEN
+        DO:
+            IF NUM-ENTRIES(pcKingdom) <> DominionRules:KingdomSize() THEN
+                UNDO, THROW NEW GridException("A kingdom is " + STRING(DominionRules:KingdomSize()) + " cards, not " + STRING(NUM-ENTRIES(pcKingdom))).
+            DO i = 1 TO DominionRules:KingdomSize():
+                piKingdom[i] = INTEGER(CardKind:GetEnum(TRIM(ENTRY(i, pcKingdom)))).
+                IF NOT CardInfo:IsKingdomCard(piKingdom[i]) THEN
+                    UNDO, THROW NEW GridException(CardInfo:Title(piKingdom[i]) + " is not a kingdom card").
+            END.
+        END.
+        ELSE
+        DO:
+            IF poolSize < DominionRules:KingdomSize() THEN UNDO, THROW NEW GridException("There are not enough kingdom cards to pick ten").
+            DO i = 1 TO poolSize:
+                pool[i] = CardInfo:FirstKingdom() + i - 1.
+            END.
+            DO i = 1 TO DominionRules:KingdomSize():
+                j = i + poWorld:Dice:NextInt(poolSize - i + 1).
+                held = pool[i].
+                pool[i] = pool[j].
+                pool[j] = held.
+                piKingdom[i] = pool[i].
+            END.
+        END.
+        /* cheapest first, then in card order */
+        DO i = 2 TO DominionRules:KingdomSize():
+            held = piKingdom[i].
+            j = i - 1.
+            DO WHILE j >= 1 AND (CardInfo:Cost(piKingdom[j]) > CardInfo:Cost(held) OR (CardInfo:Cost(piKingdom[j]) = CardInfo:Cost(held) AND piKingdom[j] > held)):
+                piKingdom[j + 1] = piKingdom[j].
+                j = j - 1.
+            END.
+            piKingdom[j + 1] = held.
+        END.
+    END METHOD.
+
+END CLASS.
