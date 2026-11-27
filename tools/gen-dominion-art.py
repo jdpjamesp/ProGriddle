@@ -327,6 +327,87 @@ END CLASS.
 ''' % TONE_SYMBOLS
 write('DominionArt.cls', A)
 
+# ---------------------------------------------------------------- DominionGlyphs (the fonts of the design: font.py of the designer's generator)
+font_ns = {}
+exec(open(os.path.join(ROOT, 'docs', 'design', 'dominion-generator', 'font.py'), encoding='utf-8').read(), font_ns)
+SMALL = font_ns['SMALL']
+EXTRA = font_ns['EXTRA']
+assert all(len(v.split(',')) == 5 and all(len(r) == 3 for r in v.split(',')) for v in SMALL.values())
+assert all(len(v) == 7 and all(len(r) == 5 for r in v) for v in EXTRA.values())
+small_chars = ''.join(SMALL.keys())
+assert '"' not in small_chars and '~' not in small_chars and '{' not in small_chars
+
+
+def abl_char(ch):
+    return '"' + ch + '"'
+
+
+G = HEADER + '''/* The two fonts of the Dominion design that the house font (PixelFont, 5 x 7 capitals, digits and - < > = ? . : ! + and the space) does
+   not have: the small 3 x 5 font of the table card titles, the type words and the glance lines (advance 4 cells), and the six extra 5 x 7
+   glyphs for the rules text (the slash, the comma, the apostrophe, the brackets and the percent sign). A glyph is rows of cells, "#" for a
+   cell and "." for none, rows separated by "/", as PixelFont:Glyph gives them. Case does not matter. */
+USING Progress.Lang.*.
+USING ProGriddle.Core.*.
+USING ProGriddle.Engine.*.
+USING ProGriddle.Games.Dominion.*.
+
+BLOCK-LEVEL ON ERROR UNDO, THROW.
+
+CLASS ProGriddle.Games.Dominion.DominionGlyphs FINAL:
+
+    /* Width and height of a small glyph in cells, and the cells from the start of one to the start of the next. */
+    METHOD PUBLIC STATIC INTEGER SmallWidth():
+        RETURN 3.
+    END METHOD.
+
+    METHOD PUBLIC STATIC INTEGER SmallHeight():
+        RETURN 5.
+    END METHOD.
+
+    METHOD PUBLIC STATIC INTEGER SmallAdvance():
+        RETURN 4.
+    END METHOD.
+
+    /* True when the character has a small glyph of its own. */
+    METHOD PUBLIC STATIC LOGICAL HasSmall(INPUT pcChar AS CHARACTER):
+        RETURN pcChar <> ? AND LENGTH(pcChar) = 1 AND INDEX("%s", CAPS(pcChar)) > 0.
+    END METHOD.
+
+    /* The width in cells of a piece of small text (3 cells a letter and 1 between), 0 for no text. */
+    METHOD PUBLIC STATIC INTEGER SmallTextWidth(INPUT pcText AS CHARACTER):
+        IF pcText = ? OR pcText = "" THEN RETURN 0.
+        RETURN LENGTH(pcText) * SmallAdvance() - 1.
+    END METHOD.
+
+    /* The small glyph of a character as 5 rows of 3 cells. A character with no glyph gives the glyph of ?. */
+    METHOD PUBLIC STATIC CHARACTER Small(INPUT pcChar AS CHARACTER):
+        CASE (IF HasSmall(pcChar) THEN CAPS(pcChar) ELSE "?"):
+''' % small_chars
+for ch, glyph in SMALL.items():
+    G += '            WHEN %s THEN RETURN "%s".\n' % (abl_char(ch), glyph.replace(',', '/'))
+G += '''            OTHERWISE UNDO, THROW NEW GridException("No small glyph for " + pcChar).
+        END CASE.
+    END METHOD.
+
+    /* The 5 x 7 glyph of a character: the six extra glyphs of the design (/ , ' ( ) %), else the house font's. */
+    METHOD PUBLIC STATIC CHARACTER Big(INPUT pcChar AS CHARACTER):
+        CASE pcChar:
+'''
+for ch, glyph in EXTRA.items():
+    G += '            WHEN %s THEN RETURN "%s".\n' % (abl_char(ch), '/'.join(glyph))
+G += '''            OTHERWISE RETURN PixelFont:Glyph(pcChar).
+        END CASE.
+    END METHOD.
+
+    /* True when the character has a 5 x 7 glyph of its own (the house font's or one of the six extra). */
+    METHOD PUBLIC STATIC LOGICAL HasBig(INPUT pcChar AS CHARACTER):
+        RETURN PixelFont:HasGlyph(pcChar) OR (pcChar <> ? AND LENGTH(pcChar) = 1 AND INDEX("%s", pcChar) > 0).
+    END METHOD.
+
+END CLASS.
+''' % ''.join(EXTRA.keys())
+write('DominionGlyphs.cls', G)
+
 raw_cells = sum(sp[1] * sp[2] for sp in sprites)
 packed_cells = sum(len(pack(sp[5])) for sp in sprites)
 print('%d tone rows, %d colours (%d fixed extras), %d sprites, %d cells packed into %d characters' % (
