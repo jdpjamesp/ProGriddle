@@ -1,0 +1,22 @@
+/* Every card of the game, one name each. A card in a pile, a hand or a supply is held as INTEGER(CardKind:Smithy) and read back with CardKind:GetEnum(n). The seven fixed cards come first, then the kingdom cards in the order they were added (CardInfo:FirstKingdom and CardInfo:LastKingdom say where they start and end). */
+ENUM ProGriddle.Games.Dominion.CardKind:
+
+    DEFINE ENUM Copper = 0
+                Silver
+                Gold
+                Estate
+                Duchy
+                Province
+                Curse
+                Cellar
+                Moat
+                Village
+                Woodcutter
+                Workshop
+                Smithy
+                Militia
+                Remodel
+                Market
+                CouncilRoom.
+
+END ENUM.

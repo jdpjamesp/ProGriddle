@@ -1,0 +1,89 @@
+/* The facts about each card: titles, costs, types, coins, points and rules text. */
+USING OpenEdge.Core.*.
+USING Progress.Lang.*.
+USING ProGriddle.Core.*.
+USING ProGriddle.Games.Dominion.*.
+
+BLOCK-LEVEL ON ERROR UNDO, THROW.
+
+CLASS ProGriddle.Games.Dominion.CardInfoTests:
+
+    @Test.
+    METHOD PUBLIC VOID TheKingdomCardsAreTheTenAfterTheSevenFixedOnes():
+        Assert:Equals(7, CardInfo:FirstKingdom()).
+        Assert:Equals(16, CardInfo:LastKingdom()).
+        Assert:IsTrue(CardInfo:IsKingdomCard(INTEGER(CardKind:Cellar))).
+        Assert:IsTrue(CardInfo:IsKingdomCard(INTEGER(CardKind:CouncilRoom))).
+        Assert:IsFalse(CardInfo:IsKingdomCard(INTEGER(CardKind:Curse))).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TitlesAreTheCardNames():
+        Assert:Equals("Copper", CardInfo:Title(INTEGER(CardKind:Copper))).
+        Assert:Equals("Council Room", CardInfo:Title(INTEGER(CardKind:CouncilRoom))).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID CostsAreFromZeroToEight():
+        Assert:Equals(0, CardInfo:Cost(INTEGER(CardKind:Copper))).
+        Assert:Equals(0, CardInfo:Cost(INTEGER(CardKind:Curse))).
+        Assert:Equals(2, CardInfo:Cost(INTEGER(CardKind:Estate))).
+        Assert:Equals(3, CardInfo:Cost(INTEGER(CardKind:Silver))).
+        Assert:Equals(4, CardInfo:Cost(INTEGER(CardKind:Smithy))).
+        Assert:Equals(5, CardInfo:Cost(INTEGER(CardKind:Market))).
+        Assert:Equals(6, CardInfo:Cost(INTEGER(CardKind:Gold))).
+        Assert:Equals(8, CardInfo:Cost(INTEGER(CardKind:Province))).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID EveryCardHasAMainType():
+        Assert:IsTrue(CardInfo:TypeOf(INTEGER(CardKind:Gold)) = CardType:TreasureCard).
+        Assert:IsTrue(CardInfo:TypeOf(INTEGER(CardKind:Duchy)) = CardType:VictoryCard).
+        Assert:IsTrue(CardInfo:TypeOf(INTEGER(CardKind:Curse)) = CardType:CurseCard).
+        Assert:IsTrue(CardInfo:TypeOf(INTEGER(CardKind:Village)) = CardType:ActionCard).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TreasureAndActionAreToldApart():
+        Assert:IsTrue(CardInfo:IsTreasure(INTEGER(CardKind:Silver))).
+        Assert:IsFalse(CardInfo:IsTreasure(INTEGER(CardKind:Smithy))).
+        Assert:IsTrue(CardInfo:IsAction(INTEGER(CardKind:Smithy))).
+        Assert:IsFalse(CardInfo:IsAction(INTEGER(CardKind:Estate))).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID MilitiaIsTheAttackAndMoatTheReaction():
+        Assert:IsTrue(CardInfo:IsAttack(INTEGER(CardKind:Militia))).
+        Assert:IsFalse(CardInfo:IsAttack(INTEGER(CardKind:Moat))).
+        Assert:IsTrue(CardInfo:IsReaction(INTEGER(CardKind:Moat))).
+        Assert:IsFalse(CardInfo:IsReaction(INTEGER(CardKind:Militia))).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TreasuresAreWorthCoins():
+        Assert:Equals(1, CardInfo:Coins(INTEGER(CardKind:Copper))).
+        Assert:Equals(2, CardInfo:Coins(INTEGER(CardKind:Silver))).
+        Assert:Equals(3, CardInfo:Coins(INTEGER(CardKind:Gold))).
+        Assert:Equals(0, CardInfo:Coins(INTEGER(CardKind:Estate))).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID VictoryCardsAreWorthPointsAndACurseLosesOne():
+        Assert:Equals(1, CardInfo:Points(INTEGER(CardKind:Estate))).
+        Assert:Equals(3, CardInfo:Points(INTEGER(CardKind:Duchy))).
+        Assert:Equals(6, CardInfo:Points(INTEGER(CardKind:Province))).
+        Assert:Equals(-1, CardInfo:Points(INTEGER(CardKind:Curse))).
+        Assert:Equals(0, CardInfo:Points(INTEGER(CardKind:Gold))).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID EveryCardHasRulesText():
+        VAR INTEGER i.
+        DO i = 0 TO CardInfo:LastKingdom():
+            Assert:IsTrue(LENGTH(CardInfo:RulesText(i)) > 0).
+        END.
+        Assert:Equals("+3 Cards", CardInfo:RulesText(INTEGER(CardKind:Smithy))).
+        Assert:IsTrue(INDEX(CardInfo:RulesText(INTEGER(CardKind:Market)), "|") > 0).
+    END METHOD.
+
+END CLASS.

@@ -1,0 +1,232 @@
+/* All the state of a game of Dominion: the players and their cards, the supply piles, the trash, whose turn it is and what they may still do (actions, buys, coins), the question waiting for an answer, and the log. The rules are in static helper classes that work on one of these (Turn, DominionSetup, Scoring, AttackFlow, Picks), so a test builds any position by hand with AddPlayer, AddPile and the zones of PlayerAt.
+
+   Seats are numbered 1 to 4 in the order the players were added. All random numbers (shuffles, the first player, a random kingdom) come from the random source given. */
+USING Progress.Lang.*.
+USING ProGriddle.Core.*.
+USING ProGriddle.Games.Dominion.*.
+
+BLOCK-LEVEL ON ERROR UNDO, THROW.
+
+CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
+
+    VAR PRIVATE DominionPlayer[4] mPlayer.
+    VAR PRIVATE INTEGER mPlayerCount.
+    VAR PRIVATE INTEGER[40] mSupplyCard.
+    VAR PRIVATE INTEGER[40] mPile.
+    VAR PRIVATE LOGICAL[40] mInSupply.
+
+    /* The random source for shuffles and any other chance. */
+    DEFINE PUBLIC PROPERTY Dice AS IRandom NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* The number of piles in the supply (7 fixed and 10 kingdom in a normal game). */
+    DEFINE PUBLIC PROPERTY SupplyTotal AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* The seat whose turn it is. */
+    DEFINE PUBLIC PROPERTY ActiveSeat AS INTEGER NO-UNDO
+        GET.
+        SET.
+
+    DEFINE PUBLIC PROPERTY Phase AS TurnPhase NO-UNDO
+        GET.
+        SET.
+
+    /* Action cards the active player may still play this turn. */
+    DEFINE PUBLIC PROPERTY Actions AS INTEGER NO-UNDO
+        GET.
+        SET.
+
+    /* Cards the active player may still buy this turn. */
+    DEFINE PUBLIC PROPERTY Buys AS INTEGER NO-UNDO
+        GET.
+        SET.
+
+    /* Coins the active player has to spend. */
+    DEFINE PUBLIC PROPERTY Coins AS INTEGER NO-UNDO
+        GET.
+        SET.
+
+    /* The question waiting for an answer, or unknown when there is none. */
+    DEFINE PUBLIC PROPERTY Pending AS PendingChoice NO-UNDO
+        GET.
+        SET.
+
+    /* True once the game has ended. */
+    DEFINE PUBLIC PROPERTY GameOver AS LOGICAL NO-UNDO
+        GET.
+        SET.
+
+    /* The attack being worked through (as INTEGER(CardKind:Name)), or unknown when none is. See AttackFlow. */
+    DEFINE PUBLIC PROPERTY AttackCard AS INTEGER NO-UNDO INITIAL ?
+        GET.
+        SET.
+
+    /* How many of the other players the attack has got to. */
+    DEFINE PUBLIC PROPERTY AttackCursor AS INTEGER NO-UNDO
+        GET.
+        SET.
+
+    /* The cards trashed in the game. */
+    DEFINE PUBLIC PROPERTY TrashPile AS CardZone NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    DEFINE PUBLIC PROPERTY GameLog AS DominionLog NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* The number of players added. */
+    DEFINE PUBLIC PROPERTY PlayerCount AS INTEGER NO-UNDO
+        GET:
+            RETURN mPlayerCount.
+        END GET.
+
+    CONSTRUCTOR PUBLIC DominionWorld(INPUT poDice AS IRandom):
+        Dice = poDice.
+        TrashPile = NEW CardZone().
+        GameLog = NEW DominionLog().
+    END CONSTRUCTOR.
+
+    /* Adds a player in the next seat and returns the seat. Who plays a seat (a person or a brain) is the game's business, not the world's. */
+    METHOD PUBLIC INTEGER AddPlayer(INPUT pcName AS CHARACTER):
+        IF mPlayerCount >= DominionRules:MaxPlayers() THEN
+            UNDO, THROW NEW GridException("A game has at most 4 players").
+        mPlayerCount = mPlayerCount + 1.
+        mPlayer[mPlayerCount] = NEW DominionPlayer(pcName).
+        RETURN mPlayerCount.
+    END METHOD.
+
+    /* The player in a seat (1 up to PlayerCount). */
+    METHOD PUBLIC DominionPlayer PlayerAt(INPUT piSeat AS INTEGER):
+        IF piSeat < 1 OR piSeat > mPlayerCount THEN
+            UNDO, THROW NEW GridException("No player in seat " + STRING(piSeat)).
+        RETURN mPlayer[piSeat].
+    END METHOD.
+
+    /* The seat that has to act now: the one a question is waiting on, else the active player. */
+    METHOD PUBLIC INTEGER ActorSeat():
+        IF VALID-OBJECT(Pending) THEN RETURN Pending:Seat.
+        RETURN ActiveSeat.
+    END METHOD.
+
+    /* Adds a pile to the supply, after the ones already there (the order is the order shown), with piHowMany cards. */
+    METHOD PUBLIC VOID AddPile(INPUT piCard AS INTEGER, INPUT piHowMany AS INTEGER):
+        IF mInSupply[piCard + 1] THEN UNDO, THROW NEW GridException(CardInfo:Title(piCard) + " is already in the supply").
+        IF piHowMany < 0 THEN UNDO, THROW NEW GridException("A pile cannot hold " + STRING(piHowMany)).
+        SupplyTotal = SupplyTotal + 1.
+        mSupplyCard[SupplyTotal] = piCard.
+        mPile[piCard + 1] = piHowMany.
+        mInSupply[piCard + 1] = TRUE.
+    END METHOD.
+
+    /* The card of the pile at a place in the supply (1 up to SupplyTotal). */
+    METHOD PUBLIC INTEGER SupplyCardAt(INPUT piPlace AS INTEGER):
+        IF piPlace < 1 OR piPlace > SupplyTotal THEN
+            UNDO, THROW NEW GridException("No supply pile at " + STRING(piPlace)).
+        RETURN mSupplyCard[piPlace].
+    END METHOD.
+
+    /* True when the card has a pile in this game. */
+    METHOD PUBLIC LOGICAL InSupply(INPUT piCard AS INTEGER):
+        RETURN piCard >= 0 AND piCard < EXTENT(mInSupply) AND mInSupply[piCard + 1].
+    END METHOD.
+
+    /* The cards left in a card's pile, 0 when it has none or is not in the game. */
+    METHOD PUBLIC INTEGER PileCount(INPUT piCard AS INTEGER):
+        IF NOT InSupply(piCard) THEN RETURN 0.
+        RETURN mPile[piCard + 1].
+    END METHOD.
+
+    /* How many piles of the supply are empty. */
+    METHOD PUBLIC INTEGER EmptyPiles():
+        VAR INTEGER i.
+        VAR INTEGER found.
+        DO i = 1 TO SupplyTotal:
+            IF mPile[mSupplyCard[i] + 1] = 0 THEN found = found + 1.
+        END.
+        RETURN found.
+    END METHOD.
+
+    /* True when some pile has a card costing at most piMaxCost. */
+    METHOD PUBLIC LOGICAL AnyGainable(INPUT piMaxCost AS INTEGER):
+        VAR INTEGER i.
+        DO i = 1 TO SupplyTotal:
+            IF mPile[mSupplyCard[i] + 1] > 0 AND CardInfo:Cost(mSupplyCard[i]) <= piMaxCost THEN RETURN TRUE.
+        END.
+        RETURN FALSE.
+    END METHOD.
+
+    /* True when the seat holds the card in hand. */
+    METHOD PUBLIC LOGICAL HasInHand(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
+        RETURN PlayerAt(piSeat):Hand:CountOf(piCard) > 0.
+    END METHOD.
+
+    /* Takes a card from its pile and puts it in the seat's discard pile. Returns false (and changes nothing) when the pile is empty or is not in the game. */
+    METHOD PUBLIC LOGICAL GainCard(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
+        IF PileCount(piCard) < 1 THEN RETURN FALSE.
+        mPile[piCard + 1] = mPile[piCard + 1] - 1.
+        PlayerAt(piSeat):Discard:AddCard(piCard).
+        RETURN TRUE.
+    END METHOD.
+
+    /* Takes a card from its pile and puts it in the seat's hand (for a card that gains to the hand). Returns false when the pile is empty. */
+    METHOD PUBLIC LOGICAL GainToHand(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
+        IF PileCount(piCard) < 1 THEN RETURN FALSE.
+        mPile[piCard + 1] = mPile[piCard + 1] - 1.
+        PlayerAt(piSeat):Hand:AddCard(piCard).
+        RETURN TRUE.
+    END METHOD.
+
+    /* Draws up to piHowMany cards into the seat's hand. When the deck runs out the discard pile is shuffled to make a new one, and when both are empty the drawing stops. Returns the cards drawn. */
+    METHOD PUBLIC INTEGER DrawCards(INPUT piSeat AS INTEGER, INPUT piHowMany AS INTEGER):
+        VAR INTEGER i.
+        VAR INTEGER drawn.
+        VAR DominionPlayer who = PlayerAt(piSeat).
+        DO i = 1 TO piHowMany:
+            IF who:Deck:Total = 0 THEN
+            DO:
+                IF who:Discard:Total = 0 THEN LEAVE.
+                who:Discard:MoveAllTo(who:Deck).
+                who:Deck:ShuffleWith(Dice).
+            END.
+            who:Hand:AddCard(who:Deck:TakeTop()).
+            drawn = drawn + 1.
+        END.
+        RETURN drawn.
+    END METHOD.
+
+    /* Moves the card at a hand position to the seat's discard pile and returns it. */
+    METHOD PUBLIC INTEGER DiscardFromHand(INPUT piSeat AS INTEGER, INPUT piPosition AS INTEGER):
+        VAR DominionPlayer who = PlayerAt(piSeat).
+        VAR INTEGER card = who:Hand:TakeAt(piPosition).
+        who:Discard:AddCard(card).
+        RETURN card.
+    END METHOD.
+
+    /* Moves the card at a hand position to the trash and returns it. */
+    METHOD PUBLIC INTEGER TrashFromHand(INPUT piSeat AS INTEGER, INPUT piPosition AS INTEGER):
+        VAR INTEGER card = PlayerAt(piSeat):Hand:TakeAt(piPosition).
+        TrashPile:AddCard(card).
+        RETURN card.
+    END METHOD.
+
+    /* Adds a line to the log. */
+    METHOD PUBLIC VOID Say(INPUT pcText AS CHARACTER):
+        GameLog:AddLine(pcText).
+    END METHOD.
+
+    /* Puts a question to a player. The game waits until Turn:Choose answers it. */
+    METHOD PUBLIC VOID Ask(INPUT poKind AS ChoiceKind, INPUT piSeat AS INTEGER, INPUT piSource AS INTEGER, INPUT piStage AS INTEGER, INPUT piMinPicks AS INTEGER, INPUT piMaxPicks AS INTEGER, INPUT piAllowance AS INTEGER, INPUT pcHint AS CHARACTER):
+        IF VALID-OBJECT(Pending) THEN UNDO, THROW NEW GridException("A question is already waiting for an answer").
+        Pending = NEW PendingChoice(poKind, piSeat, piSource, piStage, piMinPicks, piMaxPicks, piAllowance, pcHint).
+    END METHOD.
+
+    /* Forgets the waiting question (Turn:Choose does this before it hands the answer to the card). */
+    METHOD PUBLIC VOID ClearAsk():
+        Pending = ?.
+    END METHOD.
+
+END CLASS.
