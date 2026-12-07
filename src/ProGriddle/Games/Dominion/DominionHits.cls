@@ -78,6 +78,13 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
                 RETURN DominionTarget:PaceChip.
             END.
         END.
+        DO i = 1 TO 3:
+            IF DominionPages:AnimationChip(i):Holds(piX, piY) THEN
+            DO:
+                piIndex = i.
+                RETURN DominionTarget:AnimationChip.
+            END.
+        END.
         RETURN OnPage(DominionMode:Setup, piX, piY, OUTPUT piIndex).
     END METHOD.
 

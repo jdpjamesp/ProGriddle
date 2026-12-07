@@ -5,7 +5,7 @@
      _progres -b -T "%TEMP%\ProGriddle" -p tools/preview-dominion-table.p -param "scenario|file.bmp|scale"
 
    scenario is action (your turn, action phase, Village and Smithy in play), buy (the treasures played, the piles you can afford lit),
-   opponent (looking at a computer player), zoom (the zoom card of a pile), late (a game in its last turns), cellar, militia, react and gain (the dialogs), and title, setup, details, help, paused, viewer and end
+   opponent (looking at a computer player), zoom (the zoom card of a pile), late (a game in its last turns), cellar, militia, react and gain (the dialogs), and title, setup, details, help, paused, viewer and end, and moving, banner, dealing and winner (a moment of each animation)
    (the other screens); the default file is
    build/dominion-table.bmp and the default scale is 2. */
 PROPATH = "src,tests," + PROPATH.

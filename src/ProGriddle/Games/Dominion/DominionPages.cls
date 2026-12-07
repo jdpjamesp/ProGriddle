@@ -62,4 +62,9 @@ CLASS ProGriddle.Games.Dominion.DominionPages FINAL:
         RETURN NEW DominionBox(160 + 84 * (piPace - 1), 362, 80, 20).
     END METHOD.
 
+    /* The chip for how much to animate (1 to 3). */
+    METHOD PUBLIC STATIC DominionBox AnimationChip(INPUT piAnimation AS INTEGER):
+        RETURN NEW DominionBox(590 + 62 * (piAnimation - 1), 362, 58, 20).
+    END METHOD.
+
 END CLASS.

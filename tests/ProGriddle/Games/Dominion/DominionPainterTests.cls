@@ -21,6 +21,8 @@ CLASS ProGriddle.Games.Dominion.DominionPainterTests:
         mGame:AddPlayer("Bot", NEW BigMoneyBrain("")).
         mGame:Begin("Cellar,Moat,Village,Woodcutter,Workshop,Smithy,Militia,Remodel,Market,CouncilRoom").
         mUi = NEW DominionUi().
+        /* these tests are of the still picture; DominionEffectsTests has the moving one */
+        mUi:Choices:Animation = DominionAnimation:Off.
         mRenderer = NEW DominionRecordingRenderer().
         mPainter = NEW DominionPainter(mRenderer, mGame, mUi).
     END METHOD.

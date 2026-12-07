@@ -1,4 +1,5 @@
-/* What the setup screen has chosen for the next game: how many computer opponents (1 to 3), the level of each, and how fast they move.
+/* What the setup screen has chosen for the next game: how many computer opponents (1 to 3), the level of each, how fast they move and
+   how much the screen animates.
    Apply seats the players and deals. The opponents' names, faces and brains all follow from their level, and they are named here only.
    Version goes up with every change that is made. */
 USING Progress.Lang.*.
@@ -30,8 +31,16 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
             Version = Version + 1.
         END SET.
 
+    DEFINE PUBLIC PROPERTY Animation AS DominionAnimation NO-UNDO
+        GET.
+        SET(INPUT poAnimation AS DominionAnimation):
+            Animation = poAnimation.
+            Version = Version + 1.
+        END SET.
+
     CONSTRUCTOR PUBLIC DominionChoices():
         Pace = DominionPace:Normal.
+        Animation = DominionAnimation:Full.
         mLevel[2] = DominionLevel:Easy.
         mLevel[3] = DominionLevel:Medium.
         mLevel[4] = DominionLevel:Hard.

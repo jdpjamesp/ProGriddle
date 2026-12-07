@@ -57,11 +57,16 @@ The computer pace (slow, normal, fast, instant) is chosen on the setup screen.
 
 Seven basic cards (Copper, Silver, Gold, Estate, Duchy, Province, Curse) and ten kingdom cards: Cellar, Moat, Village, Woodcutter, Workshop, Smithy, Militia, Remodel, Market and Council Room. The rules as built are in `docs/design/dominion-rules.md`.
 
+## Animations
+
+Cards slide into play, fly from the deck to your hand, and from the supply to a discard pile with a sparkle. A shuffle riffles, a trashed card crumbles, an emptied pile flashes, a refused click shakes, and a banner says whose turn it is. When you end your turn your new hand is dealt before the view moves on. The title deals its cards and the winner gets confetti. The setup screen has Full, Short (twice as fast) and Off.
+
 ## Not built yet
 
 - The other 14 kingdom cards, so every game uses the same ten, and the design's kingdom presets are left out.
 - Stronger computer players. The three levels differ only in what they buy, and their order of strength has not been measured.
-- Animations, sound, saved setup choices and typing your own name.
+- Sound, saved setup choices and typing your own name.
+- A few small movements of the design: the curse puff (no card gives curses yet), the rolling coin count, the hand closing up, the zoom card appearing and the glint on the title.
 
 ## How it is put together
 
@@ -70,6 +75,7 @@ Seven basic cards (Copper, Silver, Gold, Estate, Duchy, Province, Curse) and ten
 | `DominionGame`, `DominionWorld`, `Turn` | the rules, with no screen; the game is an `IRealTimeGame` whose clock paces the computers |
 | `DominionUi`, `DominionChoices` | what the screen remembers, and the setup of the next game |
 | `DominionPainter` | draws a screen only when something it shows has changed |
+| `DominionEvents`, `DominionEffects` | the rules record what moved, and the effects turn that into timed moves on the game's clock |
 | `DominionTable`, `DominionDialogs`, `DominionFrontScreens`, `DominionInfoScreens` | the screens |
 | `DominionInput`, `DominionHits` | the mouse and keys |
 | `DominionLayout`, `DominionPages`, `DominionAsk` | where things are, shared by drawing and clicking |

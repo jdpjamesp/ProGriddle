@@ -1,7 +1,9 @@
 /* Draws a game of Dominion: the picture is made on a canvas of its own (800 x 480, one cell to a pixel) and handed to the window's renderer.
    Every frame starts from the canvas background (the desk, or under a dialog the desk with the dimmed table, baked once for each question),
    then draws the screen the screen state is on (the table and its dialogs, or one of the other screens) in one batch, only when something it shows has changed since the last frame, with every picture a card, an icon or a piece of text is a stamp from the bank that is made once. The painter owns the
-   canvas and the bank, so its owner calls Dispose. */
+   canvas and the bank, so its owner calls Dispose.
+
+   While cards are moving over the table (DominionEffects), the table is baked into the background and each frame draws only what moves. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
 USING ProGriddle.Engine.*.
@@ -22,6 +24,9 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
     VAR PRIVATE DominionDialogs mDialogs.
     VAR PRIVATE DominionFrontScreens mFront.
     VAR PRIVATE DominionInfoScreens mInfo.
+    VAR PRIVATE DominionEffects mEffects.
+    /* what the baked table of the animations was drawn from */
+    VAR PRIVATE CHARACTER mSceneFrom.
     /* the desk without mats, made the first time a screen needs it */
     VAR PRIVATE Grid mPlainGrid.
     VAR PRIVATE PixelCanvas mPlain.
@@ -41,6 +46,12 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
     DEFINE PUBLIC PROPERTY FramesDrawn AS INTEGER NO-UNDO
         GET.
         PRIVATE SET.
+
+    /* The animations over the table. */
+    DEFINE PUBLIC PROPERTY Effects AS DominionEffects NO-UNDO
+        GET():
+            RETURN mEffects.
+        END GET.
 
     /* The canvas the picture is drawn on, for a preview that writes it to a file. */
     DEFINE PUBLIC PROPERTY Canvas AS PixelCanvas NO-UNDO
@@ -72,6 +83,7 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
         mDialogs = NEW DominionDialogs(mCanvas, mBank, mWidgets, mGame, mUi).
         mFront = NEW DominionFrontScreens(mCanvas, mBank, mWidgets, mGame, mUi).
         mInfo = NEW DominionInfoScreens(mCanvas, mBank, mWidgets, mGame, mUi).
+        mEffects = NEW DominionEffects(mCanvas, mBank, mWidgets, mGame, mUi).
         mBaked = "desk".
         /* the desk goes into the background of the canvas once, so every frame can begin with one block copy */
         desk = DominionBackdrop:Build(TRUE).
@@ -109,6 +121,7 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
     METHOD PUBLIC VOID Render(INPUT poGrid AS Grid, INPUT poGame AS IGame):
         IF NOT VALID-OBJECT(poGame) OR NOT TYPE-OF(poGame, DominionGame) THEN UNDO, THROW NEW GridException("A Dominion painter draws a Dominion game").
         mUi:NowMs = mGame:ClockMs.
+        mEffects:Collect().
         mUi:Follow(mGame).
         IF NOT Changed() THEN RETURN.
         DrawPicture().
@@ -118,6 +131,9 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
     /* True when the picture would differ from the one on the canvas, and remembers what it is about to be drawn from. */
     METHOD PRIVATE LOGICAL Changed():
         VAR CHARACTER drawnFrom = Signature().
+        /* something moving makes a new picture about 30 times a second, and one more when it stops */
+        IF mEffects:Busy() OR mFront:Animating() THEN drawnFrom = drawnFrom + " move " + STRING(TRUNCATE(mUi:NowMs / 30, 0)).
+        IF mDrawnWorld <> mGame:World THEN mSceneFrom = "".
         IF FramesDrawn > 0 AND mDrawnWorld = mGame:World AND drawnFrom = mDrawnFrom THEN RETURN FALSE.
         mDrawnWorld = mGame:World.
         mDrawnFrom = drawnFrom.
@@ -226,14 +242,38 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
         END CASE.
     END METHOD.
 
+    /* The table without the zoom card, baked into the background, again only when something on it has changed. */
+    METHOD PRIVATE VOID PrepareScene():
+        VAR CHARACTER drawnFrom = Signature().
+        IF mBaked = "scene" AND drawnFrom = mSceneFrom THEN RETURN.
+        mBaked = "scene".
+        mBakedFor = ?.
+        mSceneFrom = drawnFrom.
+        mCanvas:LoadBack(mDesk).
+        mCanvas:Restore().
+        mCanvas:BeginBatch().
+        mTable:DrawUpper().
+        mTable:DrawYourArea().
+        mCanvas:EndBatch().
+        mCanvas:BakeView().
+    END METHOD.
+
     METHOD PRIVATE VOID DrawPicture():
         VAR DominionDialog dialog = DominionAsk:DialogOf(mGame).
-        PrepareBackground(dialog).
+        VAR LOGICAL moving = (mUi:Mode = DominionMode:Table AND mEffects:Busy()
+                              AND (dialog = DominionDialog:NoDialog OR dialog = DominionDialog:FromSupply)).
+        IF moving THEN PrepareScene().
+        ELSE PrepareBackground(dialog).
         mCanvas:Restore().
         DO ON ERROR UNDO, THROW:
             mCanvas:BeginBatch().
             mInBatch = TRUE.
-            DrawScreen(dialog).
+            IF moving THEN
+            DO:
+                mEffects:Draw().
+                mTable:DrawZoom().
+            END.
+            ELSE DrawScreen(dialog).
             FINALLY:
                 IF mInBatch THEN
                 DO:

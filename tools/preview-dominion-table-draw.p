@@ -49,6 +49,8 @@ DO ON ERROR UNDO, THROW:
     ui:SetFace(2, DominionFace:Cautious).
     ui:SetFace(3, DominionFace:Greedy).
     ui:SetFace(4, DominionFace:Scheming).
+    /* a still picture, except for the scenarios that are about movement */
+    ui:Choices:Animation = DominionAnimation:Off.
     renderer = NEW DominionRecordingRenderer().
     ETIME(TRUE).
     painter = NEW DominionPainter(renderer, game, ui).
@@ -60,6 +62,25 @@ DO ON ERROR UNDO, THROW:
             RUN FillZone(game:World:PlayerAt(1):Played, "Village,Smithy").
             game:World:Phase = TurnPhase:Acting.
             game:World:Actions = 1.
+        END.
+        WHEN "moving" THEN DO:
+            ui:Choices:Animation = DominionAnimation:Full.
+            painter:Render(renderer:LastGrid, game).
+            game:Tick(2000).
+            painter:Render(renderer:LastGrid, game).
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Smithy,Copper,Copper,Estate").
+            game:World:Phase = TurnPhase:Acting.
+            game:World:Actions = 1.
+            Turn:PlayAction(game:World, 1).
+            game:World:GainCard(1, INTEGER(CardKind:Gold)).
+            painter:Render(renderer:LastGrid, game).
+            game:Tick(100).
+        END.
+        WHEN "banner" OR WHEN "dealing" THEN DO:
+            ui:Choices:Animation = DominionAnimation:Full.
+            IF scenario = "dealing" THEN ui:Mode = DominionMode:Title.
+            painter:Render(renderer:LastGrid, game).
+            game:Tick(300).
         END.
         WHEN "buy" THEN DO:
             RUN FillZone(game:World:PlayerAt(1):Hand, "Copper,Copper,Silver,Estate,Gold,Copper").
@@ -107,7 +128,8 @@ DO ON ERROR UNDO, THROW:
             ui:ViewerSeat = 2.
             ui:Mode = DominionMode:Viewer.
         END.
-        WHEN "end" THEN DO:
+        WHEN "end" OR WHEN "winner" THEN DO:
+            IF scenario = "winner" THEN ui:Choices:Animation = DominionAnimation:Full.
             game:World:GainCard(2, INTEGER(CardKind:Province)).
             game:World:GainCard(2, INTEGER(CardKind:Province)).
             game:World:GainCard(3, INTEGER(CardKind:Duchy)).
@@ -126,6 +148,10 @@ DO ON ERROR UNDO, THROW:
             game:World:Coins = 6.
         END.
     END CASE.
+    IF scenario = "winner" THEN DO:
+        painter:Render(renderer:LastGrid, game).
+        game:Tick(700).
+    END.
 
     ETIME(TRUE).
     painter:Render(renderer:LastGrid, game).

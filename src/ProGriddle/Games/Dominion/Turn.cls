@@ -16,6 +16,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         poWorld:Phase = TurnPhase:Acting.
         who:Turns = who:Turns + 1.
         poWorld:Say(who:PlayerName + " starts turn " + STRING(who:Turns)).
+        poWorld:Events:Add(DominionDeed:TurnBegan, poWorld:ActiveSeat, who:Turns, 0).
         Settle(poWorld).
     END METHOD.
 
@@ -49,6 +50,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         who:Played:AddCard(card).
         poWorld:Actions = poWorld:Actions - 1.
         poWorld:Say(who:PlayerName + " plays " + CardInfo:Title(card)).
+        poWorld:Events:Add(DominionDeed:Played, poWorld:ActiveSeat, card, who:Played:Total).
         CardCatalog:EffectFor(card):Play(poWorld).
         Settle(poWorld).
     END METHOD.
@@ -70,6 +72,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         who:Hand:TakeAt(piPosition).
         who:Played:AddCard(card).
         poWorld:Coins = poWorld:Coins + CardInfo:Coins(card).
+        poWorld:Events:Add(DominionDeed:Played, poWorld:ActiveSeat, card, who:Played:Total).
     END METHOD.
 
     /* Plays every treasure in hand and returns the coins they brought. */

@@ -1,0 +1,428 @@
+/* The animations over the table (sections 9 and 10 of the design). Collect reads what the rules have recorded since it last looked (and any
+   refusal the screen state has) and makes a timed move of each, in the game's own clock, so an animation is a function of the time and a test
+   can ask for any moment of it. While a card is on its way it is named in the screen state's hidden cards, so the table does not show it where
+   it is going until it gets there. Draw puts the moves of this moment on a canvas that is in a batch, over the table.
+
+   When a human ends the turn and draws a new hand, the view stays on them while the cards arrive before it moves to the next player. */
+USING Progress.Lang.*.
+USING ProGriddle.Core.*.
+USING ProGriddle.Engine.*.
+USING ProGriddle.Games.Dominion.*.
+
+BLOCK-LEVEL ON ERROR UNDO, THROW.
+
+CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
+
+    DEFINE PRIVATE TEMP-TABLE ttMove NO-UNDO
+        FIELD moveNumber AS INTEGER
+        FIELD moveKind   AS INTEGER
+        FIELD seatNumber AS INTEGER
+        FIELD cardNumber AS INTEGER
+        FIELD fromX      AS INTEGER
+        FIELD fromY      AS INTEGER
+        FIELD toX        AS INTEGER
+        FIELD toY        AS INTEGER
+        FIELD startMs    AS INTEGER
+        FIELD lengthMs   AS INTEGER
+        FIELD hideTag    AS CHARACTER
+        INDEX ixNumber IS PRIMARY UNIQUE moveNumber.
+
+    VAR PRIVATE PixelCanvas mCanvas.
+    VAR PRIVATE StampBank mBank.
+    VAR PRIVATE DominionWidgets mWidgets.
+    VAR PRIVATE DominionGame mGame.
+    VAR PRIVATE DominionUi mUi.
+    /* what has been seen */
+    VAR PRIVATE DominionWorld mWorld.
+    VAR PRIVATE INTEGER mSeen.
+    VAR PRIVATE INTEGER mRefusals.
+    VAR PRIVATE INTEGER mViewed.
+    VAR PRIVATE INTEGER mMoves.
+
+    CONSTRUCTOR PUBLIC DominionEffects(INPUT poCanvas AS PixelCanvas, INPUT poBank AS StampBank, INPUT poWidgets AS DominionWidgets, INPUT poGame AS DominionGame, INPUT poUi AS DominionUi):
+        mCanvas = poCanvas.
+        mBank = poBank.
+        mWidgets = poWidgets.
+        mGame = poGame.
+        mUi = poUi.
+        mViewed = 1.
+    END CONSTRUCTOR.
+
+    /* Turns what has happened since the last call into moves, drops the moves that are over, and tells the screen state which cards are still on their way. Called once before every frame. */
+    METHOD PUBLIC VOID Collect():
+        VAR DominionWorld world = mGame:World.
+        VAR INTEGER number.
+        VAR INTEGER drawn.
+        VAR INTEGER played.
+        VAR INTEGER holder.
+        IF world <> mWorld THEN
+        DO:
+            mWorld = world.
+            mSeen = 0.
+            mViewed = mUi:ViewedSeat.
+            EMPTY TEMP-TABLE ttMove.
+        END.
+        IF mUi:Choices:Animation = DominionAnimation:Off THEN
+        DO:
+            mSeen = world:Events:Latest.
+            mRefusals = mUi:Refusals.
+            EMPTY TEMP-TABLE ttMove.
+        END.
+        DO number = MAXIMUM(mSeen + 1, world:Events:Oldest) TO world:Events:Latest:
+            CASE world:Events:DeedOf(number):
+                WHEN DominionDeed:TurnBegan THEN AddBanner(world:Events:SeatOf(number), world:Events:CardOf(number)).
+                WHEN DominionDeed:Drew THEN
+                DO:
+                    IF Watched(world:Events:SeatOf(number)) AND mGame:IsHuman(world:Events:SeatOf(number)) THEN
+                    DO:
+                        holder = world:Events:SeatOf(number).
+                        AddDraw(holder, world:Events:CardOf(number), world:Events:PlaceOf(number), drawn).
+                        drawn = drawn + 1.
+                    END.
+                END.
+                WHEN DominionDeed:Played THEN
+                DO:
+                    IF world:Events:SeatOf(number) = mUi:ViewedSeat THEN
+                    DO:
+                        AddSlide(mUi:ViewedSeat, world:Events:CardOf(number), world:Events:PlaceOf(number), played).
+                        played = played + 1.
+                    END.
+                END.
+                WHEN DominionDeed:Gained THEN AddGain(world:Events:SeatOf(number), world:Events:CardOf(number)).
+                WHEN DominionDeed:Trashed THEN AddCrumble(world:Events:CardOf(number), world:Events:PlaceOf(number)).
+                WHEN DominionDeed:Shuffled THEN
+                    IF Watched(world:Events:SeatOf(number)) THEN
+                        AddMove(DominionEffect:Riffle, world:Events:SeatOf(number), 0, DominionLayout:DeckX(), DominionLayout:HandY(), DominionLayout:DeckX(), DominionLayout:HandY(), 0, 480, "").
+                WHEN DominionDeed:PileRanOut THEN
+                    AddMove(DominionEffect:PileOut, 0, world:Events:CardOf(number), PileX(world:Events:CardOf(number)), PileY(world:Events:CardOf(number)), 0, 0, 200, 480, "").
+            END CASE.
+        END.
+        mSeen = world:Events:Latest.
+        IF mUi:Refusals <> mRefusals THEN
+        DO:
+            mRefusals = mUi:Refusals.
+            AddShake().
+        END.
+        /* the new hand of a human who has just ended their turn is dealt before the view moves on */
+        IF drawn > 0 AND holder > 0 AND world:ActiveSeat <> holder THEN mUi:HoldView(holder, mUi:NowMs + Scaled(700)).
+        FOR EACH ttMove WHERE ttMove.startMs + ttMove.lengthMs <= mUi:NowMs:
+            DELETE ttMove.
+        END.
+        mViewed = mUi:ViewedSeat.
+        mUi:HiddenCards = HiddenNow().
+    END METHOD.
+
+    /* True for the seat on show, or the one that was at the last frame: ending a turn moves the view on before the cards it drew are seen. */
+    METHOD PRIVATE LOGICAL Watched(INPUT piSeat AS INTEGER):
+        RETURN piSeat = mViewed OR piSeat = mUi:ViewedSeat.
+    END METHOD.
+
+    /* True while any move is still to finish. */
+    METHOD PUBLIC LOGICAL Busy():
+        RETURN CAN-FIND(FIRST ttMove).
+    END METHOD.
+
+    /* How many moves of a kind are waiting or playing. */
+    METHOD PUBLIC INTEGER Playing(INPUT poEffect AS DominionEffect):
+        VAR INTEGER total.
+        FOR EACH ttMove WHERE ttMove.moveKind = INTEGER(poEffect):
+            total = total + 1.
+        END.
+        RETURN total.
+    END METHOD.
+
+    /* Draws every move at this moment. */
+    METHOD PUBLIC VOID Draw():
+        VAR INTEGER elapsed.
+        FOR EACH ttMove BY ttMove.moveNumber:
+            elapsed = mUi:NowMs - ttMove.startMs.
+            IF elapsed < 0 OR elapsed >= ttMove.lengthMs THEN NEXT.
+            CASE DominionEffect:GetEnum(ttMove.moveKind):
+                WHEN DominionEffect:Banner THEN DrawBanner(elapsed).
+                WHEN DominionEffect:Slide THEN DrawSlide(elapsed).
+                WHEN DominionEffect:DrawFlight THEN DrawDrawn(elapsed).
+                WHEN DominionEffect:GainFlight THEN DrawGain(elapsed).
+                WHEN DominionEffect:Riffle THEN DrawRiffle(elapsed).
+                WHEN DominionEffect:Crumble THEN DrawCrumble(elapsed).
+                WHEN DominionEffect:PileOut THEN DrawPileOut(elapsed).
+                WHEN DominionEffect:Shake THEN DrawShake(elapsed).
+            END CASE.
+        END.
+    END METHOD.
+
+    /* ---------------------------------------------------------------- making the moves */
+
+    /* A time of the design at the speed chosen. */
+    METHOD PRIVATE INTEGER Scaled(INPUT piMs AS INTEGER):
+        RETURN (IF mUi:Choices:Animation = DominionAnimation:Short THEN INTEGER(TRUNCATE(piMs / 2, 0)) ELSE piMs).
+    END METHOD.
+
+    METHOD PRIVATE VOID AddMove(INPUT poEffect AS DominionEffect, INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER, INPUT piFromX AS INTEGER, INPUT piFromY AS INTEGER, INPUT piToX AS INTEGER, INPUT piToY AS INTEGER, INPUT piDelayMs AS INTEGER, INPUT piLengthMs AS INTEGER, INPUT pcHide AS CHARACTER):
+        IF mUi:Choices:Animation = DominionAnimation:Off THEN RETURN.
+        mMoves = mMoves + 1.
+        CREATE ttMove.
+        ASSIGN ttMove.moveNumber = mMoves
+               ttMove.moveKind   = INTEGER(poEffect)
+               ttMove.seatNumber = piSeat
+               ttMove.cardNumber = piCard
+               ttMove.fromX      = piFromX
+               ttMove.fromY      = piFromY
+               ttMove.toX        = piToX
+               ttMove.toY        = piToY
+               ttMove.startMs    = mUi:NowMs + Scaled(piDelayMs)
+               ttMove.lengthMs   = Scaled(piLengthMs)
+               ttMove.hideTag    = pcHide.
+    END METHOD.
+
+    /* Only the newest turn has a banner. */
+    METHOD PRIVATE VOID AddBanner(INPUT piSeat AS INTEGER, INPUT piTurns AS INTEGER):
+        FOR EACH ttMove WHERE ttMove.moveKind = INTEGER(DominionEffect:Banner):
+            DELETE ttMove.
+        END.
+        AddMove(DominionEffect:Banner, piSeat, piTurns, 0, 0, 0, 0, 0, 740, "").
+    END METHOD.
+
+    METHOD PRIVATE VOID AddDraw(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER, INPUT piPlace AS INTEGER, INPUT piBefore AS INTEGER):
+        VAR INTEGER total = mGame:World:PlayerAt(piSeat):Hand:Total.
+        IF piPlace > total THEN RETURN.
+        AddMove(DominionEffect:DrawFlight, piSeat, piCard, DominionLayout:DeckX(), DominionLayout:HandY(),
+                DominionLayout:HandCardX(piPlace, total), DominionLayout:HandY(), 60 * piBefore, 160, "h" + STRING(piPlace)).
+    END METHOD.
+
+    METHOD PRIVATE VOID AddSlide(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER, INPUT piPlace AS INTEGER, INPUT piBefore AS INTEGER):
+        VAR INTEGER total = mGame:World:PlayerAt(piSeat):Played:Total.
+        VAR INTEGER fromX.
+        IF piPlace > total THEN RETURN.
+        fromX = DominionLayout:HandCardX(MINIMUM(piPlace, 10), 10).
+        AddMove(DominionEffect:Slide, piSeat, piCard, fromX, DominionLayout:HandY(),
+                DominionLayout:InPlayCardX(piPlace, total), DominionLayout:InPlayCardY(), 40 * piBefore, 150, "p" + STRING(piPlace)).
+    END METHOD.
+
+    /* A gained card sparkles on its pile and flies to the discard pile of the viewed seat, or to the plate of another. */
+    METHOD PRIVATE VOID AddGain(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
+        VAR LOGICAL viewed = (piSeat = mUi:ViewedSeat).
+        AddMove(DominionEffect:GainFlight, piSeat, piCard, PileX(piCard), PileY(piCard),
+                (IF viewed THEN DominionLayout:DiscardX() ELSE DominionLayout:PlateX() + 40),
+                (IF viewed THEN DominionLayout:HandY() ELSE DominionLayout:PlateY(piSeat)), 0, 410, "").
+    END METHOD.
+
+    METHOD PRIVATE VOID AddCrumble(INPUT piCard AS INTEGER, INPUT piPlace AS INTEGER):
+        VAR INTEGER x = DominionLayout:HandCardX(MAXIMUM(1, MINIMUM(piPlace, 10)), 10).
+        AddMove(DominionEffect:Crumble, 0, piCard, x, DominionLayout:HandY() - 96, 0, 0, 0, 320, "").
+    END METHOD.
+
+    /* The thing that was refused shakes: a card of the hand (hidden where it lies while it does) or a pile. */
+    METHOD PRIVATE VOID AddShake():
+        VAR INTEGER total.
+        VAR INTEGER card.
+        CASE mUi:RefusedTarget:
+            WHEN DominionTarget:HandCard THEN
+            DO:
+                total = mGame:World:PlayerAt(mUi:ViewedSeat):Hand:Total.
+                IF mUi:RefusedIndex < 1 OR mUi:RefusedIndex > total THEN RETURN.
+                card = mGame:World:PlayerAt(mUi:ViewedSeat):Hand:CardAt(mUi:RefusedIndex).
+                AddMove(DominionEffect:Shake, 0, card, DominionLayout:HandCardX(mUi:RefusedIndex, total), DominionLayout:HandY(), 0, 0, 0, 300, "h" + STRING(mUi:RefusedIndex)).
+            END.
+            WHEN DominionTarget:SupplyPile THEN
+                AddMove(DominionEffect:Shake, 0, mUi:RefusedIndex, PileX(mUi:RefusedIndex), PileY(mUi:RefusedIndex), 0, 0, 0, 300, "").
+        END CASE.
+    END METHOD.
+
+    METHOD PRIVATE CHARACTER HiddenNow():
+        VAR CHARACTER made.
+        FOR EACH ttMove WHERE ttMove.hideTag > "" BY ttMove.moveNumber:
+            made = made + (IF LENGTH(made) = 0 THEN "" ELSE ",") + ttMove.hideTag.
+        END.
+        RETURN made.
+    END METHOD.
+
+    /* The place of a kingdom card from 1 to 10 in the supply, or unknown. */
+    METHOD PRIVATE INTEGER KingdomPlace(INPUT piCard AS INTEGER):
+        VAR INTEGER place.
+        DO place = 8 TO mGame:World:SupplyTotal:
+            IF mGame:World:SupplyCardAt(place) = piCard THEN RETURN place - 7.
+        END.
+        RETURN 1.
+    END METHOD.
+
+    METHOD PRIVATE INTEGER PileX(INPUT piCard AS INTEGER):
+        RETURN (IF CardInfo:IsKingdomCard(piCard) THEN DominionLayout:KingdomX(KingdomPlace(piCard)) ELSE DominionLayout:FixedX(piCard)).
+    END METHOD.
+
+    METHOD PRIVATE INTEGER PileY(INPUT piCard AS INTEGER):
+        RETURN (IF CardInfo:IsKingdomCard(piCard) THEN DominionLayout:KingdomY(KingdomPlace(piCard)) ELSE DominionLayout:FixedY(piCard)).
+    END METHOD.
+
+    /* ---------------------------------------------------------------- drawing them */
+
+    /* Fast start and soft landing: from 0 to 1000 for a time from 0 to the length. */
+    METHOD PRIVATE INTEGER Eased(INPUT piElapsed AS INTEGER, INPUT piLength AS INTEGER):
+        VAR INTEGER rest.
+        IF piLength <= 0 OR piElapsed >= piLength THEN RETURN 1000.
+        rest = 1000 - INTEGER(TRUNCATE(MAXIMUM(piElapsed, 0) * 1000 / piLength, 0)).
+        RETURN 1000 - INTEGER(TRUNCATE(rest * rest / 1000, 0)).
+    END METHOD.
+
+    METHOD PRIVATE INTEGER Along(INPUT piFrom AS INTEGER, INPUT piTo AS INTEGER, INPUT piThousandths AS INTEGER):
+        RETURN piFrom + INTEGER(TRUNCATE((piTo - piFrom) * piThousandths / 1000, 0)).
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawCard(INPUT piCard AS INTEGER, INPUT piX AS INTEGER, INPUT piY AS INTEGER):
+        mWidgets:Shadow(piX, piY, 56, 80).
+        mBank:TableStamp(piCard):DrawFastTo(mCanvas, piX, piY).
+    END METHOD.
+
+    /* A band in the seat's colour swipes in from the left, holds with the name and leaves to the right. */
+    METHOD PRIVATE VOID DrawBanner(INPUT piElapsed AS INTEGER):
+        VAR DominionRow seatRow = DominionRow:GetEnum("Seat" + STRING(ttMove.seatNumber)).
+        VAR INTEGER swipe = INTEGER(TRUNCATE(ttMove.lengthMs * 120 / 740, 0)).
+        VAR INTEGER x = 220.
+        VAR CHARACTER words = (IF mGame:IsHuman(ttMove.seatNumber) THEN "YOUR TURN"
+                               ELSE CAPS(mGame:World:PlayerAt(ttMove.seatNumber):PlayerName) + ", TURN " + STRING(ttMove.cardNumber)).
+        IF piElapsed < swipe THEN x = Along(-360, 220, Eased(piElapsed, swipe)).
+        ELSE IF piElapsed > ttMove.lengthMs - swipe THEN x = Along(220, 800, Eased(piElapsed - (ttMove.lengthMs - swipe), swipe)).
+        mWidgets:Box(x, 290, 360, 20, mWidgets:Hue(DominionTint:Ink)).
+        mWidgets:Box(x + 1, 291, 358, 18, mWidgets:Shade(seatRow, 3)).
+        mWidgets:Box(x + 1, 291, 358, 2, mWidgets:Shade(seatRow, 2)).
+        mBank:DrawTextCentred(mCanvas, TRUE, words, x, 360, 293, mWidgets:Hue((IF seatRow = DominionRow:Seat3 THEN DominionTint:Ink ELSE DominionTint:Paper)), 2).
+    END METHOD.
+
+    /* From the hand into play, with two trail marks behind it for the middle of the way, and a dip of one pixel as it lands. */
+    METHOD PRIVATE VOID DrawSlide(INPUT piElapsed AS INTEGER):
+        VAR INTEGER e = Eased(piElapsed, ttMove.lengthMs).
+        VAR INTEGER x = Along(ttMove.fromX, ttMove.toX, e).
+        VAR INTEGER y = Along(ttMove.fromY, ttMove.toY, e).
+        IF e > 200 AND e < 900 THEN
+        DO:
+            mWidgets:Box(Along(ttMove.fromX, ttMove.toX, e - 100) + 27, Along(ttMove.fromY, ttMove.toY, e - 100) + 40, 2, 24, mWidgets:Hue(DominionTint:GlowDim)).
+            mWidgets:Box(Along(ttMove.fromX, ttMove.toX, e - 200) + 27, Along(ttMove.fromY, ttMove.toY, e - 200) + 52, 2, 16, mWidgets:Hue(DominionTint:MatLight)).
+        END.
+        DrawCard(ttMove.cardNumber, x, y + (IF e >= 990 THEN 1 ELSE 0)).
+    END METHOD.
+
+    /* From the deck to the hand, turning over on the way: the back, an edge, then the face. */
+    METHOD PRIVATE VOID DrawDrawn(INPUT piElapsed AS INTEGER):
+        VAR INTEGER e = Eased(piElapsed, ttMove.lengthMs).
+        VAR INTEGER x = Along(ttMove.fromX, ttMove.toX, e).
+        VAR INTEGER y = Along(ttMove.fromY, ttMove.toY, e).
+        VAR INTEGER turned = INTEGER(TRUNCATE(piElapsed * 5 / ttMove.lengthMs, 0)).
+        CASE turned:
+            WHEN 0 OR WHEN 1 THEN
+            DO:
+                mWidgets:Shadow(x, y, 56, 80).
+                mBank:BackStamp(DominionRow:GetEnum("Seat" + STRING(ttMove.seatNumber)), FALSE):DrawFastTo(mCanvas, x, y).
+            END.
+            WHEN 2 THEN mWidgets:Box(x + 27, y, 2, 80, mWidgets:Hue(DominionTint:Ink)).
+            OTHERWISE DrawCard(ttMove.cardNumber, x, y).
+        END CASE.
+    END METHOD.
+
+    /* A four point star on the pile for the first half, then a copy of the card flies off. */
+    METHOD PRIVATE VOID DrawGain(INPUT piElapsed AS INTEGER):
+        VAR INTEGER sparkle = INTEGER(TRUNCATE(ttMove.lengthMs * 210 / 410, 0)).
+        VAR INTEGER arm.
+        VAR INTEGER cx = ttMove.fromX + 28.
+        VAR INTEGER cy = ttMove.fromY + 28.
+        VAR INTEGER e.
+        VAR INTEGER k.
+        IF piElapsed < sparkle THEN
+        DO:
+            arm = 3 * (1 + INTEGER(TRUNCATE(piElapsed * 3 / sparkle, 0))).
+            mWidgets:Box(cx - arm, cy, 2 * arm + 1, 1, mWidgets:Shade(DominionRow:Lit, 1)).
+            mWidgets:Box(cx, cy - arm, 1, 2 * arm + 1, mWidgets:Shade(DominionRow:Lit, 1)).
+            DO k = 1 TO INTEGER(TRUNCATE(arm / 2, 0)):
+                mWidgets:Box(cx - k, cy - k, 1, 1, mWidgets:Shade(DominionRow:Lit, 1)).
+                mWidgets:Box(cx + k, cy - k, 1, 1, mWidgets:Shade(DominionRow:Lit, 1)).
+                mWidgets:Box(cx - k, cy + k, 1, 1, mWidgets:Shade(DominionRow:Lit, 1)).
+                mWidgets:Box(cx + k, cy + k, 1, 1, mWidgets:Shade(DominionRow:Lit, 1)).
+            END.
+            mWidgets:Box(cx - arm - 1, cy - 1, 2, 3, mWidgets:Shade(DominionRow:Lit, 3)).
+            mWidgets:Box(cx + arm, cy - 1, 2, 3, mWidgets:Shade(DominionRow:Lit, 3)).
+            mWidgets:Box(cx - 1, cy - arm - 1, 3, 2, mWidgets:Shade(DominionRow:Lit, 3)).
+            mWidgets:Box(cx - 1, cy + arm, 3, 2, mWidgets:Shade(DominionRow:Lit, 3)).
+            RETURN.
+        END.
+        e = Eased(piElapsed - sparkle, ttMove.lengthMs - sparkle).
+        DrawCard(ttMove.cardNumber, Along(ttMove.fromX, ttMove.toX, e), Along(ttMove.fromY, ttMove.toY, e)).
+    END METHOD.
+
+    /* Four backs split into two halves and square up again, twice. */
+    METHOD PRIVATE VOID DrawRiffle(INPUT piElapsed AS INTEGER):
+        VAR INTEGER pose = INTEGER(TRUNCATE(piElapsed * 8 / ttMove.lengthMs, 0)) MODULO 4.
+        VAR INTEGER apart.
+        VAR INTEGER i.
+        VAR PixelStamp cardBack = mBank:BackStamp(DominionRow:GetEnum("Seat" + STRING(ttMove.seatNumber)), FALSE).
+        CASE pose:
+            WHEN 0 THEN apart = 8.
+            WHEN 1 THEN apart = 12.
+            WHEN 2 THEN apart = 4.
+            OTHERWISE apart = 0.
+        END CASE.
+        DO i = 3 TO 0 BY -1:
+            cardBack:DrawFastTo(mCanvas, ttMove.fromX + (IF i MODULO 2 = 0 THEN - apart ELSE apart) + 2 * i, ttMove.fromY - 6 + 2 * i).
+        END.
+    END METHOD.
+
+    /* The trashed card cracks, breaks into blocks and falls: more of it gone each quarter of the time. */
+    METHOD PRIVATE VOID DrawCrumble(INPUT piElapsed AS INTEGER):
+        VAR INTEGER quarter = INTEGER(TRUNCATE(piElapsed * 4 / ttMove.lengthMs, 0)).
+        VAR INTEGER gone.
+        VAR INTEGER i.
+        VAR INTEGER block.
+        VAR INTEGER blockX.
+        VAR INTEGER blockY.
+        VAR DominionRow tones = CardInfo:FrameRow(ttMove.cardNumber).
+        CASE quarter:
+            WHEN 0 THEN gone = 0.
+            WHEN 1 THEN gone = 40.
+            WHEN 2 THEN gone = 140.
+            OTHERWISE gone = 280.
+        END CASE.
+        mBank:TableStamp(ttMove.cardNumber):DrawFastTo(mCanvas, ttMove.fromX, ttMove.fromY).
+        IF quarter = 0 THEN
+            DO i = 0 TO 9:
+                mWidgets:Box(ttMove.fromX + 12 + (i * 17) MODULO 32, ttMove.fromY + 8 + 6 * i, 6, 1, mWidgets:Hue(DominionTint:Danger)).
+            END.
+        /* the blocks go in an order scattered by a step that shares nothing with their number, 14 across and 20 down */
+        DO i = 0 TO gone - 1:
+            block = (i * 97) MODULO 280.
+            blockX = ttMove.fromX + 4 * (block MODULO 14).
+            blockY = ttMove.fromY + 4 * INTEGER(TRUNCATE(block / 14, 0)).
+            mWidgets:Box(blockX, blockY, 4, 4, mWidgets:Hue(DominionTint:Mat)).
+        END.
+        DO i = 0 TO MINIMUM(gone, 40) - 1:
+            block = (i * 97) MODULO 280.
+            mWidgets:Box(ttMove.fromX + 4 * (block MODULO 14), ttMove.fromY + 4 * INTEGER(TRUNCATE(block / 14, 0)) + 4 * quarter * quarter, 2, 2,
+                         mWidgets:Shade(tones, 2 + (i MODULO 3))).
+        END.
+    END METHOD.
+
+    /* The slot of a pile that has run out flashes, then wears a red ring. */
+    METHOD PRIVATE VOID DrawPileOut(INPUT piElapsed AS INTEGER):
+        IF piElapsed < INTEGER(TRUNCATE(ttMove.lengthMs / 6, 0)) THEN mWidgets:Box(ttMove.fromX, ttMove.fromY, 56, 80, mWidgets:Hue(DominionTint:PaperLight)).
+        ELSE
+        DO:
+            mWidgets:Ring(ttMove.fromX, ttMove.fromY, 56, 80, mWidgets:Hue(DominionTint:Danger), 1, FALSE).
+            mWidgets:Ring(ttMove.fromX, ttMove.fromY, 56, 80, mWidgets:Hue(DominionTint:Danger), 2, FALSE).
+        END.
+    END METHOD.
+
+    /* Across 2, back 2, across 1, back 1 and still, with a red ring and the no mark. */
+    METHOD PRIVATE VOID DrawShake(INPUT piElapsed AS INTEGER):
+        VAR INTEGER beat = INTEGER(TRUNCATE(piElapsed * 15 / ttMove.lengthMs, 0)).
+        VAR INTEGER nudge.
+        VAR INTEGER x.
+        CASE beat:
+            WHEN 0 THEN nudge = 2.
+            WHEN 1 THEN nudge = -2.
+            WHEN 2 THEN nudge = 1.
+            WHEN 3 THEN nudge = -1.
+            OTHERWISE nudge = 0.
+        END CASE.
+        x = ttMove.fromX + nudge.
+        DrawCard(ttMove.cardNumber, x, ttMove.fromY).
+        mWidgets:Ring(x, ttMove.fromY, 56, 80, mWidgets:Hue(DominionTint:Danger), 1, FALSE).
+        mBank:SpriteStamp(DominionSprite:Nope, ?):DrawFastTo(mCanvas, x + 22, ttMove.fromY + 30).
+    END METHOD.
+
+END CLASS.

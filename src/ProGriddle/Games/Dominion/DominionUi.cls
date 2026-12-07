@@ -14,6 +14,8 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
     /* what Follow saw last, so that it moves the view only when the turn or the question changes */
     VAR PRIVATE INTEGER mFollowed.
     VAR PRIVATE PendingChoice mAsked.
+    /* the view stays where it is until this time */
+    VAR PRIVATE INTEGER mHeldUntil.
 
     /* Goes up whenever something the screen shows has changed. */
     DEFINE PUBLIC PROPERTY Version AS INTEGER NO-UNDO
@@ -60,9 +62,20 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
             Version = Version + 1.
         END SET.
 
+    /* The time the animations run on, in milliseconds, which the game's clock advances. */
+    DEFINE PUBLIC PROPERTY NowMs AS INTEGER NO-UNDO
+        GET.
+        SET.
+
+    /* The clock time the screen was last changed to another. */
+    DEFINE PUBLIC PROPERTY ModeSince AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
+
     DEFINE PUBLIC PROPERTY Mode AS DominionMode NO-UNDO
         GET.
         SET(INPUT poMode AS DominionMode):
+            IF poMode <> Mode THEN ModeSince = NowMs.
             Mode = poMode.
             Version = Version + 1.
         END SET.
@@ -90,10 +103,26 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
         GET.
         PRIVATE SET.
 
-    /* The time the animations run on, in milliseconds, which the game's clock advances. */
-    DEFINE PUBLIC PROPERTY NowMs AS INTEGER NO-UNDO
+    /* The cards that are on their way and so not shown where they are going, as a comma list: h3 is the third of the hand, p2 the second in play. */
+    DEFINE PUBLIC PROPERTY HiddenCards AS CHARACTER NO-UNDO
         GET.
-        SET.
+        SET(INPUT pcHidden AS CHARACTER):
+            IF pcHidden <> HiddenCards THEN Version = Version + 1.
+            HiddenCards = pcHidden.
+        END SET.
+
+    /* How many clicks have been refused with Cannot, and what the last one was on. */
+    DEFINE PUBLIC PROPERTY Refusals AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    DEFINE PUBLIC PROPERTY RefusedTarget AS DominionTarget NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    DEFINE PUBLIC PROPERTY RefusedIndex AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
 
     /* The positions in the hand picked so far for a question, as a comma list (empty for none). */
     DEFINE PUBLIC PROPERTY Picks AS CHARACTER NO-UNDO
@@ -128,14 +157,16 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
     METHOD PUBLIC VOID ForgetGame():
         mFollowed = 0.
         mAsked = ?.
+        mHeldUntil = 0.
         Picks = "".
+        HiddenCards = "".
         ViewedSeat = 1.
     END METHOD.
 
     /* Keeps the screen state in step with the game, and is called before every frame. The picks are dropped when the question changes. The
        view goes to the player whose turn it is, or to the human who is being asked something, each time that changes (so a click on a plate
        stays until then). A finished game shows the end screen, and a game started again leaves it. The computer players wait while any screen
-       but the table is on show. */
+       but the table is on show. While HoldView holds the view it does not move, and the computer players wait. */
     METHOD PUBLIC VOID Follow(INPUT poGame AS DominionGame):
         VAR DominionWorld world = poGame:World.
         VAR INTEGER seat.
@@ -145,7 +176,7 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
             mAsked = world:Pending.
             Picks = "".
         END.
-        IF world:PlayerCount > 0 AND world:ActiveSeat > 0 THEN
+        IF world:PlayerCount > 0 AND world:ActiveSeat > 0 AND NowMs >= mHeldUntil THEN
         DO:
             seat = world:ActiveSeat.
             IF VALID-OBJECT(world:Pending) THEN
@@ -159,7 +190,21 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
         END.
         IF Mode = DominionMode:Table AND world:GameOver THEN Mode = DominionMode:End.
         ELSE IF Mode = DominionMode:End AND NOT world:GameOver THEN Mode = DominionMode:Table.
-        poGame:Held = (Mode <> DominionMode:Table).
+        poGame:Held = (Mode <> DominionMode:Table OR NowMs < mHeldUntil).
+    END METHOD.
+
+    /* Keeps the view on a seat until a clock time, for the cards that are being dealt to it. */
+    METHOD PUBLIC VOID HoldView(INPUT piSeat AS INTEGER, INPUT piUntilMs AS INTEGER):
+        ViewedSeat = piSeat.
+        mHeldUntil = piUntilMs.
+        mFollowed = 0.
+    END METHOD.
+
+    /* A click on a thing has been refused: the screen shakes it. */
+    METHOD PUBLIC VOID Cannot(INPUT poTarget AS DominionTarget, INPUT piIndex AS INTEGER):
+        Refusals = Refusals + 1.
+        RefusedTarget = poTarget.
+        RefusedIndex = piIndex.
     END METHOD.
 
     /* The face a seat has on its plate. */

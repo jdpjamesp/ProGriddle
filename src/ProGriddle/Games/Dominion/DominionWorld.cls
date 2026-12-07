@@ -78,6 +78,11 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         GET.
         PRIVATE SET.
 
+    /* What has happened to the cards, for a screen to animate. */
+    DEFINE PUBLIC PROPERTY Events AS DominionEvents NO-UNDO
+        GET.
+        PRIVATE SET.
+
     /* The number of players added. */
     DEFINE PUBLIC PROPERTY PlayerCount AS INTEGER NO-UNDO
         GET:
@@ -88,6 +93,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         Dice = poDice.
         TrashPile = NEW CardZone().
         GameLog = NEW DominionLog().
+        Events = NEW DominionEvents().
     END CONSTRUCTOR.
 
     /* Adds a player in the next seat and returns the seat. Who plays a seat (a person or a brain) is the game's business, not the world's. */
@@ -167,16 +173,16 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
     /* Takes a card from its pile and puts it in the seat's discard pile. Returns false (and changes nothing) when the pile is empty or is not in the game. */
     METHOD PUBLIC LOGICAL GainCard(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
         IF PileCount(piCard) < 1 THEN RETURN FALSE.
-        mPile[piCard + 1] = mPile[piCard + 1] - 1.
         PlayerAt(piSeat):Discard:AddCard(piCard).
+        TakeFromPile(piSeat, piCard).
         RETURN TRUE.
     END METHOD.
 
     /* Takes a card from its pile and puts it in the seat's hand (for a card that gains to the hand). Returns false when the pile is empty. */
     METHOD PUBLIC LOGICAL GainToHand(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
         IF PileCount(piCard) < 1 THEN RETURN FALSE.
-        mPile[piCard + 1] = mPile[piCard + 1] - 1.
         PlayerAt(piSeat):Hand:AddCard(piCard).
+        TakeFromPile(piSeat, piCard).
         RETURN TRUE.
     END METHOD.
 
@@ -191,8 +197,10 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
                 IF who:Discard:Total = 0 THEN LEAVE.
                 who:Discard:MoveAllTo(who:Deck).
                 who:Deck:ShuffleWith(Dice).
+                Events:Add(DominionDeed:Shuffled, piSeat, 0, 0).
             END.
             who:Hand:AddCard(who:Deck:TakeTop()).
+            Events:Add(DominionDeed:Drew, piSeat, who:Hand:CardAt(who:Hand:Total), who:Hand:Total).
             drawn = drawn + 1.
         END.
         RETURN drawn.
@@ -210,7 +218,15 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
     METHOD PUBLIC INTEGER TrashFromHand(INPUT piSeat AS INTEGER, INPUT piPosition AS INTEGER):
         VAR INTEGER card = PlayerAt(piSeat):Hand:TakeAt(piPosition).
         TrashPile:AddCard(card).
+        Events:Add(DominionDeed:Trashed, piSeat, card, piPosition).
         RETURN card.
+    END METHOD.
+
+    /* A card has been gained: its pile is one shorter. */
+    METHOD PRIVATE VOID TakeFromPile(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
+        mPile[piCard + 1] = mPile[piCard + 1] - 1.
+        Events:Add(DominionDeed:Gained, piSeat, piCard, 0).
+        IF mPile[piCard + 1] = 0 THEN Events:Add(DominionDeed:PileRanOut, piSeat, piCard, 0).
     END METHOD.
 
     /* Adds a line to the log. A line about the player called You is put right ("You buy Silver", not "You buys Silver"). */

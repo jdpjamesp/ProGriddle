@@ -404,6 +404,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         IF NOT ViewingHuman() THEN panelTitle = "IN PLAY: " + CAPS(mGame:World:PlayerAt(mUi:ViewedSeat):PlayerName).
         mWidgets:Panel(DominionLayout:InPlayX(), DominionLayout:InPlayY(), 412, 120, panelTitle, 3).
         DO i = 1 TO played:Total:
+            IF OnItsWay("p" + STRING(i)) THEN NEXT.
             x = DominionLayout:InPlayCardX(i, played:Total).
             mWidgets:Shadow(x, DominionLayout:InPlayCardY(), 56, 80).
             mBank:TableStamp(played:CardAt(i)):DrawFastTo(mCanvas, x, DominionLayout:InPlayCardY()).
@@ -500,6 +501,14 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         RETURN "normal".
     END METHOD.
 
+    /* True for a card an animation is bringing, which is not shown in its place yet. A dialog has no animations, so it shows every card. */
+    METHOD PRIVATE LOGICAL OnItsWay(INPUT pcTag AS CHARACTER):
+        VAR DominionDialog dialog.
+        IF LOOKUP(pcTag, mUi:HiddenCards) = 0 THEN RETURN FALSE.
+        dialog = DominionAsk:DialogOf(mGame).
+        RETURN dialog = DominionDialog:NoDialog OR dialog = DominionDialog:FromSupply.
+    END METHOD.
+
     METHOD PRIVATE VOID DrawHand(INPUT poHand AS CardZone):
         VAR INTEGER pass.
         VAR INTEGER i.
@@ -513,7 +522,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
             DO i = 1 TO poHand:Total:
                 state = HandState(i).
                 lift = (IF state = "playable" THEN 4 ELSE (IF state = "selected" THEN 8 ELSE (IF state = "hover" THEN 2 ELSE 0))).
-                IF (pass = 1 AND lift > 0) OR (pass = 2 AND lift = 0) THEN NEXT.
+                IF (pass = 1 AND lift > 0) OR (pass = 2 AND lift = 0) OR OnItsWay("h" + STRING(i)) THEN NEXT.
                 card = poHand:CardAt(i).
                 x = DominionLayout:HandCardX(i, poHand:Total).
                 y = DominionLayout:HandY() - lift.

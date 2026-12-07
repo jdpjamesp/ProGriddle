@@ -14,6 +14,9 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
 
     VAR PRIVATE DominionGame mGame.
     VAR PRIVATE DominionUi mUi.
+    /* what the click being handled was on, so a refusal can shake it */
+    VAR PRIVATE DominionTarget mClicked.
+    VAR PRIVATE INTEGER mClickedIndex.
 
     DEFINE PUBLIC PROPERTY StatusText AS CHARACTER NO-UNDO
         GET():
@@ -86,6 +89,8 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         /* the screen state first catches up with the game, so that a question new since the last frame does not lose the pick this click makes */
         mUi:Follow(mGame).
         target = DominionHits:TargetAt(mGame, mUi, piX, piY, OUTPUT found).
+        mClicked = target.
+        mClickedIndex = found.
         IF mUi:Mode = DominionMode:Title THEN mUi:Mode = DominionMode:Setup.
         ELSE
             CASE target:
@@ -99,12 +104,14 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
                 WHEN DominionTarget:OpponentChip THEN mUi:Choices:Opponents = found.
                 WHEN DominionTarget:LevelChip THEN mUi:Choices:SetLevel(INTEGER(TRUNCATE(found / 10, 0)), DominionLevel:GetEnum(found MODULO 10)).
                 WHEN DominionTarget:PaceChip THEN mUi:Choices:Pace = DominionPace:GetEnum(found).
+                WHEN DominionTarget:AnimationChip THEN mUi:Choices:Animation = DominionAnimation:GetEnum(found).
             END CASE.
         mUi:Follow(mGame).
     END METHOD.
 
     METHOD PUBLIC LOGICAL HandleKey(INPUT pcKey AS CHARACTER):
         VAR LOGICAL used = TRUE.
+        mClicked = DominionTarget:Nothing.
         mUi:Follow(mGame).
         CASE mUi:Mode:
             WHEN DominionMode:Title THEN
@@ -177,6 +184,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
 
     METHOD PRIVATE VOID Refuse(INPUT pcReason AS CHARACTER):
         mUi:Say(pcReason, 2000).
+        IF mClicked = DominionTarget:HandCard OR mClicked = DominionTarget:SupplyPile THEN mUi:Cannot(mClicked, mClickedIndex).
     END METHOD.
 
     /* Opens the help or the card details, to come back to the screen that is up now. */

@@ -1,5 +1,6 @@
 /* The screens before and after a game (section 8.5 of the design): the title, the setup of a new game and the end with the scores. They draw
-   on the desk without mats, into a canvas that is in a batch. */
+   on the desk without mats, into a canvas that is in a batch. The title deals its five cards onto the table and the end screen rains
+   confetti while the crown drops on the winner. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
 USING ProGriddle.Engine.*.
@@ -30,6 +31,39 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
             WHEN DominionMode:Setup THEN DrawSetup().
             WHEN DominionMode:End THEN DrawEnd().
         END CASE.
+    END METHOD.
+
+    /* True while something on the title or the end screen is still moving. */
+    METHOD PUBLIC LOGICAL Animating():
+        CASE mUi:Mode:
+            WHEN DominionMode:Title THEN RETURN Elapsed() < 680.
+            WHEN DominionMode:End THEN RETURN Elapsed() < 3000.
+            OTHERWISE RETURN FALSE.
+        END CASE.
+    END METHOD.
+
+    /* The time since the screen came up, in the time of the design: twice as fast when short, and long over when off. */
+    METHOD PRIVATE INTEGER Elapsed():
+        VAR INTEGER shownFor = MAXIMUM(mUi:NowMs - mUi:ModeSince, 0).
+        CASE mUi:Choices:Animation:
+            WHEN DominionAnimation:Off THEN RETURN 100000.
+            WHEN DominionAnimation:Short THEN RETURN 2 * shownFor.
+            OTHERWISE RETURN shownFor.
+        END CASE.
+    END METHOD.
+
+    /* 40 bits of confetti falling over the scores for 3 seconds. */
+    METHOD PRIVATE VOID DrawConfetti():
+        VAR INTEGER elapsed = Elapsed().
+        VAR INTEGER i.
+        VAR INTEGER x.
+        VAR INTEGER y.
+        IF elapsed >= 3000 THEN RETURN.
+        DO i = 0 TO 39:
+            x = 130 + (i * 137) MODULO 537 + (INTEGER(TRUNCATE(elapsed / 160, 0)) + i) MODULO 3.
+            y = 42 + (i * 23) MODULO 70 + INTEGER(TRUNCATE(elapsed * (60 + 22 * (i MODULO 5)) / 1000, 0)).
+            IF y < 434 THEN mWidgets:Box(x, y, 3, 2 + i MODULO 3, mWidgets:Hue(DominionTint:GetEnum("Confetti" + STRING(1 + i MODULO 4)))).
+        END.
     END METHOD.
 
     /* True while the "press space" line of the title is lit: 600 ms on, 400 ms off. */
@@ -71,6 +105,8 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         VAR INTEGER cardX.
         VAR INTEGER cardY.
         VAR CHARACTER fan = "Estate,Village,Province,Market,Gold".
+        VAR INTEGER dealt.
+        VAR INTEGER rest.
         /* the madder ribbon, then the title with an Ink outline */
         mWidgets:Box(x - 40, 84, wide + 80, 52, mWidgets:Hue(DominionTint:Ink)).
         mWidgets:Box(x - 39, 85, wide + 78, 50, mWidgets:Shade(DominionRow:Victory, 4)).
@@ -85,6 +121,15 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         DO i = 0 TO 4:
             cardX = 244 + 64 * i.
             cardY = 200 + 6 * ABSOLUTE(i - 2).
+            /* dealt one after another from below, fast at first and landing softly */
+            dealt = Elapsed() - 120 * i.
+            IF dealt < 0 THEN NEXT.
+            IF dealt < 200 THEN
+            DO:
+                rest = (200 - dealt) * (200 - dealt).
+                cardX = cardX + INTEGER(TRUNCATE((372 - cardX) * rest / 40000, 0)).
+                cardY = cardY + INTEGER(TRUNCATE((300 - cardY) * rest / 40000, 0)).
+            END.
             mWidgets:Shadow(cardX, cardY, 56, 80).
             mBank:TableStamp(INTEGER(CardKind:GetEnum(ENTRY(i + 1, fan)))):DrawFastTo(mCanvas, cardX, cardY).
         END.
@@ -137,6 +182,10 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         DO i = 1 TO 4:
             DrawChip(DominionPages:PaceChip(i), CAPS(STRING(DominionPace:GetEnum(i))), INTEGER(choices:Pace) = i).
         END.
+        mBank:DrawText(mCanvas, TRUE, "ANIMATION", 514, 369, mWidgets:Hue(DominionTint:TextDim), 1).
+        DO i = 1 TO 3:
+            DrawChip(DominionPages:AnimationChip(i), CAPS(STRING(DominionAnimation:GetEnum(i))), INTEGER(choices:Animation) = i).
+        END.
         DrawPageButton(DominionButton:Back, "BACK", FALSE, 1).
         DrawPageButton(DominionButton:StartGame, "START GAME", TRUE, 2).
     END METHOD.
@@ -148,11 +197,12 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         VAR INTEGER[5] counted.
         VAR INTEGER score = Scoring:ScoreOf(mGame:World, piSeat).
         VAR CHARACTER places = "WINNER,SECOND,THIRD,FOURTH".
+        VAR INTEGER above = MAXIMUM(200 - Elapsed(), 0).
         mWidgets:Panel(128, piY, 544, 64, "", (IF piRank = 1 THEN 2 ELSE 4)).
         IF piRank = 1 THEN mWidgets:Ring(128, piY, 544, 64, mWidgets:Shade(DominionRow:Lit, 3), 0, FALSE).
         mWidgets:Box(129, piY + 1, 4, 62, mWidgets:Shade(DominionRow:GetEnum("Seat" + STRING(piSeat)), 3)).
         DrawFace(mUi:FaceOf(piSeat), piSeat, 142, piY + 28).
-        IF piRank = 1 THEN mBank:SpriteStamp(DominionSprite:Crown, DominionRow:Treasure):DrawFastTo(mCanvas, 143, piY + 3).
+        IF piRank = 1 THEN mBank:SpriteStamp(DominionSprite:Crown, DominionRow:Treasure):DrawFastTo(mCanvas, 143, piY + 3 - INTEGER(TRUNCATE(above / 10, 0))).
         mBank:DrawText(mCanvas, TRUE, CAPS(SUBSTRING(who:PlayerName, 1, 12)), 176, piY + 16, mWidgets:Hue(DominionTint:Text), 2).
         mBank:DrawText(mCanvas, TRUE, ENTRY(piRank, places), 176, piY + 40, mWidgets:Hue((IF piRank = 1 THEN DominionTint:TextHi ELSE DominionTint:TextDim)), 1).
         counted[1] = who:OwnedCount(INTEGER(CardKind:Province)).
@@ -191,6 +241,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
                 END.
             END.
         END.
+        DrawConfetti().
         DrawPageButton(DominionButton:SeeDecks, "SEE DECKS", FALSE, 1).
         DrawPageButton(DominionButton:PlayAgain, "PLAY AGAIN", TRUE, 1).
         DrawPageButton(DominionButton:MainMenu, "MAIN MENU", FALSE, 1).
