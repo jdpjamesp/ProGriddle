@@ -1,0 +1,575 @@
+/* The table screen of Dominion, drawn from the game and the screen state as the design lays it out (section 8.2): the supply piles with their
+   counts, the player plates, the trash and the two side buttons, the status bar with the hint line and the main buttons, the cards in play, the
+   log, the viewed player's deck and discard pile and hand, and the zoom card of the card under the pointer. It draws into a canvas that is in
+   a batch, on top of the desk that the painter has put there, and takes every picture and piece of text from the stamp bank. The table card is
+   56 x 80 everywhere. */
+USING Progress.Lang.*.
+USING ProGriddle.Core.*.
+USING ProGriddle.Engine.*.
+USING ProGriddle.Games.Dominion.*.
+
+BLOCK-LEVEL ON ERROR UNDO, THROW.
+
+CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
+
+    VAR PRIVATE PixelCanvas mCanvas.
+    VAR PRIVATE StampBank mBank.
+    VAR PRIVATE DominionWidgets mWidgets.
+    VAR PRIVATE DominionGame mGame.
+    VAR PRIVATE DominionUi mUi.
+
+    CONSTRUCTOR PUBLIC DominionTable(INPUT poCanvas AS PixelCanvas, INPUT poBank AS StampBank, INPUT poWidgets AS DominionWidgets, INPUT poGame AS DominionGame, INPUT poUi AS DominionUi):
+        mCanvas = poCanvas.
+        mBank = poBank.
+        mWidgets = poWidgets.
+        mGame = poGame.
+        mUi = poUi.
+    END CONSTRUCTOR.
+
+    /* The seat of the first human player, or 0 when every player is a computer. */
+    METHOD PUBLIC INTEGER HumanSeat():
+        VAR INTEGER seat.
+        DO seat = 1 TO mGame:World:PlayerCount:
+            IF mGame:IsHuman(seat) THEN RETURN seat.
+        END.
+        RETURN 0.
+    END METHOD.
+
+    /* The tone row of a seat (Seat1 to Seat4). */
+    METHOD PUBLIC DominionRow SeatRow(INPUT piSeat AS INTEGER):
+        RETURN DominionRow:GetEnum("Seat" + STRING(piSeat)).
+    END METHOD.
+
+    /* True when the human's own cards are the ones on show (the viewed seat is a human's). */
+    METHOD PUBLIC LOGICAL ViewingHuman():
+        RETURN mGame:IsHuman(mUi:ViewedSeat).
+    END METHOD.
+
+    /* True while it is the human's turn to play and no question is waiting. */
+    METHOD PUBLIC LOGICAL HumanPlays():
+        RETURN mGame:AwaitingHuman() AND NOT VALID-OBJECT(mGame:World:Pending).
+    END METHOD.
+
+    /* Draws the whole table screen. */
+    METHOD PUBLIC VOID Draw():
+        DrawSupply().
+        DrawSide().
+        DrawStatus().
+        DrawInPlay().
+        DrawLog().
+        DrawYourArea().
+        DrawZoom().
+    END METHOD.
+
+    /* ---------------------------------------------------------------- the supply */
+
+    /* How a pile is shown now: normal, afford (it can be bought or gained: lit ring), dear (it costs more than the coins: dim picture and a padlock), grey (a card that cannot be chosen now), hover or empty. */
+    METHOD PUBLIC CHARACTER PileState(INPUT piCard AS INTEGER):
+        VAR DominionWorld world = mGame:World.
+        VAR PendingChoice asked = world:Pending.
+        VAR INTEGER count = world:PileCount(piCard).
+        IF count = 0 THEN RETURN "empty".
+        IF VALID-OBJECT(asked) AND asked:Kind = ChoiceKind:PickFromSupply AND mGame:IsHuman(asked:Seat) THEN
+            RETURN (IF CardInfo:Cost(piCard) <= asked:Allowance THEN "afford" ELSE "grey").
+        IF HumanPlays() AND world:Phase = TurnPhase:Buying THEN
+        DO:
+            IF world:Buys > 0 AND CardInfo:Cost(piCard) <= world:Coins THEN RETURN "afford".
+            RETURN "dear".
+        END.
+        IF mUi:HoverTarget = DominionTarget:SupplyPile AND mUi:HoverIndex = piCard THEN RETURN "hover".
+        RETURN "normal".
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawSupply():
+        VAR DominionWorld world = mGame:World.
+        VAR INTEGER place.
+        VAR INTEGER card.
+        VAR INTEGER pileX.
+        VAR INTEGER pileY.
+        DO place = 1 TO world:SupplyTotal:
+            card = world:SupplyCardAt(place).
+            IF CardInfo:IsKingdomCard(card) THEN
+            DO:
+                pileX = DominionLayout:KingdomX(place - 7).
+                pileY = DominionLayout:KingdomY(place - 7).
+            END.
+            ELSE
+            DO:
+                pileX = DominionLayout:FixedX(card).
+                pileY = DominionLayout:FixedY(card).
+            END.
+            DrawPile(card, pileX, pileY, world:PileCount(card), PileState(card)).
+        END.
+    END METHOD.
+
+    /* The layers of a stack of cards that shows how tall it is: none for one card or none, one edge for up to five, two for more. */
+    METHOD PRIVATE INTEGER Layers(INPUT piCount AS INTEGER):
+        RETURN (IF piCount <= 1 THEN 0 ELSE (IF piCount <= 5 THEN 1 ELSE 2)).
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawPile(INPUT piCard AS INTEGER, INPUT piX AS INTEGER, INPUT piY AS INTEGER, INPUT piCount AS INTEGER, INPUT pcState AS CHARACTER):
+        VAR INTEGER layer.
+        VAR INTEGER stackLayers.
+        VAR CHARACTER panelTitle.
+        IF piCount = 0 THEN
+        DO:
+            mBank:SpriteStamp(DominionSprite:EmptySlot, ?):DrawFastTo(mCanvas, piX, piY).
+            panelTitle = CAPS(CardInfo:Title(piCard)).
+            mBank:DrawText(mCanvas, FALSE, panelTitle, piX + 28 - INTEGER(TRUNCATE((CardText:SmallWidth(panelTitle, 1) + 1) / 2, 0)), piY + 34, mWidgets:Hue(DominionTint:Slot), 1).
+            mBank:DrawText(mCanvas, FALSE, "EMPTY", piX + 19, piY + 42, mWidgets:Hue(DominionTint:Slot), 1).
+            mWidgets:Badge(piX + 58, piY - 4, 0, 2).
+            RETURN.
+        END.
+        stackLayers = Layers(piCount).
+        DO layer = stackLayers TO 1 BY -1:
+            mWidgets:Box(piX + 2 * layer, piY + 2 * layer, 56, 80, mWidgets:Hue(DominionTint:Ink)).
+            mWidgets:Box(piX + 2 * layer + 1, piY + 2 * layer + 1, 54, 78, mWidgets:Shade(DominionRow:Back, (IF layer = 1 THEN 4 ELSE 5))).
+        END.
+        mWidgets:Shadow(piX + 2 * stackLayers, piY + 2 * stackLayers, 56, 80).
+        mBank:TableStamp(piCard):DrawFastTo(mCanvas, piX, piY).
+        CASE pcState:
+            WHEN "dear" THEN
+            DO:
+                mWidgets:Dim(piX + 4, piY + 14, 48, 28).
+                mBank:SpriteStamp(DominionSprite:Padlock, ?):DrawFastTo(mCanvas, piX + 8, piY + 48).
+            END.
+            WHEN "afford" THEN mWidgets:GlowRing(piX, piY, 56, 80).
+            WHEN "hover" THEN mWidgets:Ring(piX, piY, 56, 80, mWidgets:Hue(DominionTint:Hover), 1, FALSE).
+            WHEN "grey" THEN mWidgets:Dim(piX, piY, 56, 80).
+        END CASE.
+        mWidgets:Badge(piX + 58, piY - 4, piCount, 2).
+    END METHOD.
+
+    /* ---------------------------------------------------------------- the right column: the plates, the trash and the two buttons */
+
+    METHOD PRIVATE VOID DrawSide():
+        VAR INTEGER seat.
+        VAR CardZone trashed = mGame:World:TrashPile.
+        DO seat = 1 TO mGame:World:PlayerCount:
+            DrawPlate(seat).
+        END.
+        IF trashed:Total > 0 THEN DrawStack(DominionLayout:TrashX(), DominionLayout:TrashY(), trashed, DominionRow:Back, 0).
+        ELSE
+        DO:
+            mBank:SpriteStamp(DominionSprite:EmptySlot, ?):DrawFastTo(mCanvas, DominionLayout:TrashX(), DominionLayout:TrashY()).
+            mBank:SpriteStamp(DominionSprite:TrashEmpty, ?):DrawFastTo(mCanvas, DominionLayout:TrashX() + 16, DominionLayout:TrashY() + 28).
+            mWidgets:Badge(DominionLayout:TrashX() + 58, DominionLayout:TrashY() - 4, 0, -1).
+        END.
+        mBank:DrawText(mCanvas, FALSE, "TRASH", DominionLayout:TrashX() + 19, DominionLayout:TrashY() + 88, mWidgets:Hue(DominionTint:TextDim), 1).
+        mWidgets:Button(DominionLayout:SideButtonX(), DominionLayout:SupplyButtonY(), 112, 20, "CARDS IN SUPPLY", ButtonState(DominionButton:Details, TRUE), FALSE, 1).
+        mWidgets:Button(DominionLayout:SideButtonX(), DominionLayout:HelpButtonY(), 112, 20, "HELP AND RULES", ButtonState(DominionButton:Help, TRUE), FALSE, 1).
+    END METHOD.
+
+    /* A button's state: "disabled" when it cannot be used, else "hover" while the pointer is on it, else "normal". */
+    METHOD PRIVATE CHARACTER ButtonState(INPUT poButton AS DominionButton, INPUT plEnabled AS LOGICAL):
+        IF NOT plEnabled THEN RETURN "disabled".
+        IF mUi:HoverTarget = DominionTarget:Button AND mUi:HoverIndex = INTEGER(poButton) THEN RETURN "hover".
+        RETURN "normal".
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawPlate(INPUT piSeat AS INTEGER):
+        VAR DominionWorld world = mGame:World.
+        VAR DominionPlayer who = world:PlayerAt(piSeat).
+        VAR INTEGER x = DominionLayout:PlateX().
+        VAR INTEGER y = DominionLayout:PlateY(piSeat).
+        VAR DominionRow seatRow = SeatRow(piSeat).
+        VAR DominionFace plateFace = mUi:FaceOf(piSeat).
+        VAR LOGICAL isCurrent = (piSeat = world:ActiveSeat AND NOT world:GameOver).
+        VAR LOGICAL viewed = (piSeat = mUi:ViewedSeat).
+        VAR LOGICAL waiting = (VALID-OBJECT(world:Pending) AND world:Pending:Seat = piSeat AND NOT mGame:IsHuman(piSeat)).
+        VAR LOGICAL thinking = (isCurrent AND NOT mGame:IsHuman(piSeat)) OR waiting.
+        VAR INTEGER score = Scoring:ScoreOf(world, piSeat).
+        VAR INTEGER k.
+        VAR INTEGER j.
+        VAR INTEGER i.
+        VAR INTEGER scoreWide.
+        VAR INTEGER countColour.
+        VAR CHARACTER scoreText = STRING(score).
+        VAR DominionSprite faceSprite.
+        mWidgets:Panel(x, y, 196, 40, "", (IF viewed THEN 2 ELSE 3)).
+        /* the seat strip down the left edge, then the portrait in an Ink frame on the seat colour */
+        mWidgets:Box(x + 1, y + 1, 1, 38, mWidgets:Shade(seatRow, 2)).
+        mWidgets:Box(x + 2, y + 1, 2, 38, mWidgets:Shade(seatRow, 3)).
+        mWidgets:Box(x + 4, y + 1, 1, 38, mWidgets:Shade(seatRow, 4)).
+        mWidgets:Box(x + 8, y + 7, 26, 26, mWidgets:Hue(DominionTint:Ink)).
+        mWidgets:Box(x + 9, y + 8, 24, 24, mWidgets:Shade(seatRow, 5)).
+        faceSprite = DominionSprite:GetEnum("Face" + STRING(plateFace) + (IF thinking THEN "Think" ELSE "")).
+        mBank:SpriteStamp(faceSprite, DominionRow:GetEnum("Seat" + STRING(INTEGER(plateFace) + 1))):DrawFastTo(mCanvas, x + 9, y + 8).
+        mBank:DrawText(mCanvas, TRUE, CAPS(SUBSTRING(who:PlayerName, 1, 12)), x + 40, y + 7, (IF isCurrent THEN mWidgets:Hue(DominionTint:TextHi) ELSE mWidgets:Hue(DominionTint:Text)), 1).
+        /* the score: the shield and the number at twice the size, right aligned at x + 189 */
+        scoreWide = CardText:BigWidth(scoreText, 2).
+        mBank:DrawTextRight(mCanvas, TRUE, scoreText, x + 189, y + 5, (IF score < 0 THEN mWidgets:Hue(DominionTint:TextWarn) ELSE mWidgets:Hue(DominionTint:Text)), 2).
+        mBank:SpriteStamp(DominionSprite:VictoryPoint, ?):DrawFastTo(mCanvas, x + 189 - scoreWide - 11, y + 8).
+        /* the counts of the hand, the deck and the discard pile */
+        mBank:SpriteStamp(DominionSprite:IcoHand, ?):DrawFastTo(mCanvas, x + 40, y + 22).
+        mBank:SpriteStamp(DominionSprite:IcoDeck, ?):DrawFastTo(mCanvas, x + 80, y + 22).
+        mBank:SpriteStamp(DominionSprite:IcoDiscard, ?):DrawFastTo(mCanvas, x + 120, y + 22).
+        countColour = (IF viewed THEN mWidgets:Hue(DominionTint:Text) ELSE mWidgets:Hue(DominionTint:TextDim)).
+        mBank:DrawText(mCanvas, TRUE, STRING(who:Hand:Total), x + 54, y + 25, countColour, 1).
+        mBank:DrawText(mCanvas, TRUE, STRING(who:Deck:Total), x + 94, y + 25, countColour, 1).
+        mBank:DrawText(mCanvas, TRUE, STRING(who:Discard:Total), x + 134, y + 25, countColour, 1).
+        IF isCurrent THEN
+        DO:
+            mWidgets:Ring(x, y, 196, 40, mWidgets:Shade(DominionRow:Lit, 3), 0, FALSE).
+            mWidgets:Ring(x, y, 196, 40, mWidgets:Shade(DominionRow:Lit, 4), 1, FALSE).
+            mBank:SpriteStamp((IF INTEGER(TRUNCATE(mUi:NowMs / 500, 0)) MODULO 2 = 0 THEN DominionSprite:Lamp1 ELSE DominionSprite:Lamp2), DominionRow:Lit):DrawFastTo(mCanvas, x + 178, y + 24).
+        END.
+        IF viewed THEN
+        DO:
+            /* the tab: a seat coloured arrow pointing into the plate from the left, 4 wide and 9 high */
+            DO k = 0 TO 3:
+                mWidgets:Box(x - 4 + k, y + 15 + k, 1, 9 - 2 * k, (IF k > 0 THEN mWidgets:Shade(seatRow, 3) ELSE mWidgets:Hue(DominionTint:Ink))).
+            END.
+        END.
+        IF waiting THEN
+        DO:
+            /* a dashed Lit ring one cell outside the plate, 3 on and 3 off */
+            DO i = x - 1 TO x + 196:
+                IF INTEGER(TRUNCATE(i / 3, 0)) MODULO 2 = 0 THEN
+                DO:
+                    mCanvas:Plot(i, y - 1, 0, mWidgets:Shade(DominionRow:Lit, 1)).
+                    mCanvas:Plot(i, y + 40, 0, mWidgets:Shade(DominionRow:Lit, 1)).
+                END.
+            END.
+            DO j = y - 1 TO y + 40:
+                IF INTEGER(TRUNCATE(j / 3, 0)) MODULO 2 = 0 THEN
+                DO:
+                    mCanvas:Plot(x - 1, j, 0, mWidgets:Shade(DominionRow:Lit, 1)).
+                    mCanvas:Plot(x + 196, j, 0, mWidgets:Shade(DominionRow:Lit, 1)).
+                END.
+            END.
+        END.
+    END METHOD.
+
+    /* A stack of cards in a zone with its top card face up (or backs, when piHidden is 1) at (piX, piY): the edges that show how tall it is, the shadow, the top card and the count badge. */
+    METHOD PRIVATE VOID DrawStack(INPUT piX AS INTEGER, INPUT piY AS INTEGER, INPUT poZone AS CardZone, INPUT poRow AS DominionRow, INPUT piHidden AS INTEGER):
+        VAR INTEGER layer.
+        VAR INTEGER stackLayers = Layers(poZone:Total).
+        IF poZone:Total = 0 THEN
+        DO:
+            mBank:SpriteStamp(DominionSprite:EmptySlot, ?):DrawFastTo(mCanvas, piX, piY).
+            mWidgets:Badge(piX + 58, piY - 4, 0, -1).
+            RETURN.
+        END.
+        DO layer = stackLayers TO 1 BY -1:
+            mWidgets:Box(piX + 2 * layer, piY + 2 * layer, 56, 80, mWidgets:Hue(DominionTint:Ink)).
+            mWidgets:Box(piX + 2 * layer + 1, piY + 2 * layer + 1, 54, 78, mWidgets:Shade(poRow, (IF layer = 2 AND piHidden = 1 THEN 5 ELSE 4))).
+        END.
+        mWidgets:Shadow(piX + 2 * stackLayers, piY + 2 * stackLayers, 56, 80).
+        IF piHidden = 1 THEN mBank:BackStamp(poRow, FALSE):DrawFastTo(mCanvas, piX, piY).
+        ELSE mBank:TableStamp(poZone:CardAt(poZone:Total)):DrawFastTo(mCanvas, piX, piY).
+        mWidgets:Badge(piX + 58, piY - 4, poZone:Total, -1).
+    END METHOD.
+
+    /* ---------------------------------------------------------------- the status bar and the buttons */
+
+    METHOD PRIVATE VOID DrawStatus():
+        VAR DominionWorld world = mGame:World.
+        VAR INTEGER x = DominionLayout:StatusX().
+        VAR INTEGER y = DominionLayout:StatusY().
+        VAR INTEGER penX = x + 8.
+        VAR INTEGER counter.
+        VAR INTEGER amount.
+        VAR INTEGER phase = (IF world:Phase = TurnPhase:Acting THEN 0 ELSE 1).
+        VAR INTEGER chip.
+        VAR CHARACTER digits.
+        VAR CHARACTER word.
+        VAR CHARACTER chipState.
+        VAR CHARACTER names = "ACTION,BUY,CLEANUP".
+        VAR LOGICAL mine = HumanPlays().
+        VAR DominionPlayer actor = world:PlayerAt(world:ActiveSeat).
+        VAR DominionSprite counterIcon.
+        mWidgets:Panel(x, y, DominionLayout:StatusWide(), DominionLayout:StatusHigh(), "", 3).
+        IF NOT mGame:IsHuman(world:ActiveSeat) THEN
+        DO:
+            mBank:DrawText(mCanvas, TRUE, CAPS(actor:PlayerName), penX, y + 6, mWidgets:Hue(DominionTint:TextHi), 1).
+            penX = penX + CardText:BigWidth(CAPS(actor:PlayerName), 1) + 8.
+        END.
+        DO counter = 1 TO 3:
+            amount = (IF counter = 1 THEN world:Actions ELSE (IF counter = 2 THEN world:Buys ELSE world:Coins)).
+            counterIcon = (IF counter = 1 THEN DominionSprite:CntAction1 ELSE (IF counter = 2 THEN DominionSprite:CntBuy1 ELSE DominionSprite:CntCoin1)).
+            mBank:SpriteStamp(counterIcon, DominionRow:Treasure):DrawFastTo(mCanvas, penX, y + 5).
+            penX = penX + 16.
+            digits = STRING(amount).
+            mBank:DrawText(mCanvas, TRUE, digits, penX, y + 4, (IF counter = 3 THEN mWidgets:Hue(DominionTint:TextHi) ELSE mWidgets:Hue(DominionTint:Text)), 2).
+            penX = penX + CardText:BigWidth(digits, 2) + 4.
+            IF counter < 3 THEN
+            DO:
+                word = (IF counter = 1 THEN (IF amount = 1 THEN "ACTION" ELSE "ACTIONS") ELSE (IF amount = 1 THEN "BUY" ELSE "BUYS")).
+                mBank:DrawText(mCanvas, TRUE, word, penX, y + 11, mWidgets:Hue(DominionTint:TextDim), 1).
+                penX = penX + CardText:BigWidth(word, 1) + 8.
+                mWidgets:Box(penX, y + 6, 1, 11, mWidgets:Shade(DominionRow:Panel, 1)).
+                penX = penX + 9.
+            END.
+        END.
+        /* the phase chips, with a small arrow between them */
+        DO chip = 0 TO 2:
+            chipState = (IF chip = phase AND NOT world:GameOver THEN "lit" ELSE (IF chip < phase THEN "done" ELSE "unlit")).
+            mWidgets:Chip(456 + 64 * chip, y + 5, 60, 13, ENTRY(chip + 1, names), chipState).
+            IF chip < 2 THEN mBank:DrawText(mCanvas, FALSE, ">", 456 + 64 * chip + 61, y + 9, mWidgets:Hue(DominionTint:TextDim), 1).
+        END.
+        /* the hint line: a lamp bullet and the sentence */
+        mWidgets:Box(x + 8, y + 32, 5, 5, mWidgets:Hue(DominionTint:Ink)).
+        mWidgets:Box(x + 9, y + 33, 3, 3, mWidgets:Shade(DominionRow:Lit, 3)).
+        mBank:DrawText(mCanvas, TRUE, HintLine(), x + 18, y + 31, HintColour(), 1).
+        /* the two buttons: the one that plays every treasure and the main one */
+        mWidgets:Button(DominionLayout:ButtonX(), DominionLayout:AutoPlayY(), 124, 18, "AUTOPLAY TREASURES", ButtonState(DominionButton:AutoPlay, mine AND HasTreasure()), FALSE, 1).
+        mWidgets:Button(DominionLayout:ButtonX(), DominionLayout:MainButtonY(), 124, 19, MainLabel(), ButtonState(DominionButton:Main, mine), TRUE, 1).
+    END METHOD.
+
+    METHOD PRIVATE LOGICAL HasTreasure():
+        VAR INTEGER i.
+        VAR CardZone hand = mGame:World:PlayerAt(mGame:World:ActiveSeat):Hand.
+        DO i = 1 TO hand:Total:
+            IF CardInfo:IsTreasure(hand:CardAt(i)) THEN RETURN TRUE.
+        END.
+        RETURN FALSE.
+    END METHOD.
+
+    /* The label of the main button: it ends the phase it is in. */
+    METHOD PUBLIC CHARACTER MainLabel():
+        RETURN (IF mGame:World:Phase = TurnPhase:Acting THEN "END ACTIONS" ELSE "END BUYS").
+    END METHOD.
+
+    /* The sentence of the hint line: the question waiting for the human, a refusal still showing, what the human may do, or what the computer player is doing. */
+    METHOD PUBLIC CHARACTER HintLine():
+        VAR DominionWorld world = mGame:World.
+        VAR CHARACTER who = CAPS(world:PlayerAt(world:ActiveSeat):PlayerName).
+        IF world:GameOver THEN RETURN "THE GAME IS OVER".
+        IF mUi:HasHint() THEN RETURN mUi:HintText.
+        IF VALID-OBJECT(world:Pending) AND mGame:IsHuman(world:Pending:Seat) THEN RETURN world:Pending:HintText.
+        IF VALID-OBJECT(world:Pending) THEN RETURN CAPS(world:PlayerAt(world:Pending:Seat):PlayerName) + " IS DECIDING...".
+        IF NOT mGame:IsHuman(world:ActiveSeat) THEN RETURN who + " IS " + (IF world:Phase = TurnPhase:Acting THEN "PLAYING..." ELSE "BUYING...").
+        IF world:Phase = TurnPhase:Acting THEN RETURN "PLAY AN ACTION CARD, OR END ACTIONS".
+        RETURN (IF world:Buys > 0 THEN "YOU MAY BUY CARDS" ELSE "YOU HAVE NO BUYS LEFT, END YOUR TURN").
+    END METHOD.
+
+    METHOD PRIVATE INTEGER HintColour():
+        VAR DominionWorld world = mGame:World.
+        IF mUi:HasHint() THEN RETURN mWidgets:Hue(DominionTint:TextWarn).
+        IF VALID-OBJECT(world:Pending) AND mGame:IsHuman(world:Pending:Seat) THEN RETURN mWidgets:Hue(DominionTint:TextHi).
+        IF NOT mGame:IsHuman(world:ActiveSeat) OR VALID-OBJECT(world:Pending) THEN RETURN mWidgets:Hue(DominionTint:TextDim).
+        RETURN mWidgets:Hue(DominionTint:Text).
+    END METHOD.
+
+    /* ---------------------------------------------------------------- the cards in play and the log */
+
+    METHOD PRIVATE VOID DrawInPlay():
+        VAR CardZone played = mGame:World:PlayerAt(mUi:ViewedSeat):Played.
+        VAR INTEGER i.
+        VAR INTEGER x.
+        VAR CHARACTER panelTitle = "IN PLAY".
+        IF NOT ViewingHuman() THEN panelTitle = "IN PLAY: " + CAPS(mGame:World:PlayerAt(mUi:ViewedSeat):PlayerName).
+        mWidgets:Panel(DominionLayout:InPlayX(), DominionLayout:InPlayY(), 412, 120, panelTitle, 3).
+        DO i = 1 TO played:Total:
+            x = DominionLayout:InPlayCardX(i, played:Total).
+            mWidgets:Shadow(x, DominionLayout:InPlayCardY(), 56, 80).
+            mBank:TableStamp(played:CardAt(i)):DrawFastTo(mCanvas, x, DominionLayout:InPlayCardY()).
+            IF mUi:HoverTarget = DominionTarget:InPlayCard AND mUi:HoverIndex = i THEN
+                mWidgets:Ring(x, DominionLayout:InPlayCardY(), 56, 80, mWidgets:Hue(DominionTint:Hover), 1, FALSE).
+        END.
+    END METHOD.
+
+    /* The kind of a log line: "turn", "gain", "attack" or "plain". */
+    METHOD PUBLIC CHARACTER LogKind(INPUT pcLine AS CHARACTER):
+        IF INDEX(pcLine, " starts turn ") > 0 THEN RETURN "turn".
+        IF INDEX(pcLine, " buys ") > 0 OR INDEX(pcLine, " gains ") > 0 THEN RETURN "gain".
+        IF INDEX(pcLine, " plays Militia") > 0 THEN RETURN "attack".
+        RETURN "plain".
+    END METHOD.
+
+    /* The seat whose name a log line begins with, or 0 for a line that names nobody. */
+    METHOD PUBLIC INTEGER LogSeat(INPUT pcLine AS CHARACTER):
+        VAR INTEGER seat.
+        DO seat = 1 TO mGame:World:PlayerCount:
+            IF pcLine BEGINS mGame:World:PlayerAt(seat):PlayerName + " " THEN RETURN seat.
+        END.
+        RETURN 0.
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawLog():
+        VAR DominionLog gameLog = mGame:World:GameLog.
+        VAR INTEGER shown = MINIMUM(gameLog:Total, 8).
+        VAR INTEGER i.
+        VAR INTEGER y.
+        VAR INTEGER seat.
+        VAR INTEGER colour.
+        VAR CHARACTER logLine.
+        VAR CHARACTER lineKind.
+        mWidgets:Panel(DominionLayout:LogX(), DominionLayout:LogY(), 224, 120, "LOG", 3).
+        DO i = 1 TO shown:
+            logLine = gameLog:LineAt(shown - i + 1).
+            lineKind = LogKind(logLine).
+            seat = LogSeat(logLine).
+            y = DominionLayout:LogY() + 18 + 12 * (i - 1).
+            IF seat > 0 THEN
+            DO:
+                mWidgets:Box(DominionLayout:LogX() + 6, y + 1, 5, 5, mWidgets:Hue(DominionTint:Ink)).
+                mWidgets:Box(DominionLayout:LogX() + 7, y + 2, 3, 3, mWidgets:Shade(SeatRow(seat), 3)).
+            END.
+            CASE lineKind:
+                WHEN "gain" THEN colour = mWidgets:Hue(DominionTint:TextGood).
+                WHEN "attack" THEN colour = mWidgets:Hue(DominionTint:TextWarn).
+                WHEN "turn" THEN colour = mWidgets:Shade(DominionRow:Brass, 2).
+                OTHERWISE colour = (IF i = shown THEN mWidgets:Hue(DominionTint:Text) ELSE mWidgets:Hue(DominionTint:TextDim)).
+            END CASE.
+            mBank:DrawText(mCanvas, TRUE, CAPS(SUBSTRING(logLine, 1, 32)), DominionLayout:LogX() + 14, y, colour, 1).
+        END.
+        mBank:SpriteStamp(DominionSprite:ArrowUp, ?):DrawFastTo(mCanvas, DominionLayout:LogX() + 213, DominionLayout:LogY() + 3).
+    END METHOD.
+
+    /* ---------------------------------------------------------------- the viewed player's area: deck, discard pile and hand */
+
+    METHOD PRIVATE VOID DrawYourArea():
+        VAR DominionPlayer viewed = mGame:World:PlayerAt(mUi:ViewedSeat).
+        VAR DominionRow toneRow = SeatRow(mUi:ViewedSeat).
+        mBank:DrawText(mCanvas, FALSE, "DECK", DominionLayout:DeckX() + 2, 384, mWidgets:Hue(DominionTint:TextDim), 1).
+        mBank:DrawText(mCanvas, FALSE, "DISCARD", DominionLayout:DiscardX() + 2, 384, mWidgets:Hue(DominionTint:TextDim), 1).
+        DrawStack(DominionLayout:DeckX(), DominionLayout:HandY(), viewed:Deck, toneRow, 1).
+        DrawStack(DominionLayout:DiscardX(), DominionLayout:HandY(), viewed:Discard, toneRow, 0).
+        IF ViewingHuman() THEN DrawHand(viewed:Hand).
+        ELSE DrawOtherHand(viewed, toneRow).
+    END METHOD.
+
+    /* How a card of the human's hand is shown: playable (raised, lit), unplayable (picture dimmed), selected (raised, ringed, ticked), grey (cannot be chosen now), hover (raised a little) or normal. */
+    METHOD PUBLIC CHARACTER HandState(INPUT piPosition AS INTEGER):
+        VAR DominionWorld world = mGame:World.
+        VAR PendingChoice asked = world:Pending.
+        VAR INTEGER card = world:PlayerAt(mUi:ViewedSeat):Hand:CardAt(piPosition).
+        IF VALID-OBJECT(asked) AND mGame:IsHuman(asked:Seat) AND asked:Kind = ChoiceKind:PickFromHand THEN
+        DO:
+            IF LOOKUP(STRING(piPosition), mUi:Picks) > 0 THEN RETURN "selected".
+            IF Picks:Entries(mUi:Picks) >= asked:MaxPicks THEN RETURN "grey".
+            RETURN (IF mUi:HoverTarget = DominionTarget:HandCard AND mUi:HoverIndex = piPosition THEN "hover" ELSE "normal").
+        END.
+        IF HumanPlays() AND mGame:World:ActiveSeat = mUi:ViewedSeat THEN
+        DO:
+            IF world:Phase = TurnPhase:Acting THEN
+            DO:
+                IF world:Actions > 0 AND CardInfo:IsAction(card) THEN RETURN "playable".
+                RETURN "unplayable".
+            END.
+            IF CardInfo:IsTreasure(card) THEN RETURN "playable".
+            RETURN "unplayable".
+        END.
+        IF mUi:HoverTarget = DominionTarget:HandCard AND mUi:HoverIndex = piPosition THEN RETURN "hover".
+        RETURN "normal".
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawHand(INPUT poHand AS CardZone):
+        VAR INTEGER pass.
+        VAR INTEGER i.
+        VAR INTEGER x.
+        VAR INTEGER lift.
+        VAR INTEGER y.
+        VAR CHARACTER state.
+        VAR INTEGER card.
+        /* the cards that stay down are drawn first and the raised ones after them, so a raised card is never hidden by its neighbour */
+        DO pass = 1 TO 2:
+            DO i = 1 TO poHand:Total:
+                state = HandState(i).
+                lift = (IF state = "playable" THEN 4 ELSE (IF state = "selected" THEN 8 ELSE (IF state = "hover" THEN 2 ELSE 0))).
+                IF (pass = 1 AND lift > 0) OR (pass = 2 AND lift = 0) THEN NEXT.
+                card = poHand:CardAt(i).
+                x = DominionLayout:HandCardX(i, poHand:Total).
+                y = DominionLayout:HandY() - lift.
+                mWidgets:Shadow(x, y + INTEGER(TRUNCATE(lift / 2, 0)), 56, 80).
+                mBank:TableStamp(card):DrawFastTo(mCanvas, x, y).
+                CASE state:
+                    WHEN "playable" THEN mWidgets:GlowRing(x, y, 56, 80).
+                    WHEN "selected" THEN
+                    DO:
+                        mWidgets:Ring(x, y, 56, 80, mWidgets:Hue(DominionTint:Select), 1, FALSE).
+                        mWidgets:Ring(x, y, 56, 80, mWidgets:Hue(DominionTint:Glow), 2, FALSE).
+                        mBank:SpriteStamp(DominionSprite:Tick, ?):DrawFastTo(mCanvas, x + 44, y + 3).
+                    END.
+                    WHEN "hover" THEN mWidgets:Ring(x, y, 56, 80, mWidgets:Hue(DominionTint:Hover), 1, FALSE).
+                    WHEN "unplayable" THEN mWidgets:Dim(x + 4, y + 14, 48, 28).
+                    WHEN "grey" THEN mWidgets:Dim(x, y, 56, 80).
+                END CASE.
+            END.
+        END.
+    END METHOD.
+
+    /* The hand of another player is never shown: their cards face down in their seat colour, a ribbon that says whose area it is, and the way back to your own hand. */
+    METHOD PRIVATE VOID DrawOtherHand(INPUT poPlayer AS DominionPlayer, INPUT poRow AS DominionRow):
+        VAR INTEGER i.
+        VAR INTEGER x.
+        VAR INTEGER human = HumanSeat().
+        VAR CHARACTER ribbon = "VIEWING " + CAPS(poPlayer:PlayerName).
+        VAR CHARACTER counted = "HAND: " + STRING(poPlayer:Hand:Total) + (IF poPlayer:Hand:Total = 1 THEN " CARD" ELSE " CARDS") + ", FACE DOWN".
+        VAR INTEGER wide = CardText:BigWidth(ribbon, 2) + 24.
+        DO i = 1 TO poPlayer:Hand:Total:
+            x = DominionLayout:HandCardX(i, poPlayer:Hand:Total).
+            mWidgets:Shadow(x, DominionLayout:HandY(), 56, 80).
+            mBank:BackStamp(poRow, FALSE):DrawFastTo(mCanvas, x, DominionLayout:HandY()).
+        END.
+        mWidgets:Box(284, 412, wide, 22, mWidgets:Hue(DominionTint:Ink)).
+        mWidgets:Box(285, 413, wide - 2, 20, mWidgets:Shade(poRow, 3)).
+        mWidgets:Box(285, 413, wide - 2, 2, mWidgets:Shade(poRow, 2)).
+        mWidgets:Box(285, 431, wide - 2, 2, mWidgets:Shade(poRow, 4)).
+        mBank:DrawText(mCanvas, TRUE, ribbon, 284 + 12, 418, (IF poRow = DominionRow:Seat3 THEN mWidgets:Hue(DominionTint:Ink) ELSE mWidgets:Hue(DominionTint:Paper)), 2).
+        mBank:DrawText(mCanvas, TRUE, counted, 284, 438, mWidgets:Hue(DominionTint:TextDim), 1).
+        IF human > 0 THEN
+            mWidgets:Button(600, 438, 188, 24, "BACK TO YOUR HAND (" + STRING(mGame:World:PlayerAt(human):Hand:Total) + ")", ButtonState(DominionButton:BackToHand, TRUE), FALSE, 1).
+    END METHOD.
+
+    /* ---------------------------------------------------------------- the zoom card */
+
+    /* The card under the pointer whose zoom card is shown, or unknown for none. */
+    METHOD PUBLIC INTEGER ZoomedCard():
+        VAR DominionWorld world = mGame:World.
+        IF NOT mUi:ZoomShows() THEN RETURN ?.
+        CASE mUi:HoverTarget:
+            WHEN DominionTarget:SupplyPile THEN RETURN mUi:HoverIndex.
+            WHEN DominionTarget:HandCard THEN
+            DO:
+                IF mUi:HoverIndex < 1 OR mUi:HoverIndex > world:PlayerAt(mUi:ViewedSeat):Hand:Total OR NOT ViewingHuman() THEN RETURN ?.
+                RETURN world:PlayerAt(mUi:ViewedSeat):Hand:CardAt(mUi:HoverIndex).
+            END.
+            WHEN DominionTarget:InPlayCard THEN
+            DO:
+                IF mUi:HoverIndex < 1 OR mUi:HoverIndex > world:PlayerAt(mUi:ViewedSeat):Played:Total THEN RETURN ?.
+                RETURN world:PlayerAt(mUi:ViewedSeat):Played:CardAt(mUi:HoverIndex).
+            END.
+            WHEN DominionTarget:Trash THEN RETURN (IF world:TrashPile:Total > 0 THEN world:TrashPile:CardAt(world:TrashPile:Total) ELSE ?).
+            OTHERWISE RETURN ?.
+        END CASE.
+    END METHOD.
+
+    /* The middle of the card under the pointer, across, which decides on which side its zoom card goes. */
+    METHOD PRIVATE INTEGER HoverMiddle():
+        VAR DominionWorld world = mGame:World.
+        CASE mUi:HoverTarget:
+            WHEN DominionTarget:SupplyPile THEN
+            DO:
+                IF CardInfo:IsKingdomCard(mUi:HoverIndex) THEN RETURN DominionLayout:KingdomX(LookupPlace(mUi:HoverIndex)) + 28.
+                RETURN DominionLayout:FixedX(mUi:HoverIndex) + 28.
+            END.
+            WHEN DominionTarget:HandCard THEN RETURN DominionLayout:HandCardX(mUi:HoverIndex, world:PlayerAt(mUi:ViewedSeat):Hand:Total) + 28.
+            WHEN DominionTarget:InPlayCard THEN RETURN DominionLayout:InPlayCardX(mUi:HoverIndex, world:PlayerAt(mUi:ViewedSeat):Played:Total) + 28.
+            OTHERWISE RETURN DominionLayout:TrashX() + 28.
+        END CASE.
+    END METHOD.
+
+    /* The place from 1 to 10 of a kingdom card in the supply. */
+    METHOD PRIVATE INTEGER LookupPlace(INPUT piCard AS INTEGER):
+        VAR INTEGER place.
+        DO place = 8 TO mGame:World:SupplyTotal:
+            IF mGame:World:SupplyCardAt(place) = piCard THEN RETURN place - 7.
+        END.
+        RETURN 1.
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawZoom():
+        VAR INTEGER card = ZoomedCard().
+        VAR INTEGER x.
+        VAR INTEGER y = DominionLayout:ZoomY().
+        IF card = ? THEN RETURN.
+        x = DominionLayout:ZoomX(HoverMiddle()).
+        /* the shadow of a floating card: a chessboard of Desk Dark, 4 cells right and down */
+        mCanvas:CheckerRect(x + 4, y + 4, 128, 176, mWidgets:Hue(DominionTint:DeskDark), 0).
+        mBank:ZoomStamp(card):DrawFastTo(mCanvas, x, y).
+    END METHOD.
+
+END CLASS.

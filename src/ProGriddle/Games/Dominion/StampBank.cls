@@ -122,25 +122,25 @@ CLASS ProGriddle.Games.Dominion.StampBank FINAL:
 
     /* Draws a sprite with its top left at (piX, piY). */
     METHOD PUBLIC VOID DrawSprite(INPUT poCanvas AS PixelCanvas, INPUT poSprite AS DominionSprite, INPUT poRow AS DominionRow, INPUT piX AS INTEGER, INPUT piY AS INTEGER):
-        SpriteStamp(poSprite, poRow):DrawRunsTo(poCanvas, piX, piY).
+        SpriteStamp(poSprite, poRow):DrawFastTo(poCanvas, piX, piY).
     END METHOD.
 
     /* Draws text with its top left at (piX, piY). */
     METHOD PUBLIC VOID DrawText(INPUT poCanvas AS PixelCanvas, INPUT plBig AS LOGICAL, INPUT pcText AS CHARACTER, INPUT piX AS INTEGER, INPUT piY AS INTEGER, INPUT piColour AS INTEGER, INPUT piScale AS INTEGER):
         VAR PixelStamp made = TextStamp(plBig, pcText, piColour, piScale).
-        IF VALID-OBJECT(made) THEN made:DrawRunsTo(poCanvas, piX, piY).
+        IF VALID-OBJECT(made) THEN made:DrawFastTo(poCanvas, piX, piY).
     END METHOD.
 
     /* Draws text centred in the span from piLeft, piSpan pixels wide, with its top at piY. */
     METHOD PUBLIC VOID DrawTextCentred(INPUT poCanvas AS PixelCanvas, INPUT plBig AS LOGICAL, INPUT pcText AS CHARACTER, INPUT piLeft AS INTEGER, INPUT piSpan AS INTEGER, INPUT piY AS INTEGER, INPUT piColour AS INTEGER, INPUT piScale AS INTEGER):
         VAR PixelStamp made = TextStamp(plBig, pcText, piColour, piScale).
-        IF VALID-OBJECT(made) THEN made:DrawRunsTo(poCanvas, piLeft + INTEGER(TRUNCATE((piSpan - made:Width) / 2, 0)), piY).
+        IF VALID-OBJECT(made) THEN made:DrawFastTo(poCanvas, piLeft + INTEGER(TRUNCATE((piSpan - made:Width) / 2, 0)), piY).
     END METHOD.
 
     /* Draws text with its right edge at piRight. */
     METHOD PUBLIC VOID DrawTextRight(INPUT poCanvas AS PixelCanvas, INPUT plBig AS LOGICAL, INPUT pcText AS CHARACTER, INPUT piRight AS INTEGER, INPUT piY AS INTEGER, INPUT piColour AS INTEGER, INPUT piScale AS INTEGER):
         VAR PixelStamp made = TextStamp(plBig, pcText, piColour, piScale).
-        IF VALID-OBJECT(made) THEN made:DrawRunsTo(poCanvas, piRight - made:Width, piY).
+        IF VALID-OBJECT(made) THEN made:DrawFastTo(poCanvas, piRight - made:Width, piY).
     END METHOD.
 
     METHOD PRIVATE LOGICAL Has(INPUT pcName AS CHARACTER):

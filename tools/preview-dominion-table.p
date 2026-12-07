@@ -1,0 +1,11 @@
+/* Paints the Dominion table screen into a BMP file with no window and no keyboard, so the look can be compared with the designer's previews
+   from a script. It sets the PROPATH (a program that names classes cannot do it before its own USING statements) and runs
+   tools/preview-dominion-table-draw.p. From the repository root:
+
+     _progres -b -T "%TEMP%\ProGriddle" -p tools/preview-dominion-table.p -param "scenario|file.bmp|scale"
+
+   scenario is action (your turn, action phase, Village and Smithy in play), buy (the treasures played, the piles you can afford lit),
+   opponent (looking at a computer player), zoom (the zoom card of a pile), late (a game in its last turns); the default file is
+   build/dominion-table.bmp and the default scale is 2. */
+PROPATH = "src,tests," + PROPATH.
+RUN tools/preview-dominion-table-draw.p.

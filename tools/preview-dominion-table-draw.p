@@ -1,0 +1,141 @@
+/* The drawing half of preview-dominion-table.p: sets a table up for a scenario, paints it with DominionPainter and writes the canvas as a
+   24 bit BMP. */
+USING ProGriddle.Core.*.
+USING ProGriddle.Engine.*.
+USING ProGriddle.Games.Dominion.*.
+
+VAR CHARACTER scenario.
+VAR CHARACTER bmpFile.
+VAR INTEGER scale.
+VAR DominionGame game.
+VAR DominionUi ui.
+VAR DominionPainter painter.
+VAR DominionRecordingRenderer renderer.
+VAR CardZone zone.
+VAR MEMPTR bmp.
+VAR INTEGER wide.
+VAR INTEGER high.
+VAR INTEGER x.
+VAR INTEGER y.
+VAR INTEGER pos.
+VAR INTEGER colour.
+VAR INTEGER seat.
+VAR INTEGER i.
+
+PROCEDURE FillZone:
+    DEFINE INPUT PARAMETER poZone AS CardZone NO-UNDO.
+    DEFINE INPUT PARAMETER pcCards AS CHARACTER NO-UNDO.
+    VAR INTEGER n.
+    poZone:RemoveAll().
+    IF LENGTH(pcCards) = 0 THEN RETURN.
+    DO n = 1 TO NUM-ENTRIES(pcCards):
+        poZone:AddCard(INTEGER(CardKind:GetEnum(ENTRY(n, pcCards)))).
+    END.
+END PROCEDURE.
+
+scenario = (IF NUM-ENTRIES(SESSION:PARAMETER, "|") >= 1 AND ENTRY(1, SESSION:PARAMETER, "|") > "" THEN ENTRY(1, SESSION:PARAMETER, "|") ELSE "action").
+bmpFile = (IF NUM-ENTRIES(SESSION:PARAMETER, "|") >= 2 THEN ENTRY(2, SESSION:PARAMETER, "|") ELSE "build/dominion-table.bmp").
+scale = (IF NUM-ENTRIES(SESSION:PARAMETER, "|") >= 3 THEN INTEGER(ENTRY(3, SESSION:PARAMETER, "|")) ELSE 2).
+
+DO ON ERROR UNDO, THROW:
+    game = NEW DominionGame(NEW SeededRandom(7)).
+    game:AddPlayer("You", ?).
+    game:AddPlayer("Dominique", NEW BigMoneyBrain("Smithy,Militia")).
+    game:AddPlayer("Valdomiro", NEW BigMoneyBrain("Market,Moat")).
+    game:AddPlayer("Radomir", NEW BigMoneyBrain("Village,Remodel")).
+    game:Begin("Cellar,Moat,Village,Woodcutter,Workshop,Smithy,Militia,Remodel,Market,CouncilRoom").
+    game:StepUntilHuman(2000).
+    ui = NEW DominionUi().
+    ui:SetFace(2, DominionFace:Cautious).
+    ui:SetFace(3, DominionFace:Greedy).
+    ui:SetFace(4, DominionFace:Scheming).
+    renderer = NEW DominionRecordingRenderer().
+    ETIME(TRUE).
+    painter = NEW DominionPainter(renderer, game, ui).
+    MESSAGE "Painter built in" ETIME "ms".
+
+    CASE scenario:
+        WHEN "action" THEN DO:
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Militia,Market,Copper,Copper,Silver,Estate,Gold").
+            RUN FillZone(game:World:PlayerAt(1):Played, "Village,Smithy").
+            game:World:Phase = TurnPhase:Acting.
+            game:World:Actions = 1.
+        END.
+        WHEN "buy" THEN DO:
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Copper,Copper,Silver,Estate,Gold,Copper").
+            Turn:PlayAllTreasures(game:World).
+            Turn:Buy(game:World, INTEGER(CardKind:Silver)).
+        END.
+        WHEN "opponent" THEN DO:
+            ui:ViewedSeat = 3.
+            RUN FillZone(game:World:PlayerAt(3):Played, "Market,Militia").
+        END.
+        WHEN "zoom" THEN DO:
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Militia,Market,Copper,Copper,Silver").
+            game:World:Phase = TurnPhase:Acting.
+            ui:Hover(DominionTarget:SupplyPile, INTEGER(CardKind:Smithy)).
+            game:Tick(300).
+        END.
+        WHEN "late" THEN DO:
+            DO i = 1 TO 6:
+                game:World:GainCard(2, INTEGER(CardKind:Province)).
+            END.
+            DO i = 1 TO 9:
+                game:World:GainCard(3, INTEGER(CardKind:Cellar)).
+            END.
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Province,Duchy,Estate,Gold,Gold,Silver,Silver,Curse").
+            game:World:Phase = TurnPhase:Buying.
+            game:World:Coins = 6.
+        END.
+    END CASE.
+
+    ETIME(TRUE).
+    painter:Render(renderer:LastGrid, game).
+    MESSAGE "First frame in" ETIME "ms".
+    ETIME(TRUE).
+    painter:Render(renderer:LastGrid, game).
+    MESSAGE "A frame in" ETIME "ms".
+    IF OS-GETENV("DOMINION_PROFILE") = "1" THEN DO:
+        PROFILER:ENABLED = TRUE.
+        PROFILER:PROFILING = TRUE.
+        PROFILER:FILE-NAME = "build/dominion-prof.out".
+        DO i = 1 TO 5:
+            painter:Render(renderer:LastGrid, game).
+        END.
+        PROFILER:PROFILING = FALSE.
+        PROFILER:WRITE-DATA().
+        PROFILER:ENABLED = FALSE.
+    END.
+
+    wide = painter:Canvas:Width * scale.
+    high = painter:Canvas:Height * scale.
+    SET-SIZE(bmp) = 54 + wide * 3 * high.
+    PUT-STRING(bmp, 1, 2) = "BM".
+    PUT-LONG(bmp, 3) = 54 + wide * 3 * high.
+    PUT-LONG(bmp, 11) = 54.
+    PUT-LONG(bmp, 15) = 40.
+    PUT-LONG(bmp, 19) = wide.
+    PUT-LONG(bmp, 23) = high.
+    PUT-SHORT(bmp, 27) = 1.
+    PUT-SHORT(bmp, 29) = 24.
+    pos = 55.
+    DO y = high - 1 TO 0 BY -1:
+        DO x = 0 TO wide - 1:
+            colour = painter:Canvas:ColourAt(INTEGER(TRUNCATE(x / scale, 0)), INTEGER(TRUNCATE(y / scale, 0))).
+            PUT-BYTE(bmp, pos) = colour MODULO 256.
+            PUT-BYTE(bmp, pos + 1) = INTEGER(TRUNCATE(colour / 256, 0)) MODULO 256.
+            PUT-BYTE(bmp, pos + 2) = INTEGER(TRUNCATE(colour / 65536, 0)).
+            pos = pos + 3.
+        END.
+    END.
+    COPY-LOB FROM bmp TO FILE bmpFile.
+    MESSAGE "Wrote" bmpFile "(" wide "x" high ")".
+
+    CATCH eAny AS Progress.Lang.Error:
+        MESSAGE "Preview failed:" eAny:GetMessage(1).
+    END CATCH.
+    FINALLY:
+        SET-SIZE(bmp) = 0.
+        IF VALID-OBJECT(painter) THEN painter:Dispose().
+    END FINALLY.
+END.
