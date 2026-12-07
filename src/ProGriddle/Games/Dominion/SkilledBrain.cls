@@ -113,9 +113,13 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
             RETURN FirstOf(poWorld, "Province,Duchy,Gold").
         END.
         IF coins >= 6 THEN RETURN FirstOf(poWorld, (IF provincesLeft <= 4 THEN "Duchy,Gold" ELSE "Gold,Silver")).
+        /* a Witch comes before anything else of its price while there are Curses to hand out */
+        IF coins = 5 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:Witch)) < 2 AND InStock(poWorld, "Witch")
+           AND poWorld:PileCount(INTEGER(CardKind:Curse)) > 0 THEN RETURN INTEGER(CardKind:Witch).
         IF coins = 5 THEN
         DO:
             IF provincesLeft <= 4 THEN RETURN FirstOf(poWorld, "Duchy,Silver").
+            IF who:OwnedCount(INTEGER(CardKind:Laboratory)) < 6 AND InStock(poWorld, "Laboratory") THEN RETURN INTEGER(CardKind:Laboratory).
             IF who:OwnedCount(INTEGER(CardKind:Market)) < 6 AND InStock(poWorld, "Market") THEN RETURN INTEGER(CardKind:Market).
             IF roomForMore AND InStock(poWorld, "CouncilRoom") THEN RETURN INTEGER(CardKind:CouncilRoom).
             RETURN FirstOf(poWorld, "Silver").
@@ -149,12 +153,25 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
         RETURN ?.
     END METHOD.
 
+    METHOD PRIVATE INTEGER ActionsIn(INPUT poHand AS CardZone):
+        VAR INTEGER i.
+        VAR INTEGER found.
+        DO i = 1 TO poHand:Total:
+            IF CardInfo:IsAction(poHand:CardAt(i)) THEN found = found + 1.
+        END.
+        RETURN found.
+    END METHOD.
+
     /* The cards owned that use up the one action and give none back. */
     METHOD PRIVATE INTEGER Terminals(INPUT poPlayer AS DominionPlayer):
         RETURN poPlayer:OwnedCount(INTEGER(CardKind:Smithy)) + poPlayer:OwnedCount(INTEGER(CardKind:Militia))
              + poPlayer:OwnedCount(INTEGER(CardKind:CouncilRoom)) + poPlayer:OwnedCount(INTEGER(CardKind:Moat))
              + poPlayer:OwnedCount(INTEGER(CardKind:Woodcutter)) + poPlayer:OwnedCount(INTEGER(CardKind:Workshop))
-             + poPlayer:OwnedCount(INTEGER(CardKind:Remodel)).
+             + poPlayer:OwnedCount(INTEGER(CardKind:Remodel)) + poPlayer:OwnedCount(INTEGER(CardKind:Witch))
+             + poPlayer:OwnedCount(INTEGER(CardKind:Bureaucrat)) + poPlayer:OwnedCount(INTEGER(CardKind:Thief))
+             + poPlayer:OwnedCount(INTEGER(CardKind:Moneylender)) + poPlayer:OwnedCount(INTEGER(CardKind:Mine))
+             + poPlayer:OwnedCount(INTEGER(CardKind:Library)) + poPlayer:OwnedCount(INTEGER(CardKind:Chapel))
+             + poPlayer:OwnedCount(INTEGER(CardKind:Feast)) + poPlayer:OwnedCount(INTEGER(CardKind:Adventurer)).
     END METHOD.
 
     /* True when buying the card would end the game with another player ahead. */
@@ -170,20 +187,26 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
         RETURN FALSE.
     END METHOD.
 
-    /* Which action to play first: those that give actions back, then the strongest of the others. A Cellar with nothing to swap and a Remodel
-       with nothing worth losing wait. */
+    /* Which action to play first: those that give actions back, then a Throne Room when there is something for it, then the strongest of the
+       others. */
     METHOD PRIVATE INTEGER PlayRank(INPUT poHand AS CardZone, INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
-            WHEN CardKind:Village THEN RETURN 1.
-            WHEN CardKind:Market THEN RETURN 2.
+            WHEN CardKind:Village OR WHEN CardKind:Festival THEN RETURN 1.
+            WHEN CardKind:Laboratory OR WHEN CardKind:Market OR WHEN CardKind:Spy THEN RETURN 2.
             WHEN CardKind:Cellar THEN RETURN 3.
-            WHEN CardKind:Militia THEN RETURN 4.
-            WHEN CardKind:CouncilRoom THEN RETURN 5.
-            WHEN CardKind:Smithy THEN RETURN 6.
-            WHEN CardKind:Moat THEN RETURN 7.
-            WHEN CardKind:Woodcutter THEN RETURN 8.
-            WHEN CardKind:Workshop THEN RETURN 9.
-            OTHERWISE RETURN 10.
+            WHEN CardKind:ThroneRoom THEN RETURN (IF ActionsIn(poHand) > 1 THEN 4 ELSE 30).
+            WHEN CardKind:Witch THEN RETURN 5.
+            WHEN CardKind:Militia THEN RETURN 6.
+            WHEN CardKind:CouncilRoom THEN RETURN 7.
+            WHEN CardKind:Smithy THEN RETURN 8.
+            WHEN CardKind:Library THEN RETURN 9.
+            WHEN CardKind:Moat THEN RETURN 10.
+            WHEN CardKind:Adventurer THEN RETURN 11.
+            WHEN CardKind:Mine OR WHEN CardKind:Moneylender THEN RETURN 12.
+            WHEN CardKind:Bureaucrat OR WHEN CardKind:Thief THEN RETURN 13.
+            WHEN CardKind:Woodcutter THEN RETURN 14.
+            WHEN CardKind:Workshop OR WHEN CardKind:Feast THEN RETURN 15.
+            OTHERWISE RETURN 20.
         END CASE.
     END METHOD.
 

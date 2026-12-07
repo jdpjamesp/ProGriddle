@@ -1,4 +1,4 @@
-/* The simplest computer player (an IBrain): buy money and points by how much it has, and nothing else, except for the action cards it is told to want (one of each, bought with 3 to 5 coins before the late game). It plays any action card it holds, the ones that give more actions first. Its answers are the sensible ones: reveal a Moat, gain the best card it can, and give up its worst cards first. It reads the world and never changes it. */
+/* The simplest computer player (an IBrain): buy money and points by how much it has, and nothing else, except for the action cards it is told to want (one of each, bought with 3 to 5 coins before the late game). It plays any action card it holds, the ones that give more actions first. Its answers to cards' questions are the sensible ones: reveal a Moat, gain the best card it can, give up its worst cards first, take the better of two treasures, and so on for each card that asks. It reads the world and never changes it. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
 USING ProGriddle.Games.Dominion.*.
@@ -53,10 +53,99 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
     METHOD PUBLIC CHARACTER Answer(INPUT poWorld AS DominionWorld):
         VAR PendingChoice asked = poWorld:Pending.
         CASE asked:Kind:
-            WHEN ChoiceKind:PickOption THEN RETURN "1".
-            WHEN ChoiceKind:PickFromSupply THEN RETURN STRING(BestGain(poWorld, asked:Allowance)).
-            OTHERWISE RETURN WorstCards(poWorld, asked).
+            WHEN ChoiceKind:PickOption THEN RETURN YesOrNo(poWorld, asked).
+            WHEN ChoiceKind:PickFromSupply THEN RETURN STRING(BestGain(poWorld, asked)).
+            OTHERWISE RETURN FromHand(poWorld, asked).
         END CASE.
+    END METHOD.
+
+    /* The hand positions to answer with. */
+    METHOD PRIVATE CHARACTER FromHand(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice):
+        CASE CardKind:GetEnum(poAsked:Source):
+            WHEN CardKind:ThroneRoom THEN RETURN BestAction(poWorld, poAsked).
+            WHEN CardKind:Mine THEN RETURN TreasureToUpgrade(poWorld, poAsked).
+            WHEN CardKind:Moneylender THEN RETURN FirstAllowed(poWorld, poAsked).
+            WHEN CardKind:Chapel THEN RETURN Clutter(poWorld, poAsked).
+            OTHERWISE RETURN WorstCards(poWorld, poAsked).
+        END CASE.
+    END METHOD.
+
+    /* The option to take: 1 is yes. */
+    METHOD PRIVATE CHARACTER YesOrNo(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice):
+        VAR INTEGER card.
+        CASE CardKind:GetEnum(poAsked:Source):
+            /* an Action it will have no action to play is only in the way */
+            WHEN CardKind:Library THEN RETURN (IF poWorld:Actions < 1 THEN "1" ELSE "2").
+            /* my own bad card goes, another player's bad card stays */
+            WHEN CardKind:Spy THEN
+            DO:
+                card = INTEGER(poAsked:Shown).
+                RETURN (IF (Worth(card) <= 2) = (poAsked:Stage = 1) THEN "1" ELSE "2").
+            END.
+            WHEN CardKind:Thief THEN
+            DO:
+                IF poAsked:Stage = 1 THEN
+                    RETURN (IF CardInfo:Cost(INTEGER(ENTRY(1, poAsked:Shown))) >= CardInfo:Cost(INTEGER(ENTRY(2, poAsked:Shown))) THEN "1" ELSE "2").
+                RETURN (IF INTEGER(poAsked:Shown) = INTEGER(CardKind:Copper) THEN "2" ELSE "1").
+            END.
+            OTHERWISE RETURN "1".
+        END CASE.
+    END METHOD.
+
+    /* The hand position of the first card the question allows, or empty. */
+    METHOD PRIVATE CHARACTER FirstAllowed(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice):
+        VAR INTEGER i.
+        VAR CardZone hand = poWorld:PlayerAt(poAsked:Seat):Hand.
+        DO i = 1 TO hand:Total:
+            IF poAsked:Allows(hand:CardAt(i)) THEN RETURN STRING(i).
+        END.
+        RETURN "".
+    END METHOD.
+
+    /* The dearest action in hand, for a Throne Room. */
+    METHOD PRIVATE CHARACTER BestAction(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice):
+        VAR INTEGER i.
+        VAR INTEGER bestAt.
+        VAR INTEGER bestCost = -1.
+        VAR CardZone hand = poWorld:PlayerAt(poAsked:Seat):Hand.
+        DO i = 1 TO hand:Total:
+            IF poAsked:Allows(hand:CardAt(i)) AND CardInfo:Cost(hand:CardAt(i)) > bestCost THEN
+                ASSIGN bestAt = i
+                       bestCost = CardInfo:Cost(hand:CardAt(i)).
+        END.
+        RETURN (IF bestAt = 0 THEN "" ELSE STRING(bestAt)).
+    END METHOD.
+
+    /* For a Mine: a Silver (into a Gold), else a Copper (into a Silver). A Gold is left alone. */
+    METHOD PRIVATE CHARACTER TreasureToUpgrade(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice):
+        VAR CardZone hand = poWorld:PlayerAt(poAsked:Seat):Hand.
+        VAR INTEGER pickedAt = hand:FindCard(INTEGER(CardKind:Silver)).
+        IF pickedAt = 0 OR poWorld:PileCount(INTEGER(CardKind:Gold)) = 0 THEN pickedAt = hand:FindCard(INTEGER(CardKind:Copper)).
+        RETURN (IF pickedAt = 0 THEN "" ELSE STRING(pickedAt)).
+    END METHOD.
+
+    /* For a Chapel: every Curse, Estates while the game is young, and Coppers while enough money is left without them. */
+    METHOD PRIVATE CHARACTER Clutter(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice):
+        VAR INTEGER i.
+        VAR INTEGER card.
+        VAR INTEGER taken.
+        VAR INTEGER money.
+        VAR LOGICAL goes.
+        VAR CHARACTER picks = "".
+        VAR DominionPlayer who = poWorld:PlayerAt(poAsked:Seat).
+        money = who:OwnedCount(INTEGER(CardKind:Copper)) + 2 * who:OwnedCount(INTEGER(CardKind:Silver)) + 3 * who:OwnedCount(INTEGER(CardKind:Gold)).
+        DO i = 1 TO who:Hand:Total:
+            IF taken >= poAsked:MaxPicks THEN LEAVE.
+            card = who:Hand:CardAt(i).
+            goes = card = INTEGER(CardKind:Curse)
+                   OR (card = INTEGER(CardKind:Estate) AND poWorld:PileCount(INTEGER(CardKind:Province)) > 4)
+                   OR (card = INTEGER(CardKind:Copper) AND money > 6).
+            IF NOT goes THEN NEXT.
+            IF card = INTEGER(CardKind:Copper) THEN money = money - 1.
+            picks = picks + (IF picks = "" THEN "" ELSE ",") + STRING(i).
+            taken = taken + 1.
+        END.
+        RETURN picks.
     END METHOD.
 
     /* The card, or unknown when its pile is empty. */
@@ -84,6 +173,8 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
             WHEN CardKind:Village THEN RETURN 1.
             WHEN CardKind:Market THEN RETURN 2.
             WHEN CardKind:Cellar THEN RETURN 3.
+            WHEN CardKind:Festival OR WHEN CardKind:Laboratory OR WHEN CardKind:Spy THEN RETURN 2.
+            WHEN CardKind:ThroneRoom THEN RETURN 3.
             OTHERWISE RETURN 4.
         END CASE.
     END METHOD.
@@ -92,7 +183,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
     METHOD PRIVATE INTEGER Worth(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
             WHEN CardKind:Curse THEN RETURN 0.
-            WHEN CardKind:Estate OR WHEN CardKind:Duchy OR WHEN CardKind:Province THEN RETURN 1.
+            WHEN CardKind:Estate OR WHEN CardKind:Duchy OR WHEN CardKind:Province OR WHEN CardKind:Gardens THEN RETURN 1.
             WHEN CardKind:Copper THEN RETURN 2.
             WHEN CardKind:Silver THEN RETURN 4.
             WHEN CardKind:Gold THEN RETURN 5.
@@ -100,24 +191,32 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
         END CASE.
     END METHOD.
 
-    /* The best card a gain can take costing at most piAllowance: a Province, then Gold, Silver, Copper, Estate, then whatever pile has a card. */
-    METHOD PRIVATE INTEGER BestGain(INPUT poWorld AS DominionWorld, INPUT piAllowance AS INTEGER):
+    /* The best card the question lets a gain take: a Province, then Gold, then with 5 to spend a Witch, Laboratory or Market, then Silver,
+       Copper, Estate, then whatever pile has a card. */
+    METHOD PRIVATE INTEGER BestGain(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice):
         VAR INTEGER i.
         VAR INTEGER card.
-        DO i = 1 TO 5:
+        DO i = 1 TO 8:
             CASE i:
                 WHEN 1 THEN card = INTEGER(CardKind:Province).
                 WHEN 2 THEN card = INTEGER(CardKind:Gold).
-                WHEN 3 THEN card = INTEGER(CardKind:Silver).
-                WHEN 4 THEN card = INTEGER(CardKind:Copper).
+                WHEN 3 THEN card = INTEGER(CardKind:Witch).
+                WHEN 4 THEN card = INTEGER(CardKind:Laboratory).
+                WHEN 5 THEN card = INTEGER(CardKind:Market).
+                WHEN 6 THEN card = INTEGER(CardKind:Silver).
+                WHEN 7 THEN card = INTEGER(CardKind:Copper).
                 OTHERWISE card = INTEGER(CardKind:Estate).
             END CASE.
-            IF poWorld:PileCount(card) > 0 AND CardInfo:Cost(card) <= piAllowance THEN RETURN card.
+            IF Gainable(poWorld, poAsked, card) THEN RETURN card.
         END.
         DO i = 1 TO poWorld:SupplyTotal:
-            IF poWorld:PileCount(poWorld:SupplyCardAt(i)) > 0 AND CardInfo:Cost(poWorld:SupplyCardAt(i)) <= piAllowance THEN RETURN poWorld:SupplyCardAt(i).
+            IF Gainable(poWorld, poAsked, poWorld:SupplyCardAt(i)) THEN RETURN poWorld:SupplyCardAt(i).
         END.
         UNDO, THROW NEW GridException("There is nothing to gain").
+    END METHOD.
+
+    METHOD PRIVATE LOGICAL Gainable(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice, INPUT piCard AS INTEGER):
+        RETURN poWorld:PileCount(piCard) > 0 AND CardInfo:Cost(piCard) <= poAsked:Allowance AND poAsked:Allows(piCard).
     END METHOD.
 
     /* The hand positions to give up: the fewest allowed, the worst cards first, and when more are allowed also any card worth no more than a victory card. */
@@ -132,7 +231,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
             best = 0.
             bestWorth = 99.
             DO i = 1 TO hand:Total:
-                IF LOOKUP(STRING(i), picks) = 0 AND Worth(hand:CardAt(i)) < bestWorth THEN
+                IF LOOKUP(STRING(i), picks) = 0 AND poAsked:Allows(hand:CardAt(i)) AND Worth(hand:CardAt(i)) < bestWorth THEN
                     ASSIGN best = i
                            bestWorth = Worth(hand:CardAt(i)).
             END.

@@ -4,6 +4,7 @@ USING ProGriddle.Games.Dominion.*.
 
 VAR INTEGER games = 200.
 VAR CHARACTER players = "0,25,50,75,100".
+VAR CHARACTER kingdom = "Cellar,Moat,Village,Woodcutter,Workshop,Smithy,Militia,Remodel,Market,CouncilRoom".
 VAR INTEGER pairing.
 VAR INTEGER number.
 VAR DECIMAL won.
@@ -39,7 +40,7 @@ FUNCTION PlayGame RETURNS DECIMAL (INPUT pcFirst AS CHARACTER, INPUT pcSecond AS
         game:AddPlayer("B", MakeBrain(pcSecond, dice)).
         game:AddPlayer("A", MakeBrain(pcFirst, dice)).
     END.
-    game:Begin("Cellar,Moat,Village,Woodcutter,Workshop,Smithy,Militia,Remodel,Market,CouncilRoom").
+    game:Begin((IF kingdom = "random" THEN "" ELSE kingdom)).
     game:StepUntilHuman(20000).
     mine = Scoring:RankOf(game:World, seatOfFirst).
     theirs = Scoring:RankOf(game:World, 3 - seatOfFirst).
@@ -50,6 +51,7 @@ END FUNCTION.
 
 IF NUM-ENTRIES(SESSION:PARAMETER, "|") >= 1 AND ENTRY(1, SESSION:PARAMETER, "|") > "" THEN games = INTEGER(ENTRY(1, SESSION:PARAMETER, "|")).
 IF NUM-ENTRIES(SESSION:PARAMETER, "|") >= 2 THEN players = ENTRY(2, SESSION:PARAMETER, "|").
+IF NUM-ENTRIES(SESSION:PARAMETER, "|") >= 3 THEN kingdom = ENTRY(3, SESSION:PARAMETER, "|").
 
 DO pairing = 1 TO NUM-ENTRIES(players) - 1:
     won = 0.
