@@ -501,7 +501,7 @@ def picture_sheet(path):
     from palette import hx
     from pic import PIC_HEX
     n = len(P.CARDS)
-    cv = Canvas(6 * 120 + 8, 3 * (72 + 36 + 14) + 8, C('Desk'))
+    cv = Canvas(6 * 120 + 8, (n + 5) // 6 * 122 + 8, C('Desk'))
     for i, c in enumerate(P.CARDS):
         x = 8 + (i % 6) * 120
         y = 8 + (i // 6) * 122

@@ -242,7 +242,7 @@ para('**Piles**: 1 card, no stack; 2 to 5, one card edge 2 px right and down (In
 # ---------------------------------------------------------------------------------------------------------------- 5
 P_('## 5. The card pictures')
 P_('')
-para('All 17 required cards in both sizes, on the picture palette (2.3). Each picture is one object or one small scene, lit from the top left, with an Ink keyline round the things and none round the sky and the far hills. The table picture is its own drawing: fewer parts, thicker shapes, no hatching. **The 14 later cards** are not drawn yet (the brief allows a second pass); section 11.1 lists what each will show. I would draw them in both sizes too, so please do not shrink the large ones.')
+para('All 31 cards in both sizes, on the picture palette (2.3). Each picture is one object or one small scene, lit from the top left, with an Ink keyline round the things and none round the sky and the far hills. The table picture is its own drawing: fewer parts, thicker shapes, no hatching.')
 table(['Card', 'The picture'], [
     ['Copper', 'one copper coin stamped with a tower, on a dark cloth'],
     ['Silver', 'two silver coins stamped with a crescent moon, night blue, two stars'],
@@ -261,6 +261,20 @@ table(['Card', 'The picture'], [
     ['Remodel', 'a half built stone wall, a ladder, a crane lifting a new block'],
     ['Market', 'a stall with a striped awning: fruit, a fish, a coin sign'],
     ['Council Room', 'a hall with tall windows and a red banner, a round table with candles and papers'],
+    ['Gardens', 'a walled garden: hedges in rows, a gate, a little fountain'],
+    ['Feast', 'a roast on a platter with a candle, a cup and grapes'],
+    ['Throne Room', 'an empty throne on a dais, two red curtains'],
+    ['Witch', 'a cauldron bubbling green with a pointed hat hung on its handle'],
+    ['Library', 'shelves of books and a ladder, one book open on a stand'],
+    ['Bureaucrat', 'a desk piled with papers and a big red seal stamp'],
+    ['Thief', 'a masked face peeking over a sack of coins'],
+    ['Spy', 'a spyglass looking out of a round window at night'],
+    ['Mine', 'a mine mouth with a cart of ore on rails and a lantern'],
+    ['Moneylender', 'a scale with coins on one pan and a ledger'],
+    ['Festival', 'bunting, a drum and a maypole ribbon'],
+    ['Laboratory', 'flasks and a glass coil on a bench, one flask glowing'],
+    ['Chapel', 'a small stone chapel with one bell, a candle in the door'],
+    ['Adventurer', 'a pack, a rope and a map with a red cross'],
 ])
 for k, title, types, cost, f in P.CARDS:
     block('pic_%s_zoom (112 x 72)' % k.lower(), '', 'the picture palette (2.3)', P.draw(k, P.LARGE))
@@ -416,24 +430,7 @@ table(['Effect', 'Recipe'], [
 # ---------------------------------------------------------------------------------------------------------------- 11
 P_('## 11. Later screens, so the style covers them')
 P_('')
-P_('### 11.1 The 14 later cards (pictures to draw in the second pass)')
-table(['Card', 'Type (frame)', 'The picture'], [
-    ['Gardens', 'Victory', 'a walled garden: hedges in rows, a gate, a little fountain'],
-    ['Feast', 'Action', 'a roast on a platter with a candle, a cup and grapes'],
-    ['Throne Room', 'Action', 'an empty throne on a dais, two red curtains'],
-    ['Witch', 'Attack', 'a cauldron bubbling green with a pointed hat hung on its handle'],
-    ['Library', 'Action', 'shelves of books and a ladder, one book open on a stand'],
-    ['Bureaucrat', 'Attack', 'a desk piled with papers and a big red seal stamp'],
-    ['Thief', 'Attack', 'a masked face peeking over a sack of coins'],
-    ['Spy', 'Attack', 'a spyglass looking out of a round window at night'],
-    ['Mine', 'Action', 'a mine mouth with a cart of ore on rails and a lantern'],
-    ['Moneylender', 'Action', 'a scale with coins on one pan and a ledger'],
-    ['Festival', 'Action', 'bunting, a drum and a maypole ribbon'],
-    ['Laboratory', 'Action', 'flasks and a glass coil on a bench, one flask glowing'],
-    ['Chapel', 'Action', 'a small stone chapel with one bell, a candle in the door'],
-    ['Adventurer', 'Action', 'a pack, a rope and a map with a red cross'],
-])
-P_('### 11.2 Other things')
+P_('### 11.1 Other things')
 for s in [
     '**Duration cards** (stay out a turn): an Action frame whose foot pattern is a row of small hourglasses (tone 4) and whose band ends are clipped like a bookmark; on the table they sit in a second row of the play area, behind the in play cards, raised 2 px, with a 3 x 5 `NEXT TURN` label; a new type icon: an hourglass.',
     '**Split piles** (two cards in one pile): the slot shows the top card with a diagonal tab of the second card\'s frame colour at its top right, the badge counts both.',
@@ -475,7 +472,6 @@ for s in [
     '**Button words**: the brief says both PLAY ALL TREASURE and AUTOPLAY TREASURES, and both END TURN and END ACTIONS / END BUYS. I used AUTOPLAY TREASURES and the phase labels (the main button says what it ends).',
     '**The glance line** on table cards (4.5) is my addition. If you would rather keep the table cards to the brief\'s letter, leave the strip with the cost coin only.',
     '**The rules wording** on the zoom cards is placeholder text for layout (6 lines at most, 18 letters a line); you write the final text.',
-    '**The 14 later cards** are listed (11.1) but not drawn yet.',
     '**The game\'s name** comes from a text constant; the preview shows HEARTHOLD as a suggestion.',
     '**The view follows the current player** during computer turns (8.3); say if you want it to stay on the human.',
     '**No rule change is needed.**',

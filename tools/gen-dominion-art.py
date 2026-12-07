@@ -128,7 +128,7 @@ while i < len(lines):
         sprites.append((RENAME.get(raw, pascal(raw)), w, h, ox, oy, pic, mapping, group))
         i = k
     i += 1
-assert len(sprites) == 96, len(sprites)
+assert len(sprites) == 124, len(sprites)
 assert len(set(s[0] for s in sprites)) == len(sprites), 'a sprite name is used twice'
 
 tints = names + sorted(extra.values())

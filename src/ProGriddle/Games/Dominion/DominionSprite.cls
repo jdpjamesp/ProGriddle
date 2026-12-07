@@ -52,6 +52,34 @@ ENUM ProGriddle.Games.Dominion.DominionSprite:
                 PicMarketTable
                 PicCouncilroomZoom
                 PicCouncilroomTable
+                PicGardensZoom
+                PicGardensTable
+                PicFeastZoom
+                PicFeastTable
+                PicThroneroomZoom
+                PicThroneroomTable
+                PicWitchZoom
+                PicWitchTable
+                PicLibraryZoom
+                PicLibraryTable
+                PicBureaucratZoom
+                PicBureaucratTable
+                PicThiefZoom
+                PicThiefTable
+                PicSpyZoom
+                PicSpyTable
+                PicMineZoom
+                PicMineTable
+                PicMoneylenderZoom
+                PicMoneylenderTable
+                PicFestivalZoom
+                PicFestivalTable
+                PicLaboratoryZoom
+                PicLaboratoryTable
+                PicChapelZoom
+                PicChapelTable
+                PicAdventurerZoom
+                PicAdventurerTable
                 IconCoin
                 IconBanner
                 IconScroll

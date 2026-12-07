@@ -9,8 +9,8 @@ BLOCK-LEVEL ON ERROR UNDO, THROW.
 CLASS ProGriddle.Games.Dominion.DominionArtTests:
 
     @Test.
-    METHOD PUBLIC VOID TheDesignHasNinetySixSprites():
-        Assert:Equals(96, DominionArt:Count()).
+    METHOD PUBLIC VOID TheDesignHasAHundredAndTwentyFourSprites():
+        Assert:Equals(124, DominionArt:Count()).
     END METHOD.
 
     @Test.

@@ -641,6 +641,9 @@ CARDS = [
     ('CouncilRoom', 'COUNCIL ROOM', ['Action'], 5, council_room),
 ]
 
+from pictures_later import later
+CARDS += later((sky, hills, interior))
+
 
 def draw(kind, size):
     for k, t, ty, c, f in CARDS:
