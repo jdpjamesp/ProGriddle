@@ -7,11 +7,11 @@ The rules the code follows, written from the published game as understood, in ou
 - 2 to 4 players in seats 1 to 4. Seats with no brain are played by a person (`DominionGame:IsHuman`).
 - **Supply, 17 piles in this order:** Copper, Silver, Gold, Estate, Duchy, Province, Curse, then the 10 kingdom piles cheapest first (ties in card order).
   - Copper: 60 less 7 for each player (46, 39, 32). Silver 40. Gold 30.
-  - Estate, Duchy and Province: 8 for 2 players, 12 for 3 or 4.
+  - Estate, Duchy, Province and Gardens: 8 for 2 players, 12 for 3 or 4.
   - Curse: 10 for each player after the first (10, 20, 30).
-  - Each kingdom card: 10.
+  - Each other kingdom card: 10.
 - **Starting deck:** 7 Copper and 3 Estate (taken from outside the supply), shuffled, then a hand of 5.
-- **Kingdom:** 10 different kingdom cards, given as a list of names or picked at random.
+- **Kingdom:** 10 different kingdom cards of the 24, given as a list of names or picked at random. The setup screen offers three fixed sets and a random one (`DominionChoices:ChooseKingdom`).
 - The first player is picked at random.
 
 ## A turn
@@ -28,13 +28,13 @@ The game ends at the end of a turn (after the cleanup) when the **Province pile 
 
 ## Scoring
 
-Every card a player owns counts: Estate 1, Duchy 3, Province 6, Curse minus 1. The highest score wins. A tie goes to the player who took **fewer turns**, and players still level share the win (`Scoring:RankOf` gives 1 to each of them).
+Every card a player owns counts: Estate 1, Duchy 3, Province 6, Curse minus 1, and each Gardens 1 for every 10 cards the player owns (rounded down). The highest score wins. A tie goes to the player who took **fewer turns**, and players still level share the win (`Scoring:RankOf` gives 1 to each of them).
 
 ## Questions
 
-Some cards stop the game and ask a player something. Nothing else can happen until it is answered (`Turn:Choose`). There are three kinds of question: pick cards from the hand (a comma list of hand positions), pick a pile to gain from (a card number), and pick an option (1 or 2). A bad answer is refused and the question stays.
+Some cards stop the game and ask a player something. Nothing else can happen until it is answered (`Turn:Choose`). There are three kinds of question: pick cards from the hand (a comma list of hand positions), pick a pile to gain from (a card number), and pick an option (1 or 2). A card may narrow which cards or piles will do (`CardFilter`) and show cards to the one answering. A bad answer is refused and the question stays.
 
-## The ten kingdom cards
+## The kingdom cards
 
 | Card | Cost | Types | What it does |
 |---|---|---|---|
@@ -48,11 +48,26 @@ Some cards stop the game and ask a player something. Nothing else can happen unt
 | Remodel | 4 | Action | Trash a card from your hand. Gain a card costing up to 2 more than it. |
 | Market | 5 | Action | +1 Card, +1 Action, +1 Buy, +1 Coin. |
 | Council Room | 5 | Action | +4 Cards, +1 Buy. Each other player draws a card. |
+| Chapel | 2 | Action | Trash up to 4 cards from your hand. |
+| Bureaucrat | 4 | Action, Attack | Gain a Silver onto your deck. Each other player puts a Victory card from hand onto their deck, or shows they have none. |
+| Feast | 4 | Action | Trash this card. Gain a card costing up to 5. |
+| Gardens | 4 | Victory | Worth 1 point for every 10 cards you own, rounded down. |
+| Moneylender | 4 | Action | You may trash a Copper from your hand for +3 Coins. |
+| Spy | 4 | Action, Attack | +1 Card, +1 Action. Each player, you first, shows their top card and you choose: discard it or put it back. |
+| Thief | 4 | Action, Attack | Each other player reveals their top 2 cards. If any are Treasures one is trashed, your choice, and you may keep it. The rest are discarded. |
+| Throne Room | 4 | Action | You may play an Action card from your hand twice. |
+| Festival | 5 | Action | +2 Actions, +1 Buy, +2 Coins. |
+| Laboratory | 5 | Action | +2 Cards, +1 Action. |
+| Library | 5 | Action | Draw until you have 7 cards in hand. You may set aside Actions as you draw them; they are discarded afterwards. |
+| Mine | 5 | Action | You may trash a Treasure from your hand and gain a Treasure costing up to 3 more, into your hand. |
+| Witch | 5 | Action, Attack | +2 Cards. Each other player gains a Curse. |
+| Adventurer | 6 | Action | Reveal cards from your deck until you find 2 Treasures. Take them; discard the others. |
 
 How the code treats them:
 
 - **Attacks** go through the other players in turn order after the attacker (`AttackFlow`). A player holding a **Moat** is always asked whether to reveal it (option 1 yes, option 2 no). A player who reveals is skipped. The Militia question is asked only of a player with more than 3 cards, and the answer must discard exactly the excess.
-- **Gaining** a card (Workshop, Remodel) goes to the discard pile. A gain is not asked at all when no pile has a card cheap enough.
+- **Throne Room** plays the card once at once and keeps the second play (`DominionWorld:Replays`) until the first has finished its questions and attacks. On another Throne Room it gives two different cards twice each. A Feast played twice is trashed once and gains twice.
+- **Gaining** a card (Workshop, Remodel, Feast) goes to the discard pile. A gain is not asked at all when no pile has a card cheap enough.
 - **Remodel** with an empty hand asks nothing. Its second question comes only after the trash.
 - **Cellar** with no other card in hand asks nothing.
 
@@ -64,4 +79,4 @@ Each computer seat has an `IBrain`. `DominionGame:Step` makes one move for it (p
 
 ## Not yet built
 
-More kingdom cards (see the plan), the screen and the human's input, the harder brains, sound and saving.
+Sound and saving.

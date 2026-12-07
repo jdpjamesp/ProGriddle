@@ -43,19 +43,18 @@ The game ends after a turn in which the last Province was taken or a third suppl
 
 The window's own New game button (R or F2) deals again with the same players.
 
-## Opponents
-
-| Level | Name | What it buys besides money and points |
-|---|---|---|
-| Easy | Dominique | a few village and workshop style cards that slow it down |
-| Medium | Valdomiro | nothing: plain money and points |
-| Hard | Radomir | a Smithy and a Militia |
-
-The computer pace (slow, normal, fast, instant) is chosen on the setup screen.
-
 ## The cards
 
-Seven basic cards (Copper, Silver, Gold, Estate, Duchy, Province, Curse) and ten kingdom cards: Cellar, Moat, Village, Woodcutter, Workshop, Smithy, Militia, Remodel, Market and Council Room. The rules as built are in `docs/design/dominion-rules.md`.
+Seven basic cards (Copper, Silver, Gold, Estate, Duchy, Province, Curse) and ten kingdom cards a game, from 24. The setup screen chooses the ten:
+
+| Choice | The ten cards |
+|---|---|
+| First game | Cellar, Moat, Village, Woodcutter, Workshop, Militia, Remodel, Smithy, Market, Mine |
+| Market day | Chapel, Village, Feast, Moneylender, Throne Room, Council Room, Laboratory, Market, Mine, Adventurer |
+| Hard times | Chapel, Moat, Village, Bureaucrat, Militia, Spy, Thief, Gardens, Library, Witch |
+| Random | ten of the 24, with a Shuffle button for another ten |
+
+What every card does is in `docs/design/dominion-rules.md`, and in the game on the CARDS IN SUPPLY screen (D). The computer pace (slow, normal, fast, instant) is also chosen on the setup screen.
 
 ## The window
 
@@ -63,11 +62,11 @@ Dominion always runs full screen (maximised, without the toolbar and status bar;
 
 ## The opponents
 
-Dominique, Valdomiro and Radomir all know the same game: money first, a Market or two, a Militia or a Smithy or two in proportion to the deck, victory cards at the right time, and never ending the game while behind. They differ in how often they slip and buy something else. Their strength is a number from 0 to 100: 25 for Easy, 55 for Medium and 90 for Hard.
+Dominique (Easy), Valdomiro (Medium) and Radomir (Hard) all know the same game: money first, a Witch, Laboratory or Market where there is one, a Militia or a Smithy or two in proportion to the deck, victory cards at the right time, and never ending the game while behind. They differ in how often they slip and buy something else. Their strength is a number from 0 to 100: 25 for Easy, 55 for Medium and 90 for Hard.
 
 **Adapt to me** (a switch on the setup screen, off at first) sets their strength from your rating instead. Dominique plays 12 below it (Gentle), Valdomiro at it (Even) and Radomir 12 above it (Stretch). Your rating starts at 40 and is updated after every game you finish, whether adapting or not: beating a strong opponent raises it more than beating a weak one, in big steps at first and small ones later. A game you leave early does not count. It is kept in the settings.
 
-The strengths are measured with `tools/brain-arena.p` (600 to 800 games a pairing, two players): each step of 20 wins 75 to 81 games in 100 against the step below, and 100 wins about 59 against Big Money with a Smithy.
+The strengths are measured with `tools/brain-arena.p` (two players): each step of 20 wins 74 to 82 games in 100 against the step below, in the first ten cards and in random kingdoms alike, and 100 wins about 82 against plain Big Money.
 
 ## Animations
 
@@ -75,9 +74,9 @@ Cards slide into play, fly from the deck to your hand, and from the supply to a 
 
 ## Not built yet
 
-- The other 14 kingdom cards, so every game uses the same ten, and the design's kingdom presets are left out.
-- Sound, saved setup choices and typing your own name.
-- A few small movements of the design: the curse puff (no card gives curses yet), the rolling coin count, the hand closing up, the zoom card appearing and the glint on the title.
+- Sound (effects only, no music), saved setup choices and typing your own name.
+- The computer players use many of the later cards simply: they do not build around a Chapel, Throne Room or Gardens.
+- A few small movements of the design: the curse puff, the rolling coin count, the hand closing up, the zoom card appearing and the glint on the title.
 
 ## How it is put together
 
