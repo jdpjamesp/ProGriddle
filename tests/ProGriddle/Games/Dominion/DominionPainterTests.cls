@@ -99,6 +99,33 @@ CLASS ProGriddle.Games.Dominion.DominionPainterTests:
     END METHOD.
 
     @Test.
+    METHOD PUBLIC VOID AnUnchangedTableIsNotDrawnAgainButStillReachesTheRenderer():
+        mPainter:Render(mRenderer:LastGrid, mGame).
+        mPainter:Render(mRenderer:LastGrid, mGame).
+        Assert:Equals(1, mPainter:FramesDrawn).
+        Assert:Equals(2, mRenderer:RenderCount).
+        mUi:Hover(DominionTarget:SupplyPile, INTEGER(CardKind:Smithy)).
+        mPainter:Render(mRenderer:LastGrid, mGame).
+        Assert:Equals(2, mPainter:FramesDrawn).
+        mGame:World:Coins = mGame:World:Coins + 1.
+        mPainter:Render(mRenderer:LastGrid, mGame).
+        Assert:Equals(3, mPainter:FramesDrawn).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TheClockAloneRedrawsOnlyWhenTheLampTheZoomCardOrAMessageChanges():
+        mUi:Hover(DominionTarget:SupplyPile, INTEGER(CardKind:Smithy)).
+        mPainter:Render(mRenderer:LastGrid, mGame).
+        mGame:Tick(100).
+        mPainter:Render(mRenderer:LastGrid, mGame).
+        Assert:Equals(1, mPainter:FramesDrawn).
+        /* the zoom card comes after 250 ms */
+        mGame:Tick(200).
+        mPainter:Render(mRenderer:LastGrid, mGame).
+        Assert:Equals(2, mPainter:FramesDrawn).
+    END METHOD.
+
+    @Test.
     METHOD PUBLIC VOID TheClockOfTheGameIsTheClockOfTheScreen():
         mGame:Tick(400).
         mPainter:Render(mRenderer:LastGrid, mGame).

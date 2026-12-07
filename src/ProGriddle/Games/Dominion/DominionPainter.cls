@@ -1,6 +1,6 @@
 /* Draws a game of Dominion: the picture is made on a canvas of its own (800 x 480, one cell to a pixel) and handed to the window's renderer.
    Every frame starts from the desk, which is baked into the canvas background once, then draws the screen the screen state is on (the table so
-   far) in one batch, with every picture a card, an icon or a piece of text is a stamp from the bank that is made once. The painter owns the
+   far) in one batch, only when something it shows has changed since the last frame, with every picture a card, an icon or a piece of text is a stamp from the bank that is made once. The painter owns the
    canvas and the bank, so its owner calls Dispose. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
@@ -21,6 +21,14 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
     VAR PRIVATE DominionTable mTable.
     VAR PRIVATE LOGICAL mInBatch.
     VAR PRIVATE LOGICAL mDisposed.
+    /* what the last picture was drawn from, so an unchanged table is not drawn again */
+    VAR PRIVATE DominionWorld mDrawnWorld.
+    VAR PRIVATE CHARACTER mDrawnFrom.
+
+    /* How many times the picture has been drawn. A frame in which nothing has changed adds nothing. */
+    DEFINE PUBLIC PROPERTY FramesDrawn AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
 
     /* The canvas the picture is drawn on, for a preview that writes it to a file. */
     DEFINE PUBLIC PROPERTY Canvas AS PixelCanvas NO-UNDO
@@ -78,10 +86,47 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
         END.
     END METHOD.
 
-    /* Draws the game on the canvas and gives the canvas to the window's renderer. */
+    /* Draws the game on the canvas, unless nothing it shows has changed, and gives the canvas to the window's renderer. */
     METHOD PUBLIC VOID Render(INPUT poGrid AS Grid, INPUT poGame AS IGame):
         IF NOT VALID-OBJECT(poGame) OR NOT TYPE-OF(poGame, DominionGame) THEN UNDO, THROW NEW GridException("A Dominion painter draws a Dominion game").
         mUi:NowMs = mGame:ClockMs.
+        IF Changed() THEN DrawPicture().
+        mInner:Render(mGrid, poGame).
+    END METHOD.
+
+    /* True when the picture would differ from the one on the canvas, and remembers what it is about to be drawn from. */
+    METHOD PRIVATE LOGICAL Changed():
+        VAR CHARACTER drawnFrom = Signature().
+        IF FramesDrawn > 0 AND mDrawnWorld = mGame:World AND drawnFrom = mDrawnFrom THEN RETURN FALSE.
+        mDrawnWorld = mGame:World.
+        mDrawnFrom = drawnFrom.
+        RETURN TRUE.
+    END METHOD.
+
+    /* Everything the picture depends on, in one string: the screen state, the log, the turn and its counters, the question waiting, the
+       sizes of every pile of cards, and the three things that change with the clock alone (the lamp, the zoom card and the hint message). */
+    METHOD PRIVATE CHARACTER Signature():
+        VAR DominionWorld world = mGame:World.
+        VAR DominionPlayer who.
+        VAR PendingChoice asked = world:Pending.
+        VAR INTEGER seat.
+        VAR INTEGER place.
+        VAR INTEGER stocked.
+        VAR CHARACTER made.
+        made = SUBSTITUTE("&1 &2 &3 &4 &5 &6 &7 &8", mUi:Version, world:GameLog:Version, INTEGER(world:Phase), world:Actions,
+                          world:Buys, world:Coins, world:ActiveSeat, world:GameOver).
+        IF VALID-OBJECT(asked) THEN made = made + SUBSTITUTE(" ask &1 &2 &3 &4", INTEGER(asked:Kind), asked:Seat, asked:Source, asked:Stage).
+        DO seat = 1 TO world:PlayerCount:
+            who = world:PlayerAt(seat).
+            made = made + SUBSTITUTE(" &1 &2 &3 &4", who:Hand:Total, who:Deck:Total, who:Discard:Total, who:Played:Total).
+        END.
+        DO place = 1 TO world:SupplyTotal:
+            stocked = stocked + world:PileCount(world:SupplyCardAt(place)).
+        END.
+        RETURN made + SUBSTITUTE(" &1 &2 &3 &4 &5", world:TrashPile:Total, stocked, TRUNCATE(mUi:NowMs / 500, 0), mUi:ZoomShows(), mUi:HasHint()).
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawPicture():
         mCanvas:Restore().
         DO ON ERROR UNDO, THROW:
             mCanvas:BeginBatch().
@@ -95,7 +140,7 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
                 END.
             END FINALLY.
         END.
-        mInner:Render(mGrid, poGame).
+        FramesDrawn = FramesDrawn + 1.
     END METHOD.
 
     /* Frees the canvas, the grid and the bank. Safe to call more than once. */
