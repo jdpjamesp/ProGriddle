@@ -9,7 +9,7 @@
    Optional entries after the program name: the settings file ("default" for %APPDATA%\ProGriddle\settings.json), a number of seconds after
    which the window closes by itself (for scripted checks), and a seed for the game (for scripted checks).
 
-   Settings keys: dominion.window.* (the window's size and place), dominion.rating.* and dominion.adapt (your rating and whether the opponents
+   The window is always full screen. Settings keys: dominion.rating.* and dominion.adapt (your rating and whether the opponents
    adapt to it).
 
    The picture is drawn by DominionPainter on a pixel canvas of 800 x 480, and the window is made the shape of it, up to 2 pixels to a pixel
@@ -17,7 +17,7 @@
    when it is built, which takes a few seconds before the window shows. */
 USING Progress.Lang.*.
 USING System.Windows.Forms.Application FROM ASSEMBLY.
-USING System.Windows.Forms.Screen FROM ASSEMBLY.
+USING System.Drawing.Color FROM ASSEMBLY.
 USING ProGriddle.Core.*.
 USING ProGriddle.Engine.*.
 USING ProGriddle.Games.Dominion.*.
@@ -26,7 +26,6 @@ USING ProGriddle.UI.WinForms.*.
 VAR CHARACTER cSettingsFile = "default".
 VAR INTEGER iAutoClose.
 VAR INT64 iSeed.
-VAR DECIMAL dScale.
 VAR ISettings oSettings.
 VAR DominionGame oGame.
 VAR DominionUi oUi.
@@ -42,6 +41,8 @@ iSeed = MTIME.
 IF NUM-ENTRIES(SESSION:PARAMETER) >= 4 THEN iSeed = INT64(ENTRY(4, SESSION:PARAMETER)).
 
 DO ON ERROR UNDO, THROW:
+    /* before anything measures the screen or builds a window: draw for the real pixels, not for pixels Windows will stretch */
+    RUN ProGriddle/UI/WinForms/DpiAware.p.
     Application:EnableVisualStyles().
 
     IF cSettingsFile = "default" THEN cSettingsFile = JsonFileSettings:DefaultPath().
@@ -59,16 +60,13 @@ DO ON ERROR UNDO, THROW:
     oView:DirectColor = TRUE.
     oView:ShowGridLines = FALSE.
     oView:FitToWindow = TRUE.
+    oView:CrispScale = TRUE.
+    oView:BackColor = Color:FromArgb(22, 15, 17).
     oPainter = NEW DominionPainter(NEW WinFormsGridRenderer(oView, "view"), oGame, oUi).
     oController = NEW RealTimeController(oGame, oPainter, oClock).
 
-    /* a window the shape of the picture, as big as the screen has room for, up to 2 pixels to a pixel. The toolbar and the status bar take
-       about 66 more, the title bar and frame about 50. */
-    dScale = MINIMUM(2.0, MINIMUM((Screen:PrimaryScreen:WorkingArea:Height - 66 - 50) / oPainter:Canvas:Height, Screen:PrimaryScreen:WorkingArea:Width / oPainter:Canvas:Width)).
-    oSettings:SetInteger("dominion.window.width", INTEGER(TRUNCATE(oPainter:Canvas:Width * dScale, 0))).
-    oSettings:SetInteger("dominion.window.height", INTEGER(TRUNCATE(oPainter:Canvas:Height * dScale, 0)) + 66).
-
     oWindow = NEW GameWindow("ProGriddle Dominion", oController, oView, NEW DominionInput(oGame, oUi), oClock, oSettings, "dominion").
+    oWindow:FullScreen = TRUE.
     IF iAutoClose > 0 THEN oWindow:AutoCloseSeconds = iAutoClose.
 
     oController:Start().

@@ -4,6 +4,7 @@
 USING OpenEdge.Core.*.
 USING Progress.Lang.*.
 USING System.Windows.Forms.Screen FROM ASSEMBLY.
+USING System.Windows.Forms.FormWindowState FROM ASSEMBLY.
 USING ProGriddle.Core.*.
 USING ProGriddle.Engine.*.
 USING ProGriddle.Games.Life.*.
@@ -42,6 +43,18 @@ CLASS ProGriddle.UI.WinForms.GameWindowSizeTests:
 
     METHOD PRIVATE VOID OpenWindow():
         mWindow = NEW GameWindow("Life", mController, mView, NEW LifeInput(mGame, NEW SeededRandom(1)), mClock, mSettings, "life").
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID AFullScreenWindowIsMaximisedAndCannotBeRestored():
+        OpenWindow().
+        Assert:IsFalse(mWindow:FullScreen).
+        mWindow:FullScreen = TRUE.
+        Assert:IsTrue(mWindow:WindowState = FormWindowState:Maximized).
+        Assert:IsFalse(mWindow:MaximizeBox).
+        mWindow:FullScreen = FALSE.
+        Assert:IsTrue(mWindow:WindowState = FormWindowState:Normal).
+        Assert:IsTrue(mWindow:MaximizeBox).
     END METHOD.
 
     @Test.

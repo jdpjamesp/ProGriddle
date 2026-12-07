@@ -93,6 +93,15 @@ CLASS ProGriddle.UI.WinForms.GridView INHERITS Panel:
             THIS-OBJECT:Invalidate().
         END SET.
 
+    /* With FitToWindow, true to use a whole number of pixels a cell once at least 2 fit, so that every cell is drawn the same size and small
+       lettering stays even, at the price of a margin round the picture. Below 2 the picture still fills the control. */
+    DEFINE PUBLIC PROPERTY CrispScale AS LOGICAL NO-UNDO INITIAL FALSE
+        GET.
+        SET(INPUT plValue AS LOGICAL):
+            CrispScale = plValue.
+            THIS-OBJECT:Invalidate().
+        END SET.
+
     /* Draw thin lines between cells when each cell is at least 8 pixels wide. */
     DEFINE PUBLIC PROPERTY ShowGridLines AS LOGICAL NO-UNDO INITIAL TRUE
         GET.
@@ -393,9 +402,12 @@ CLASS ProGriddle.UI.WinForms.GridView INHERITS Panel:
 
     /* How many pixels a cell is drawn: the whole number CellSize, or, with FitToWindow, the most that fits (not under 1). */
     METHOD PUBLIC DECIMAL Scale():
+        VAR DECIMAL fitted.
         IF mCols < 1 OR mRows < 1 THEN RETURN 1.
-        IF FitToWindow THEN RETURN MAXIMUM(1, MINIMUM(THIS-OBJECT:ClientSize:Width / mCols, THIS-OBJECT:ClientSize:Height / mRows)).
-        RETURN CellSize().
+        IF NOT FitToWindow THEN RETURN CellSize().
+        fitted = MINIMUM(THIS-OBJECT:ClientSize:Width / mCols, THIS-OBJECT:ClientSize:Height / mRows).
+        IF CrispScale AND fitted >= 2 THEN RETURN TRUNCATE(fitted, 0).
+        RETURN MAXIMUM(fitted, 1).
     END METHOD.
 
     /* The size in pixels of the board as drawn. */

@@ -360,6 +360,26 @@ CLASS ProGriddle.UI.WinForms.GridViewTests:
     END METHOD.
 
     @Test.
+    METHOD PUBLIC VOID CrispScaleUsesWholeNumbersOnceTwoFit():
+        VAR Grid g.
+        DO ON ERROR UNDO, THROW:
+            g = NewGrid(1, 10, 10).
+            mView:Show(g, "state").
+            mView:FitToWindow = TRUE.
+            mView:CrispScale = TRUE.
+            mView:ClientSize = NEW Size(275, 999).
+            Assert:Equals(270, mView:PictureWidth()).
+            Assert:Equals(2, mView:OffsetX()).
+            /* under 2 a cell it still fills the control */
+            mView:ClientSize = NEW Size(15, 15).
+            Assert:Equals(15, mView:PictureWidth()).
+            FINALLY:
+                IF VALID-OBJECT(g) THEN g:Dispose().
+            END FINALLY.
+        END.
+    END METHOD.
+
+    @Test.
     METHOD PUBLIC VOID CellSizeBeforeTheFirstShowIsOne():
         Assert:Equals(1, mView:CellSize()).
     END METHOD.

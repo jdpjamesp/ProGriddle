@@ -41,6 +41,9 @@
    screen's working area, whatever size was asked for or saved. The rest are
    "<prefix>.speed" and "<prefix>.choice", and one "<prefix>.<OptionKey>" for each option.
 
+   A game whose picture needs the whole screen sets FullScreen: the toolbar and status bar go (the status is still in the title), the window
+   is maximised and stays so (it can still be minimised and closed), and its shape is neither restored nor saved.
+
    The window owns the GridView it is given and releases it on close. It does not own or
    dispose the controller, clock or settings: whoever built them does, after Application:Run
    returns. All .NET event handlers are removed when the window closes. */
@@ -104,6 +107,17 @@ CLASS ProGriddle.UI.WinForms.GameWindow INHERITS Form:
             ELSE mCloseTimer:Stop().
         END SET.
 
+    /* True to give the whole screen to the board. */
+    DEFINE PUBLIC PROPERTY FullScreen AS LOGICAL NO-UNDO INITIAL FALSE
+        GET.
+        SET(INPUT plValue AS LOGICAL):
+            FullScreen = plValue.
+            mToolbar:Visible = NOT plValue.
+            mStatus:Visible = NOT plValue.
+            THIS-OBJECT:MaximizeBox = NOT plValue.
+            THIS-OBJECT:WindowState = (IF plValue THEN FormWindowState:Maximized ELSE FormWindowState:Normal).
+        END SET.
+
     CONSTRUCTOR PUBLIC GameWindow(INPUT pcTitle AS CHARACTER, INPUT poController AS IGameController,
                                   INPUT poView AS GridView, INPUT poInput AS IGameInput,
                                   INPUT poClock AS IClock, INPUT poSettings AS ISettings,
@@ -152,6 +166,7 @@ CLASS ProGriddle.UI.WinForms.GameWindow INHERITS Form:
         THIS-OBJECT:KeyUp:Subscribe(OnKeyUp).
         THIS-OBJECT:FormClosed:Subscribe(OnFormClosed).
         THIS-OBJECT:Shown:Subscribe(OnShown).
+        THIS-OBJECT:Resize:Subscribe(OnResized).
         mClock:Tick:Subscribe(OnClockTick).
 
         SyncSpeed().
@@ -392,7 +407,7 @@ CLASS ProGriddle.UI.WinForms.GameWindow INHERITS Form:
     METHOD PRIVATE VOID SaveSettings():
         VAR INTEGER i.
         DO ON ERROR UNDO, THROW:
-            IF THIS-OBJECT:WindowState = FormWindowState:Normal THEN DO:
+            IF NOT FullScreen AND THIS-OBJECT:WindowState = FormWindowState:Normal THEN DO:
                 mSettings:SetInteger("window.width", THIS-OBJECT:ClientSize:Width).
                 mSettings:SetInteger("window.height", THIS-OBJECT:ClientSize:Height).
                 mSettings:SetInteger("window.x", THIS-OBJECT:Location:X).
@@ -402,8 +417,11 @@ CLASS ProGriddle.UI.WinForms.GameWindow INHERITS Form:
                 mSettings:SetInteger(mPrefix + ".window.x", THIS-OBJECT:Location:X).
                 mSettings:SetInteger(mPrefix + ".window.y", THIS-OBJECT:Location:Y).
             END.
-            mSettings:SetLogical("window.maximised", THIS-OBJECT:WindowState = FormWindowState:Maximized).
-            mSettings:SetLogical(mPrefix + ".window.maximised", THIS-OBJECT:WindowState = FormWindowState:Maximized).
+            /* a full screen game says nothing about how the others like their windows */
+            IF NOT FullScreen THEN DO:
+                mSettings:SetLogical("window.maximised", THIS-OBJECT:WindowState = FormWindowState:Maximized).
+                mSettings:SetLogical(mPrefix + ".window.maximised", THIS-OBJECT:WindowState = FormWindowState:Maximized).
+            END.
             IF mController:Steppable THEN mSettings:SetInteger(mPrefix + ".speed", mController:SpeedLevel).
             IF mInput:ChoiceNames <> "" THEN mSettings:SetString(mPrefix + ".choice", mInput:Choice).
             IF VALID-OBJECT(mOptions) THEN DO i = 1 TO mOptions:OptionCount:
@@ -686,6 +704,11 @@ CLASS ProGriddle.UI.WinForms.GameWindow INHERITS Form:
         mView:Focus().
     END METHOD.
 
+    /* A full screen window that has been pulled out of its place goes back. Minimised is left alone. */
+    METHOD PRIVATE VOID OnResized(INPUT poSender AS System.Object, INPUT e AS System.EventArgs):
+        IF FullScreen AND THIS-OBJECT:WindowState = FormWindowState:Normal THEN THIS-OBJECT:WindowState = FormWindowState:Maximized.
+    END METHOD.
+
     /* After choosing a pattern, give the keyboard back to the board so Space, S, R and the
        other keys act on the game and not on the list. */
     METHOD PRIVATE VOID OnPickerClosed(INPUT poSender AS System.Object, INPUT e AS System.EventArgs):
@@ -725,6 +748,7 @@ CLASS ProGriddle.UI.WinForms.GameWindow INHERITS Form:
         THIS-OBJECT:KeyUp:Unsubscribe(OnKeyUp).
         THIS-OBJECT:FormClosed:Unsubscribe(OnFormClosed).
         THIS-OBJECT:Shown:Unsubscribe(OnShown).
+        THIS-OBJECT:Resize:Unsubscribe(OnResized).
         IF VALID-OBJECT(mRunButton) THEN mRunButton:Click:Unsubscribe(OnRunClick).
         IF VALID-OBJECT(mStepButton) THEN mStepButton:Click:Unsubscribe(OnStepClick).
         mResetButton:Click:Unsubscribe(OnResetClick).

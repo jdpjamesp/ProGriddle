@@ -57,6 +57,10 @@ The computer pace (slow, normal, fast, instant) is chosen on the setup screen.
 
 Seven basic cards (Copper, Silver, Gold, Estate, Duchy, Province, Curse) and ten kingdom cards: Cellar, Moat, Village, Woodcutter, Workshop, Smithy, Militia, Remodel, Market and Council Room. The rules as built are in `docs/design/dominion-rules.md`.
 
+## The window
+
+Dominion always runs full screen (maximised, without the toolbar and status bar; close or minimise it from the title bar). The picture is 800 x 480 drawn at a whole multiple, 2x on a 1920 x 1080 screen, and the program tells Windows not to stretch it on a scaled display, so the lettering stays sharp.
+
 ## The opponents
 
 Dominique, Valdomiro and Radomir all know the same game: money first, a Market or two, a Militia or a Smithy or two in proportion to the deck, victory cards at the right time, and never ending the game while behind. They differ in how often they slip and buy something else. Their strength is a number from 0 to 100: 25 for Easy, 55 for Medium and 90 for Hard.
