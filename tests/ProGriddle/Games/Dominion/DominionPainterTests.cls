@@ -126,6 +126,21 @@ CLASS ProGriddle.Games.Dominion.DominionPainterTests:
     END METHOD.
 
     @Test.
+    METHOD PUBLIC VOID AQuestionDimsTheTableBehindItsPanelAndTheDeskComesBackAfterwards():
+        VAR INTEGER before.
+        mPainter:Render(mRenderer:LastGrid, mGame).
+        before = mPainter:Canvas:ColourAt(476, 52).
+        mGame:World:Ask(ChoiceKind:PickFromHand, mGame:World:ActiveSeat, INTEGER(CardKind:Cellar), 1, 0, 5, 0, "x").
+        mPainter:Render(mRenderer:LastGrid, mGame).
+        /* an even pixel of the plate's border is under the checker, and the panel is there */
+        Assert:Equals(DominionLook:Colour(DominionTint:DeskDark), mPainter:Canvas:ColourAt(476, 52)).
+        Assert:Equals(DominionLook:Colour(DominionTint:Ink), mPainter:Canvas:ColourAt(148, 188)).
+        mGame:World:ClearAsk().
+        mPainter:Render(mRenderer:LastGrid, mGame).
+        Assert:Equals(before, mPainter:Canvas:ColourAt(476, 52)).
+    END METHOD.
+
+    @Test.
     METHOD PUBLIC VOID TheClockOfTheGameIsTheClockOfTheScreen():
         mGame:Tick(400).
         mPainter:Render(mRenderer:LastGrid, mGame).

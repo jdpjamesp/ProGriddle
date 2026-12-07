@@ -76,6 +76,28 @@ DO ON ERROR UNDO, THROW:
             ui:Hover(DominionTarget:SupplyPile, INTEGER(CardKind:Smithy)).
             game:Tick(300).
         END.
+        WHEN "cellar" THEN DO:
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Estate,Estate,Copper,Silver,Village").
+            game:World:Ask(ChoiceKind:PickFromHand, 1, INTEGER(CardKind:Cellar), 1, 0, 5, 0, "DISCARD ANY NUMBER OF CARDS, THEN DRAW THAT MANY").
+            ui:Picks = "1,2".
+        END.
+        WHEN "militia" THEN DO:
+            game:World:ActiveSeat = 2.
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Estate,Estate,Copper,Silver,Village").
+            game:World:AttackCard = INTEGER(CardKind:Militia).
+            game:World:Ask(ChoiceKind:PickFromHand, 1, INTEGER(CardKind:Militia), 2, 2, 2, 0, "DISCARD DOWN TO 3 CARDS").
+            ui:Picks = "1".
+        END.
+        WHEN "react" THEN DO:
+            game:World:ActiveSeat = 3.
+            game:World:AttackCard = INTEGER(CardKind:Militia).
+            game:World:Ask(ChoiceKind:PickOption, 1, INTEGER(CardKind:Moat), 1, 1, 1, 2, "REVEAL MOAT TO BLOCK THE ATTACK?").
+        END.
+        WHEN "gain" THEN DO:
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Copper,Copper,Estate,Silver").
+            game:World:Ask(ChoiceKind:PickFromSupply, 1, INTEGER(CardKind:Workshop), 1, 1, 1, 4, "GAIN A CARD COSTING UP TO 4").
+            ui:Hover(DominionTarget:SupplyPile, INTEGER(CardKind:Smithy)).
+        END.
         WHEN "late" THEN DO:
             DO i = 1 TO 6:
                 game:World:GainCard(2, INTEGER(CardKind:Province)).

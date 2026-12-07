@@ -110,6 +110,50 @@ CLASS ProGriddle.Games.Dominion.DominionTableTests:
     END METHOD.
 
     @Test.
+    METHOD PUBLIC VOID WhileGainingTheMainButtonNamesThePileUnderThePointer():
+        mGame:World:Ask(ChoiceKind:PickFromSupply, 1, INTEGER(CardKind:Workshop), 1, 1, 1, 4, "x").
+        Assert:Equals("GAIN A CARD", mTable:MainLabel()).
+        Assert:IsTrue(mTable:HoveredGain() = ?).
+        mUi:Hover(DominionTarget:SupplyPile, Smithy()).
+        Assert:Equals("GAIN SMITHY", mTable:MainLabel()).
+        Assert:Equals(Smithy(), mTable:HoveredGain()).
+        mUi:Hover(DominionTarget:SupplyPile, INTEGER(CardKind:Market)).
+        Assert:Equals("GAIN A CARD", mTable:MainLabel()).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TheUpperTableAndYourAreaAndTheZoomCardCanBeDrawnOnTheirOwn():
+        mCanvas:BeginBatch().
+        mTable:DrawUpper().
+        mCanvas:EndBatch().
+        Assert:Equals(DominionLook:Colour(DominionTint:Ink), mCanvas:ColourAt(148, 196)).
+        Assert:IsFalse(mCanvas:ColourAt(148 + 28, 392 - 4 + 1) = DominionLook:Tone(DominionRow:Action, 2)).
+        mCanvas:BeginBatch().
+        mTable:DrawYourArea().
+        mTable:DrawZoom().
+        mCanvas:EndBatch().
+        Assert:Equals(DominionLook:Tone(DominionRow:Action, 2), mCanvas:ColourAt(148 + 28, 392 - 4 + 1)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TheDialogsDrawTheirPanelAndTheirButtons():
+        VAR DominionDialogs dialogs = NEW DominionDialogs(mCanvas, mBank, mWidgets, mGame, mUi).
+        mGame:World:Ask(ChoiceKind:PickFromHand, 1, INTEGER(CardKind:Cellar), 1, 0, 3, 0, "x").
+        mCanvas:BeginBatch().
+        dialogs:Draw().
+        mCanvas:EndBatch().
+        Assert:Equals(DominionLook:Colour(DominionTint:Ink), mCanvas:ColourAt(148, 188)).
+        Assert:Equals(DominionLook:Colour(DominionTint:Ink), mCanvas:ColourAt(296, 336)).
+        mGame:World:ClearAsk().
+        mGame:World:Ask(ChoiceKind:PickOption, 1, INTEGER(CardKind:Village), 1, 1, 1, 2, "x").
+        mCanvas:BeginBatch().
+        dialogs:Draw().
+        mCanvas:EndBatch().
+        Assert:Equals(DominionLook:Colour(DominionTint:Ink), mCanvas:ColourAt(200, 150)).
+        Assert:Equals(DominionLook:Colour(DominionTint:Ink), mCanvas:ColourAt(220, 220)).
+    END METHOD.
+
+    @Test.
     METHOD PUBLIC VOID InTheActionPhaseActionCardsAreLitAndTheOthersDimmed():
         Assert:Equals("playable", mTable:HandState(1)).
         Assert:Equals("unplayable", mTable:HandState(2)).

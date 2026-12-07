@@ -52,13 +52,18 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
 
     /* Draws the whole table screen. */
     METHOD PUBLIC VOID Draw():
+        DrawUpper().
+        DrawYourArea().
+        DrawZoom().
+    END METHOD.
+
+    /* Draws everything above the viewed player's own area (rows 0 to 379), the part a dialog dims. */
+    METHOD PUBLIC VOID DrawUpper():
         DrawSupply().
         DrawSide().
         DrawStatus().
         DrawInPlay().
         DrawLog().
-        DrawYourArea().
-        DrawZoom().
     END METHOD.
 
     /* ---------------------------------------------------------------- the supply */
@@ -264,6 +269,37 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
     /* ---------------------------------------------------------------- the status bar and the buttons */
 
     METHOD PRIVATE VOID DrawStatus():
+        IF DominionAsk:DialogOf(mGame) = DominionDialog:FromSupply THEN DrawSupplyQuestion().
+        ELSE DrawCounters().
+    END METHOD.
+
+    /* While a card is to be gained, the status bar is the question and the main button names the pile under the pointer. */
+    METHOD PRIVATE VOID DrawSupplyQuestion():
+        VAR PendingChoice asked = mGame:World:Pending.
+        VAR INTEGER x = DominionLayout:StatusX().
+        VAR INTEGER y = DominionLayout:StatusY().
+        VAR INTEGER penX = x + 28.
+        VAR CHARACTER question = CAPS(CardInfo:Title(asked:Source)) + ": GAIN A CARD COSTING UP TO".
+        mWidgets:Panel(x, y, DominionLayout:StatusWide(), DominionLayout:StatusHigh(), "", 2).
+        mBank:SpriteStamp(DominionSprite:IconScroll, CardInfo:FrameRow(asked:Source)):DrawFastTo(mCanvas, x + 8, y + 7).
+        mBank:DrawText(mCanvas, TRUE, question, penX, y + 8, mWidgets:Hue(DominionTint:TextHi), 1).
+        penX = penX + CardText:BigWidth(question, 1) + 8.
+        mBank:SpriteStamp(DominionSprite:CntCoin1, DominionRow:Treasure):DrawFastTo(mCanvas, penX, y + 5).
+        mBank:DrawText(mCanvas, TRUE, STRING(asked:Allowance), penX + 16, y + 4, mWidgets:Hue(DominionTint:TextHi), 2).
+        mBank:DrawText(mCanvas, TRUE, (IF mUi:HasHint() THEN mUi:HintText ELSE "CLICK ONE OF THE LIT PILES"), x + 28, y + 31,
+                       mWidgets:Hue((IF mUi:HasHint() THEN DominionTint:TextWarn ELSE DominionTint:TextDim)), 1).
+        mWidgets:Button(DominionLayout:ButtonX(), DominionLayout:MainButtonY(), 124, 19, MainLabel(), ButtonState(DominionButton:Main, HoveredGain() <> ?), TRUE, 1).
+    END METHOD.
+
+    /* The pile under the pointer that may be gained now, or unknown. */
+    METHOD PUBLIC INTEGER HoveredGain():
+        IF DominionAsk:DialogOf(mGame) <> DominionDialog:FromSupply THEN RETURN ?.
+        IF mUi:HoverTarget <> DominionTarget:SupplyPile THEN RETURN ?.
+        IF PileState(mUi:HoverIndex) <> "afford" THEN RETURN ?.
+        RETURN mUi:HoverIndex.
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawCounters():
         VAR DominionWorld world = mGame:World.
         VAR INTEGER x = DominionLayout:StatusX().
         VAR INTEGER y = DominionLayout:StatusY().
@@ -326,8 +362,14 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         RETURN FALSE.
     END METHOD.
 
-    /* The label of the main button: it ends the phase it is in. */
+    /* The label of the main button: it ends the phase it is in, or while a card is to be gained it names the pile under the pointer. */
     METHOD PUBLIC CHARACTER MainLabel():
+        VAR INTEGER gain.
+        IF DominionAsk:DialogOf(mGame) = DominionDialog:FromSupply THEN
+        DO:
+            gain = HoveredGain().
+            RETURN (IF gain = ? THEN "GAIN A CARD" ELSE "GAIN " + CAPS(CardInfo:Title(gain))).
+        END.
         RETURN (IF mGame:World:Phase = TurnPhase:Acting THEN "END ACTIONS" ELSE "END BUYS").
     END METHOD.
 
@@ -420,7 +462,8 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
 
     /* ---------------------------------------------------------------- the viewed player's area: deck, discard pile and hand */
 
-    METHOD PRIVATE VOID DrawYourArea():
+    /* Draws the viewed player's own area: the deck, the discard pile and the hand. Under a pick from the supply the hand cannot be used. */
+    METHOD PUBLIC VOID DrawYourArea():
         VAR DominionPlayer viewed = mGame:World:PlayerAt(mUi:ViewedSeat).
         VAR DominionRow toneRow = SeatRow(mUi:ViewedSeat).
         mBank:DrawText(mCanvas, FALSE, "DECK", DominionLayout:DeckX() + 2, 384, mWidgets:Hue(DominionTint:TextDim), 1).
@@ -429,6 +472,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         DrawStack(DominionLayout:DiscardX(), DominionLayout:HandY(), viewed:Discard, toneRow, 0).
         IF ViewingHuman() THEN DrawHand(viewed:Hand).
         ELSE DrawOtherHand(viewed, toneRow).
+        IF DominionAsk:DialogOf(mGame) = DominionDialog:FromSupply THEN mWidgets:Dim(148, 384, 644, 92).
     END METHOD.
 
     /* How a card of the human's hand is shown: playable (raised, lit), unplayable (picture dimmed), selected (raised, ringed, ticked), grey (cannot be chosen now), hover (raised a little) or normal. */
@@ -561,7 +605,8 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         RETURN 1.
     END METHOD.
 
-    METHOD PRIVATE VOID DrawZoom():
+    /* Draws the zoom card of the card under the pointer, when it has rested there long enough. */
+    METHOD PUBLIC VOID DrawZoom():
         VAR INTEGER card = ZoomedCard().
         VAR INTEGER x.
         VAR INTEGER y = DominionLayout:ZoomY().
