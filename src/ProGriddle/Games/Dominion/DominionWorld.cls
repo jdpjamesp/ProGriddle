@@ -74,6 +74,16 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         GET.
         PRIVATE SET.
 
+    /* Cards turned face up while a card does its work: revealed, or set aside to be discarded after. Empty between plays. */
+    DEFINE PUBLIC PROPERTY Aside AS CardZone NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* Actions still to be played a second time (Throne Room), the next one on top. Turn:Settle plays them. */
+    DEFINE PUBLIC PROPERTY Replays AS CardZone NO-UNDO
+        GET.
+        PRIVATE SET.
+
     DEFINE PUBLIC PROPERTY GameLog AS DominionLog NO-UNDO
         GET.
         PRIVATE SET.
@@ -92,6 +102,8 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
     CONSTRUCTOR PUBLIC DominionWorld(INPUT poDice AS IRandom):
         Dice = poDice.
         TrashPile = NEW CardZone().
+        Aside = NEW CardZone().
+        Replays = NEW CardZone().
         GameLog = NEW DominionLog().
         Events = NEW DominionEvents().
     END CONSTRUCTOR.
@@ -165,6 +177,26 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         RETURN FALSE.
     END METHOD.
 
+    /* True when some pile has a card costing at most piMaxCost that the filter allows. */
+    METHOD PUBLIC LOGICAL AnyGainableOf(INPUT piMaxCost AS INTEGER, INPUT poFilter AS CardFilter):
+        VAR INTEGER i.
+        DO i = 1 TO SupplyTotal:
+            IF mPile[mSupplyCard[i] + 1] > 0 AND CardInfo:Cost(mSupplyCard[i]) <= piMaxCost AND CardInfo:Matches(mSupplyCard[i], poFilter) THEN RETURN TRUE.
+        END.
+        RETURN FALSE.
+    END METHOD.
+
+    /* How many cards of the seat's hand the filter allows. */
+    METHOD PUBLIC INTEGER CountInHand(INPUT piSeat AS INTEGER, INPUT poFilter AS CardFilter):
+        VAR INTEGER i.
+        VAR INTEGER found.
+        VAR CardZone hand = PlayerAt(piSeat):Hand.
+        DO i = 1 TO hand:Total:
+            IF CardInfo:Matches(hand:CardAt(i), poFilter) THEN found = found + 1.
+        END.
+        RETURN found.
+    END METHOD.
+
     /* True when the seat holds the card in hand. */
     METHOD PUBLIC LOGICAL HasInHand(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
         RETURN PlayerAt(piSeat):Hand:CountOf(piCard) > 0.
@@ -186,19 +218,60 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         RETURN TRUE.
     END METHOD.
 
+    /* Takes a card from its pile and puts it on top of the seat's deck. Returns false when the pile is empty. */
+    METHOD PUBLIC LOGICAL GainToDeck(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
+        IF PileCount(piCard) < 1 THEN RETURN FALSE.
+        PlayerAt(piSeat):Deck:AddCard(piCard).
+        TakeFromPile(piSeat, piCard).
+        RETURN TRUE.
+    END METHOD.
+
+    /* Makes sure the seat's deck has a card to look at, shuffling the discard pile into a new deck when it is empty. False when both are. */
+    METHOD PUBLIC LOGICAL RefillDeck(INPUT piSeat AS INTEGER):
+        VAR DominionPlayer who = PlayerAt(piSeat).
+        IF who:Deck:Total > 0 THEN RETURN TRUE.
+        IF who:Discard:Total = 0 THEN RETURN FALSE.
+        who:Discard:MoveAllTo(who:Deck).
+        who:Deck:ShuffleWith(Dice).
+        Events:Add(DominionDeed:Shuffled, piSeat, 0, 0).
+        RETURN TRUE.
+    END METHOD.
+
+    /* Moves the card at a hand position to the top of the seat's deck and returns it. */
+    METHOD PUBLIC INTEGER PutOnDeck(INPUT piSeat AS INTEGER, INPUT piPosition AS INTEGER):
+        VAR INTEGER card = PlayerAt(piSeat):Hand:TakeAt(piPosition).
+        PlayerAt(piSeat):Deck:AddCard(card).
+        RETURN card.
+    END METHOD.
+
+    /* Puts a card that is not in anyone's hand into the trash. */
+    METHOD PUBLIC VOID TrashLoose(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
+        TrashPile:AddCard(piCard).
+        Events:Add(DominionDeed:Trashed, piSeat, piCard, 0).
+    END METHOD.
+
+    /* Moves the newest card of that kind in the trash to the seat's discard pile. False when the trash has none. */
+    METHOD PUBLIC LOGICAL GainFromTrash(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
+        VAR INTEGER i.
+        DO i = TrashPile:Total TO 1 BY -1:
+            IF TrashPile:CardAt(i) = piCard THEN
+            DO:
+                TrashPile:TakeAt(i).
+                PlayerAt(piSeat):Discard:AddCard(piCard).
+                Events:Add(DominionDeed:Gained, piSeat, piCard, 0).
+                RETURN TRUE.
+            END.
+        END.
+        RETURN FALSE.
+    END METHOD.
+
     /* Draws up to piHowMany cards into the seat's hand. When the deck runs out the discard pile is shuffled to make a new one, and when both are empty the drawing stops. Returns the cards drawn. */
     METHOD PUBLIC INTEGER DrawCards(INPUT piSeat AS INTEGER, INPUT piHowMany AS INTEGER):
         VAR INTEGER i.
         VAR INTEGER drawn.
         VAR DominionPlayer who = PlayerAt(piSeat).
         DO i = 1 TO piHowMany:
-            IF who:Deck:Total = 0 THEN
-            DO:
-                IF who:Discard:Total = 0 THEN LEAVE.
-                who:Discard:MoveAllTo(who:Deck).
-                who:Deck:ShuffleWith(Dice).
-                Events:Add(DominionDeed:Shuffled, piSeat, 0, 0).
-            END.
+            IF NOT RefillDeck(piSeat) THEN LEAVE.
             who:Hand:AddCard(who:Deck:TakeTop()).
             Events:Add(DominionDeed:Drew, piSeat, who:Hand:CardAt(who:Hand:Total), who:Hand:Total).
             drawn = drawn + 1.

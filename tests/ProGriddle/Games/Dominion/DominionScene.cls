@@ -1,4 +1,4 @@
-/* Test helper (not a test class, the name does not end in Tests): builds a table by hand. Table gives a world of players named P1, P2 and so on with no brain, empty decks and hands, the 17 piles (7 fixed and all 10 kingdom cards, full size), seat 1 active in the action phase with 1 action and 1 buy, and a random source that always says 0. Fill puts the named cards in a zone, the first name at the bottom. */
+/* Test helper (not a test class, the name does not end in Tests): builds a table by hand. Table gives a world of players named P1, P2 and so on with no brain, empty decks and hands, 17 piles (7 fixed and the first 10 kingdom cards, full size; a test that wants a later card adds its pile), seat 1 active in the action phase with 1 action and 1 buy, and a random source that always says 0. Fill puts the named cards in a zone, the first name at the bottom. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
 USING ProGriddle.Games.Dominion.*.
@@ -13,7 +13,7 @@ CLASS ProGriddle.Games.Dominion.DominionScene FINAL:
         DO i = 1 TO piPlayers:
             world:AddPlayer("P" + STRING(i)).
         END.
-        DO i = INTEGER(CardKind:Copper) TO CardInfo:LastKingdom():
+        DO i = INTEGER(CardKind:Copper) TO INTEGER(CardKind:CouncilRoom):
             world:AddPile(i, DominionRules:PileSize(i, MAXIMUM(piPlayers, 2))).
         END.
         world:ActiveSeat = 1.

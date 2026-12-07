@@ -53,7 +53,7 @@ CLASS ProGriddle.Games.Dominion.DominionRules FINAL:
             WHEN CardKind:Copper THEN RETURN 60 - StarterCoppers() * piPlayers.
             WHEN CardKind:Silver THEN RETURN 40.
             WHEN CardKind:Gold THEN RETURN 30.
-            WHEN CardKind:Estate OR WHEN CardKind:Duchy OR WHEN CardKind:Province THEN
+            WHEN CardKind:Estate OR WHEN CardKind:Duchy OR WHEN CardKind:Province OR WHEN CardKind:Gardens THEN
                 RETURN (IF piPlayers = 2 THEN 8 ELSE 12).
             WHEN CardKind:Curse THEN RETURN (piPlayers - 1) * 10.
             OTHERWISE RETURN 10.

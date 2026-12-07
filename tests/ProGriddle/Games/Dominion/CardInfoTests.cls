@@ -9,9 +9,9 @@ BLOCK-LEVEL ON ERROR UNDO, THROW.
 CLASS ProGriddle.Games.Dominion.CardInfoTests:
 
     @Test.
-    METHOD PUBLIC VOID TheKingdomCardsAreTheTenAfterTheSevenFixedOnes():
+    METHOD PUBLIC VOID TheKingdomCardsAreTheOnesAfterTheSevenFixedOnes():
         Assert:Equals(7, CardInfo:FirstKingdom()).
-        Assert:Equals(16, CardInfo:LastKingdom()).
+        Assert:Equals(30, CardInfo:LastKingdom()).
         Assert:IsTrue(CardInfo:IsKingdomCard(INTEGER(CardKind:Cellar))).
         Assert:IsTrue(CardInfo:IsKingdomCard(INTEGER(CardKind:CouncilRoom))).
         Assert:IsFalse(CardInfo:IsKingdomCard(INTEGER(CardKind:Curse))).
@@ -52,7 +52,7 @@ CLASS ProGriddle.Games.Dominion.CardInfoTests:
     END METHOD.
 
     @Test.
-    METHOD PUBLIC VOID MilitiaIsTheAttackAndMoatTheReaction():
+    METHOD PUBLIC VOID MilitiaIsAnAttackAndMoatTheReaction():
         Assert:IsTrue(CardInfo:IsAttack(INTEGER(CardKind:Militia))).
         Assert:IsFalse(CardInfo:IsAttack(INTEGER(CardKind:Moat))).
         Assert:IsTrue(CardInfo:IsReaction(INTEGER(CardKind:Moat))).

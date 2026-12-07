@@ -20,6 +20,19 @@ CLASS ProGriddle.Games.Dominion.CardCatalog FINAL:
             WHEN CardKind:Remodel THEN RETURN NEW RemodelEffect().
             WHEN CardKind:Market THEN RETURN NEW MarketEffect().
             WHEN CardKind:CouncilRoom THEN RETURN NEW CouncilRoomEffect().
+            WHEN CardKind:Feast THEN RETURN NEW FeastEffect().
+            WHEN CardKind:ThroneRoom THEN RETURN NEW ThroneRoomEffect().
+            WHEN CardKind:Witch THEN RETURN NEW WitchEffect().
+            WHEN CardKind:Library THEN RETURN NEW LibraryEffect().
+            WHEN CardKind:Bureaucrat THEN RETURN NEW BureaucratEffect().
+            WHEN CardKind:Thief THEN RETURN NEW ThiefEffect().
+            WHEN CardKind:Spy THEN RETURN NEW SpyEffect().
+            WHEN CardKind:Mine THEN RETURN NEW MineEffect().
+            WHEN CardKind:Moneylender THEN RETURN NEW MoneylenderEffect().
+            WHEN CardKind:Festival THEN RETURN NEW FestivalEffect().
+            WHEN CardKind:Laboratory THEN RETURN NEW LaboratoryEffect().
+            WHEN CardKind:Chapel THEN RETURN NEW ChapelEffect().
+            WHEN CardKind:Adventurer THEN RETURN NEW AdventurerEffect().
             OTHERWISE UNDO, THROW NEW GridException(CardInfo:Title(piCard) + " has no effect to play").
         END CASE.
     END METHOD.
@@ -28,6 +41,10 @@ CLASS ProGriddle.Games.Dominion.CardCatalog FINAL:
     METHOD PUBLIC STATIC IAttackEffect AttackFor(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
             WHEN CardKind:Militia THEN RETURN NEW MilitiaEffect().
+            WHEN CardKind:Witch THEN RETURN NEW WitchEffect().
+            WHEN CardKind:Bureaucrat THEN RETURN NEW BureaucratEffect().
+            WHEN CardKind:Thief THEN RETURN NEW ThiefEffect().
+            WHEN CardKind:Spy THEN RETURN NEW SpyEffect().
             OTHERWISE UNDO, THROW NEW GridException(CardInfo:Title(piCard) + " is not an attack").
         END CASE.
     END METHOD.

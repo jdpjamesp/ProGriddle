@@ -30,8 +30,11 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         RETURN FALSE.
     END METHOD.
 
-    /* Moves the action phase on to the buy phase when there is nothing left to do in it (no action left or no action card in hand). Does nothing while a question is waiting. */
+    /* Plays again whatever a Throne Room is owed, as far as a question allows, then moves the action phase on to the buy phase when there is nothing left to do in it (no action left or no action card in hand). Does nothing while a question is waiting. */
     METHOD PUBLIC STATIC VOID Settle(INPUT poWorld AS DominionWorld):
+        DO WHILE poWorld:Replays:Total > 0 AND NOT VALID-OBJECT(poWorld:Pending) AND NOT poWorld:GameOver:
+            CardCatalog:EffectFor(poWorld:Replays:TakeTop()):Play(poWorld).
+        END.
         IF poWorld:GameOver OR VALID-OBJECT(poWorld:Pending) THEN RETURN.
         IF poWorld:Phase = TurnPhase:Acting AND (poWorld:Actions < 1 OR NOT HasActionInHand(poWorld)) THEN
             poWorld:Phase = TurnPhase:Buying.

@@ -44,7 +44,7 @@ CLASS ProGriddle.Games.Dominion.Picks FINAL:
         RETURN sorted.
     END METHOD.
 
-    /* What is wrong with an answer to the question waiting, or the empty string when it is fine: the wrong number of picks, a hand position that is not there or is repeated, a pile that is empty or costs too much, an option that does not exist. */
+    /* What is wrong with an answer to the question waiting, or the empty string when it is fine: the wrong number of picks, a hand position that is not there or is repeated, a card the question does not allow, a pile that is empty or costs too much, an option that does not exist. */
     METHOD PUBLIC STATIC CHARACTER Problem(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice, INPUT pcPicks AS CHARACTER):
         VAR INTEGER i.
         VAR INTEGER j.
@@ -60,6 +60,7 @@ CLASS ProGriddle.Games.Dominion.Picks FINAL:
                 DO i = 1 TO n:
                     pick = PickAt(pcPicks, i).
                     IF pick < 1 OR pick > handTotal THEN RETURN "There is no card " + STRING(pick) + " in the hand".
+                    IF NOT poAsked:Allows(poWorld:PlayerAt(poAsked:Seat):Hand:CardAt(pick)) THEN RETURN "That card cannot be picked here".
                     DO j = 1 TO i - 1:
                         IF PickAt(pcPicks, j) = pick THEN RETURN "Card " + STRING(pick) + " is picked twice".
                     END.
@@ -71,6 +72,7 @@ CLASS ProGriddle.Games.Dominion.Picks FINAL:
                     pick = PickAt(pcPicks, i).
                     IF poWorld:PileCount(pick) < 1 THEN RETURN "That pile is empty or not in the game".
                     IF CardInfo:Cost(pick) > poAsked:Allowance THEN RETURN "That card costs more than " + STRING(poAsked:Allowance).
+                    IF NOT poAsked:Allows(pick) THEN RETURN "That card cannot be picked here".
                 END.
             END.
             WHEN ChoiceKind:PickOption THEN

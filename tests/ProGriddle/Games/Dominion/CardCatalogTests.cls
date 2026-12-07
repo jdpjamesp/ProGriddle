@@ -1,4 +1,4 @@
-/* The catalog: every action card has an effect, the cards that are not actions have none, and only Militia is an attack. */
+/* The catalog: every action card has an effect, the cards that are not actions have none, and only attacks have an attack part. */
 USING OpenEdge.Core.*.
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
@@ -12,7 +12,7 @@ CLASS ProGriddle.Games.Dominion.CardCatalogTests:
     METHOD PUBLIC VOID EveryActionCardHasAnEffect():
         VAR INTEGER i.
         DO i = CardInfo:FirstKingdom() TO CardInfo:LastKingdom():
-            Assert:IsTrue(VALID-OBJECT(CardCatalog:EffectFor(i))).
+            IF CardInfo:IsAction(i) THEN Assert:IsTrue(VALID-OBJECT(CardCatalog:EffectFor(i))).
         END.
     END METHOD.
 
@@ -29,7 +29,7 @@ CLASS ProGriddle.Games.Dominion.CardCatalogTests:
     END METHOD.
 
     @Test.
-    METHOD PUBLIC VOID OnlyMilitiaIsAnAttack():
+    METHOD PUBLIC VOID ACardThatIsNotAnAttackHasNoAttackEffect():
         VAR LOGICAL refused.
         Assert:IsTrue(VALID-OBJECT(CardCatalog:AttackFor(INTEGER(CardKind:Militia)))).
         DO ON ERROR UNDO, THROW:

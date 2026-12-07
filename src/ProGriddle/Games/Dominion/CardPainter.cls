@@ -280,7 +280,7 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
         END.
     END METHOD.
 
-     /* The middle of a zoom card: for a treasure, its value; for a victory card or a curse, its points; for an action, its rules text. */
+     /* The middle of a zoom card: for a treasure, its value; for a victory card or a curse, its points; for an action (and Gardens), its rules text. */
     METHOD PRIVATE STATIC VOID DrawZoomBody(INPUT poCard AS PixelBuffer, INPUT piCard AS INTEGER, INPUT piInk AS INTEGER):
         VAR INTEGER i.
         VAR INTEGER x.
@@ -289,7 +289,8 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
         VAR CHARACTER ruleLines.
         VAR CHARACTER digits.
         VAR CHARACTER oneLine.
-        CASE CardInfo:TypeOf(piCard):
+        /* Gardens has no fixed worth, so it says what it does like an action */
+        CASE (IF piCard = INTEGER(CardKind:Gardens) THEN CardType:ActionCard ELSE CardInfo:TypeOf(piCard)):
             WHEN CardType:TreasureCard THEN
             DO:
                 digits = STRING(CardInfo:Coins(piCard)).

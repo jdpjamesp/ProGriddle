@@ -18,7 +18,7 @@ CLASS ProGriddle.Games.Dominion.AttackFlow FINAL:
         VAR INTEGER seat.
         DO WHILE poWorld:AttackCursor < poWorld:PlayerCount - 1:
             poWorld:AttackCursor = poWorld:AttackCursor + 1.
-            seat = ((poWorld:ActiveSeat - 1 + poWorld:AttackCursor) MODULO poWorld:PlayerCount) + 1.
+            seat = VictimSeat(poWorld).
             IF poWorld:HasInHand(seat, INTEGER(CardKind:Moat)) THEN
             DO:
                 poWorld:Ask(ChoiceKind:PickOption, seat, INTEGER(CardKind:Moat), 1, 1, 1, 2, "REVEAL MOAT TO BLOCK THE ATTACK? 1 YES, 2 NO").
@@ -27,6 +27,11 @@ CLASS ProGriddle.Games.Dominion.AttackFlow FINAL:
             IF HitSeat(poWorld, seat) THEN RETURN.
         END.
         poWorld:AttackCard = ?.
+    END METHOD.
+
+    /* The seat the attack has got to, for a card that asks the attacker about it. */
+    METHOD PUBLIC STATIC INTEGER VictimSeat(INPUT poWorld AS DominionWorld):
+        RETURN ((poWorld:ActiveSeat - 1 + poWorld:AttackCursor) MODULO poWorld:PlayerCount) + 1.
     END METHOD.
 
     /* The answer to a Moat question: option 1 reveals it and the player is skipped, option 2 does not and the attack hits. */

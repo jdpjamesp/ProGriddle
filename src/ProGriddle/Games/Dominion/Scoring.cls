@@ -1,4 +1,4 @@
-/* The score at the end of the game: the victory points of every card a player owns (Estates, Duchies and Provinces up, Curses down), and who won. The tie break is the player who took fewer turns, and players still level share the win. */
+/* The score at the end of the game: the victory points of every card a player owns (Estates, Duchies and Provinces up, Curses down, and for each Gardens a point for every 10 cards owned), and who won. The tie break is the player who took fewer turns, and players still level share the win. */
 USING Progress.Lang.*.
 USING ProGriddle.Games.Dominion.*.
 
@@ -10,7 +10,8 @@ CLASS ProGriddle.Games.Dominion.Scoring FINAL:
     METHOD PUBLIC STATIC INTEGER ScoreOf(INPUT poWorld AS DominionWorld, INPUT piSeat AS INTEGER):
         VAR INTEGER total.
         VAR DominionPlayer who = poWorld:PlayerAt(piSeat).
-        total = SumZone(who:Deck) + SumZone(who:Hand) + SumZone(who:Discard) + SumZone(who:Played).
+        total = SumZone(who:Deck) + SumZone(who:Hand) + SumZone(who:Discard) + SumZone(who:Played)
+              + who:OwnedCount(INTEGER(CardKind:Gardens)) * INTEGER(TRUNCATE(who:OwnedTotal() / 10, 0)).
         RETURN total.
     END METHOD.
 

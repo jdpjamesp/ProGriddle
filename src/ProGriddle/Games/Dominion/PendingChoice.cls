@@ -1,4 +1,4 @@
-/* A question the game is waiting for a player to answer: what kind, who answers (Seat), which card asked (Source), where the card's effect has got to (Stage, private to that card), how many picks are allowed (MinPicks to MaxPicks), a number the card needs (Allowance: the most a gained card may cost), and the hint line for the screen. The turn does not move on until it is answered through Turn:Choose. */
+/* A question the game is waiting for a player to answer: what kind, who answers (Seat), which card asked (Source), where the card's effect has got to (Stage, private to that card), how many picks are allowed (MinPicks to MaxPicks), a number the card needs (Allowance: the most a gained card may cost), and the hint line for the screen. A card may then narrow what can be picked (Filter) and name cards for the one answering to look at (Shown). The turn does not move on until it is answered through Turn:Choose. */
 USING Progress.Lang.*.
 USING ProGriddle.Games.Dominion.*.
 
@@ -42,6 +42,16 @@ CLASS ProGriddle.Games.Dominion.PendingChoice FINAL:
         GET.
         PRIVATE SET.
 
+    /* Which cards of the hand or the supply may be picked. */
+    DEFINE PUBLIC PROPERTY Filter AS CardFilter NO-UNDO
+        GET.
+        SET.
+
+    /* Cards shown to the one answering, as a comma list of card numbers (empty for none). */
+    DEFINE PUBLIC PROPERTY Shown AS CHARACTER NO-UNDO
+        GET.
+        SET.
+
     CONSTRUCTOR PUBLIC PendingChoice(INPUT poKind AS ChoiceKind, INPUT piSeat AS INTEGER, INPUT piSource AS INTEGER, INPUT piStage AS INTEGER, INPUT piMinPicks AS INTEGER, INPUT piMaxPicks AS INTEGER, INPUT piAllowance AS INTEGER, INPUT pcHint AS CHARACTER):
         Kind = poKind.
         Seat = piSeat.
@@ -51,6 +61,13 @@ CLASS ProGriddle.Games.Dominion.PendingChoice FINAL:
         MaxPicks = piMaxPicks.
         Allowance = piAllowance.
         HintText = pcHint.
+        Filter = CardFilter:AnyCard.
+        Shown = "".
     END CONSTRUCTOR.
+
+    /* True when the filter lets the card be picked. */
+    METHOD PUBLIC LOGICAL Allows(INPUT piCard AS INTEGER):
+        RETURN CardInfo:Matches(piCard, Filter).
+    END METHOD.
 
 END CLASS.

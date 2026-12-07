@@ -13,10 +13,10 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
     END METHOD.
 
     METHOD PUBLIC STATIC INTEGER LastKingdom():
-        RETURN INTEGER(CardKind:CouncilRoom).
+        RETURN INTEGER(CardKind:Adventurer).
     END METHOD.
 
-    /* True for a kingdom card (one of the ten picked for a game), false for the seven fixed cards. */
+    /* True for a kingdom card (one of those a game picks ten of), false for the seven fixed cards. */
     METHOD PUBLIC STATIC LOGICAL IsKingdomCard(INPUT piCard AS INTEGER):
         RETURN piCard >= FirstKingdom() AND piCard <= LastKingdom().
     END METHOD.
@@ -25,6 +25,7 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
     METHOD PUBLIC STATIC CHARACTER Title(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
             WHEN CardKind:CouncilRoom THEN RETURN "Council Room".
+            WHEN CardKind:ThroneRoom THEN RETURN "Throne Room".
             OTHERWISE RETURN STRING(CardKind:GetEnum(piCard)).
         END CASE.
     END METHOD.
@@ -33,11 +34,13 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
     METHOD PUBLIC STATIC INTEGER Cost(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
             WHEN CardKind:Copper OR WHEN CardKind:Curse THEN RETURN 0.
-            WHEN CardKind:Estate OR WHEN CardKind:Cellar OR WHEN CardKind:Moat THEN RETURN 2.
+            WHEN CardKind:Estate OR WHEN CardKind:Cellar OR WHEN CardKind:Moat OR WHEN CardKind:Chapel THEN RETURN 2.
             WHEN CardKind:Silver OR WHEN CardKind:Village OR WHEN CardKind:Woodcutter OR WHEN CardKind:Workshop THEN RETURN 3.
-            WHEN CardKind:Smithy OR WHEN CardKind:Militia OR WHEN CardKind:Remodel THEN RETURN 4.
-            WHEN CardKind:Duchy OR WHEN CardKind:Market OR WHEN CardKind:CouncilRoom THEN RETURN 5.
-            WHEN CardKind:Gold THEN RETURN 6.
+            WHEN CardKind:Smithy OR WHEN CardKind:Militia OR WHEN CardKind:Remodel OR WHEN CardKind:Gardens OR WHEN CardKind:Feast OR
+            WHEN CardKind:ThroneRoom OR WHEN CardKind:Bureaucrat OR WHEN CardKind:Thief OR WHEN CardKind:Spy OR WHEN CardKind:Moneylender THEN RETURN 4.
+            WHEN CardKind:Duchy OR WHEN CardKind:Market OR WHEN CardKind:CouncilRoom OR WHEN CardKind:Witch OR WHEN CardKind:Library OR
+            WHEN CardKind:Mine OR WHEN CardKind:Festival OR WHEN CardKind:Laboratory THEN RETURN 5.
+            WHEN CardKind:Gold OR WHEN CardKind:Adventurer THEN RETURN 6.
             WHEN CardKind:Province THEN RETURN 8.
             OTHERWISE UNDO, THROW NEW GridException("No cost for card " + STRING(piCard)).
         END CASE.
@@ -47,7 +50,7 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
     METHOD PUBLIC STATIC CardType TypeOf(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
             WHEN CardKind:Copper OR WHEN CardKind:Silver OR WHEN CardKind:Gold THEN RETURN CardType:TreasureCard.
-            WHEN CardKind:Estate OR WHEN CardKind:Duchy OR WHEN CardKind:Province THEN RETURN CardType:VictoryCard.
+            WHEN CardKind:Estate OR WHEN CardKind:Duchy OR WHEN CardKind:Province OR WHEN CardKind:Gardens THEN RETURN CardType:VictoryCard.
             WHEN CardKind:Curse THEN RETURN CardType:CurseCard.
             OTHERWISE RETURN CardType:ActionCard.
         END CASE.
@@ -63,12 +66,26 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
 
     /* True for an action that is also an attack on the other players. */
     METHOD PUBLIC STATIC LOGICAL IsAttack(INPUT piCard AS INTEGER):
-        RETURN piCard = INTEGER(CardKind:Militia).
+        CASE CardKind:GetEnum(piCard):
+            WHEN CardKind:Militia OR WHEN CardKind:Witch OR WHEN CardKind:Bureaucrat OR WHEN CardKind:Thief OR WHEN CardKind:Spy THEN RETURN TRUE.
+            OTHERWISE RETURN FALSE.
+        END CASE.
     END METHOD.
 
     /* True for an action that is also a reaction (it can be revealed from the hand when another player attacks). */
     METHOD PUBLIC STATIC LOGICAL IsReaction(INPUT piCard AS INTEGER):
         RETURN piCard = INTEGER(CardKind:Moat).
+    END METHOD.
+
+    /* True when a question narrowed by the filter lets the card be picked. */
+    METHOD PUBLIC STATIC LOGICAL Matches(INPUT piCard AS INTEGER, INPUT poFilter AS CardFilter):
+        CASE poFilter:
+            WHEN CardFilter:TreasureCards THEN RETURN IsTreasure(piCard).
+            WHEN CardFilter:ActionCards THEN RETURN IsAction(piCard).
+            WHEN CardFilter:VictoryCards THEN RETURN TypeOf(piCard) = CardType:VictoryCard.
+            WHEN CardFilter:CopperCards THEN RETURN piCard = INTEGER(CardKind:Copper).
+            OTHERWISE RETURN TRUE.
+        END CASE.
     END METHOD.
 
     /* The coins a treasure is worth, 0 for any other card. */
@@ -81,7 +98,7 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
         END CASE.
     END METHOD.
 
-    /* The victory points a card is worth at the end of the game (a curse is minus 1), 0 for any other card. */
+    /* The victory points a card is worth at the end of the game (a curse is minus 1), 0 for any other card. Gardens is 0 here because its worth depends on how many cards its owner has: see Scoring. */
     METHOD PUBLIC STATIC INTEGER Points(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
             WHEN CardKind:Estate THEN RETURN 1.
@@ -140,6 +157,20 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:Remodel THEN RETURN "TRASH:,+2:".
             WHEN CardKind:Market THEN RETURN "+1:card,+1:action,+1:buy,+1:coin".
             WHEN CardKind:CouncilRoom THEN RETURN "+4:card,+1:buy".
+            WHEN CardKind:Gardens THEN RETURN "1:vp,PER 10:".
+            WHEN CardKind:Feast THEN RETURN "GAIN:,5:coin".
+            WHEN CardKind:ThroneRoom THEN RETURN "PLAY:,TWICE:".
+            WHEN CardKind:Witch THEN RETURN "+2:card,CURSE:".
+            WHEN CardKind:Library THEN RETURN "UP:,7:card".
+            WHEN CardKind:Bureaucrat THEN RETURN "SILVER:,HIT:".
+            WHEN CardKind:Thief THEN RETURN "STEAL:".
+            WHEN CardKind:Spy THEN RETURN "+1:card,+1:action,SPY:".
+            WHEN CardKind:Mine THEN RETURN "UP:,+3:coin".
+            WHEN CardKind:Moneylender THEN RETURN "TRASH:,+3:coin".
+            WHEN CardKind:Festival THEN RETURN "+2:action,+1:buy,+2:coin".
+            WHEN CardKind:Laboratory THEN RETURN "+2:card,+1:action".
+            WHEN CardKind:Chapel THEN RETURN "TRASH:,4:card".
+            WHEN CardKind:Adventurer THEN RETURN "FIND:,2:coin".
             OTHERWISE UNDO, THROW NEW GridException("No glance line for card " + STRING(piCard)).
         END CASE.
     END METHOD.
@@ -164,6 +195,20 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:Remodel THEN RETURN "Trash a card from your hand. Gain a card costing up to 2 more than it.".
             WHEN CardKind:Market THEN RETURN "+1 Card|+1 Action|+1 Buy|+1 Coin".
             WHEN CardKind:CouncilRoom THEN RETURN "+4 Cards|+1 Buy|Each other player draws a card.".
+            WHEN CardKind:Gardens THEN RETURN "Worth 1 Victory Point for every 10 cards you have, rounded down.".
+            WHEN CardKind:Feast THEN RETURN "Trash this card. Gain a card costing up to 5 Coins.".
+            WHEN CardKind:ThroneRoom THEN RETURN "You may play an Action card from your hand twice.".
+            WHEN CardKind:Witch THEN RETURN "+2 Cards|Each other player gains a Curse.".
+            WHEN CardKind:Library THEN RETURN "Draw until you have 7 cards. You may set aside Actions drawn; discard them after.".
+            WHEN CardKind:Bureaucrat THEN RETURN "Gain a Silver onto your deck. Others put a Victory card from hand onto theirs.".
+            WHEN CardKind:Thief THEN RETURN "Others reveal their top 2 cards. Trash a Treasure of each, which you may keep.".
+            WHEN CardKind:Spy THEN RETURN "+1 Card|+1 Action|Each player shows a top card; you bin or keep it.".
+            WHEN CardKind:Mine THEN RETURN "You may trash a Treasure from your hand. Gain one costing up to 3 more, into your hand.".
+            WHEN CardKind:Moneylender THEN RETURN "You may trash a Copper from your hand for +3 Coins.".
+            WHEN CardKind:Festival THEN RETURN "+2 Actions|+1 Buy|+2 Coins".
+            WHEN CardKind:Laboratory THEN RETURN "+2 Cards|+1 Action".
+            WHEN CardKind:Chapel THEN RETURN "Trash up to 4 cards from your hand.".
+            WHEN CardKind:Adventurer THEN RETURN "Reveal cards until you find 2 Treasures. Keep those, discard the rest.".
             OTHERWISE UNDO, THROW NEW GridException("No rules text for card " + STRING(piCard)).
         END CASE.
     END METHOD.

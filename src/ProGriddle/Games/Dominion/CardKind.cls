@@ -17,6 +17,20 @@ ENUM ProGriddle.Games.Dominion.CardKind:
                 Militia
                 Remodel
                 Market
-                CouncilRoom.
+                CouncilRoom
+                Gardens
+                Feast
+                ThroneRoom
+                Witch
+                Library
+                Bureaucrat
+                Thief
+                Spy
+                Mine
+                Moneylender
+                Festival
+                Laboratory
+                Chapel
+                Adventurer.
 
 END ENUM.
