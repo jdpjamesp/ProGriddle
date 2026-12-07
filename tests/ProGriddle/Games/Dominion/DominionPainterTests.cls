@@ -99,11 +99,11 @@ CLASS ProGriddle.Games.Dominion.DominionPainterTests:
     END METHOD.
 
     @Test.
-    METHOD PUBLIC VOID AnUnchangedTableIsNotDrawnAgainButStillReachesTheRenderer():
+    METHOD PUBLIC VOID AnUnchangedTableIsNeitherDrawnNorHandedOnAgain():
         mPainter:Render(mRenderer:LastGrid, mGame).
         mPainter:Render(mRenderer:LastGrid, mGame).
         Assert:Equals(1, mPainter:FramesDrawn).
-        Assert:Equals(2, mRenderer:RenderCount).
+        Assert:Equals(1, mRenderer:RenderCount).
         mUi:Hover(DominionTarget:SupplyPile, INTEGER(CardKind:Smithy)).
         mPainter:Render(mRenderer:LastGrid, mGame).
         Assert:Equals(2, mPainter:FramesDrawn).

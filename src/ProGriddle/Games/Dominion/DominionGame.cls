@@ -167,20 +167,21 @@ CLASS ProGriddle.Games.Dominion.DominionGame FINAL IMPLEMENTS IRealTimeGame, IAn
         RETURN moves.
     END METHOD.
 
-    /* Moves time on by piElapsedMs milliseconds. Every PaceMs of them, while a computer player has to act, it makes one move (the human's own moves wait for the human, and the pace starts again from when the human has finished). Returns true when a move was made. Does nothing while Paused. The clock runs on before Begin, when the game is over and while Held, so the screens can animate, but no move is made then. */
+    /* Moves time on by piElapsedMs milliseconds. Every PaceMs of them, while a computer player has to act, it makes one move (the human's own moves wait for the human, and the pace starts again from when the human has finished). Returns false while Paused and true otherwise, move or no move, because the screen has things that change with the clock alone (the card under the pointer, a message that goes, the title) and the controller redraws only on true: the painter finds out whether anything did change. No move is made before Begin, when the game is over or while Held. */
     METHOD PUBLIC LOGICAL Tick(INPUT piElapsedMs AS INTEGER):
         IF Paused THEN RETURN FALSE.
         ClockMs = ClockMs + piElapsedMs.
-        IF Held OR NOT mBegun OR World:GameOver THEN RETURN FALSE.
+        IF Held OR NOT mBegun OR World:GameOver THEN RETURN TRUE.
         IF AwaitingHuman() THEN
         DO:
             mWaitMs = PaceMs.
-            RETURN FALSE.
+            RETURN TRUE.
         END.
         mWaitMs = mWaitMs - piElapsedMs.
-        IF mWaitMs > 0 THEN RETURN FALSE.
+        IF mWaitMs > 0 THEN RETURN TRUE.
         mWaitMs = PaceMs.
-        RETURN Step().
+        Step().
+        RETURN TRUE.
     END METHOD.
 
     METHOD PRIVATE LOGICAL HasTreasureInHand():

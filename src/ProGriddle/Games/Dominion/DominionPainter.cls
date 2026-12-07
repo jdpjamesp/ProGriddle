@@ -105,12 +105,13 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
         END.
     END METHOD.
 
-    /* Draws the game on the canvas, unless nothing it shows has changed, and gives the canvas to the window's renderer. */
+    /* Draws the game on the canvas and gives the canvas to the window's renderer. When nothing it shows has changed it does neither, so that a clock tick costs next to nothing. */
     METHOD PUBLIC VOID Render(INPUT poGrid AS Grid, INPUT poGame AS IGame):
         IF NOT VALID-OBJECT(poGame) OR NOT TYPE-OF(poGame, DominionGame) THEN UNDO, THROW NEW GridException("A Dominion painter draws a Dominion game").
         mUi:NowMs = mGame:ClockMs.
         mUi:Follow(mGame).
-        IF Changed() THEN DrawPicture().
+        IF NOT Changed() THEN RETURN.
+        DrawPicture().
         mInner:Render(mGrid, poGame).
     END METHOD.
 

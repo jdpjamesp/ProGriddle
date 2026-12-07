@@ -127,7 +127,9 @@ CLASS ProGriddle.Games.Dominion.DominionScreensTests:
         mUi:Follow(mGame).
         Assert:IsTrue(mGame:Held).
         mGame:World:ActiveSeat = 2.
-        Assert:IsFalse(mGame:Tick(5000)).
+        mGame:Tick(5000).
+        Assert:Equals(2, mGame:World:ActiveSeat).
+        Assert:Equals(5, mGame:World:PlayerAt(2):Hand:Total).
         mUi:Mode = DominionMode:Table.
         mGame:World:GameOver = TRUE.
         mUi:Follow(mGame).
@@ -141,7 +143,7 @@ CLASS ProGriddle.Games.Dominion.DominionScreensTests:
     METHOD PUBLIC VOID ClearingTheSeatsLeavesAnEmptyTableWhoseClockStillRuns():
         mGame:ClearSeats().
         Assert:Equals(0, mGame:World:PlayerCount).
-        Assert:IsFalse(mGame:Tick(100)).
+        mGame:Tick(100).
         Assert:Equals(100, mGame:ClockMs).
     END METHOD.
 

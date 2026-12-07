@@ -159,13 +159,13 @@ CLASS ProGriddle.Games.Dominion.DominionGameTests:
     END METHOD.
 
     @Test.
-    METHOD PUBLIC VOID TheClockDoesNothingBeforeBeginOrWhilePausedOrWhenItIsTheHumansMove():
+    METHOD PUBLIC VOID TheClockRunsAskingForARedrawExceptWhilePaused():
         VAR DominionGame early = NEW DominionGame(NEW ScriptedRandom("0")).
         VAR DominionGame game = HumanAndBot().
-        Assert:IsFalse(early:Tick(1000)).
+        Assert:IsTrue(early:Tick(1000)).
         /* the clock runs before the game is dealt, so the title screen can blink */
         Assert:Equals(1000, early:ClockMs).
-        Assert:IsFalse(game:Tick(1000)).
+        Assert:IsTrue(game:Tick(1000)).
         Assert:Equals(1000, game:ClockMs).
         game:Paused = TRUE.
         Assert:IsFalse(game:Tick(1000)).
@@ -178,11 +178,13 @@ CLASS ProGriddle.Games.Dominion.DominionGameTests:
         VAR INTEGER logBefore.
         Turn:EndTurn(game:World).
         logBefore = game:World:GameLog:Version.
-        Assert:IsFalse(game:Tick(499)).
+        game:Tick(499).
         Assert:Equals(logBefore, game:World:GameLog:Version).
-        Assert:IsTrue(game:Tick(1)).
+        game:Tick(1).
         Assert:IsTrue(game:World:GameLog:Version > logBefore).
-        Assert:IsFalse(game:Tick(100)).
+        logBefore = game:World:GameLog:Version.
+        game:Tick(100).
+        Assert:Equals(logBefore, game:World:GameLog:Version).
     END METHOD.
 
     @Test.
