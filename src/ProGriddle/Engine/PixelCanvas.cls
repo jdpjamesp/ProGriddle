@@ -37,6 +37,9 @@ CLASS ProGriddle.Engine.PixelCanvas FINAL:
     VAR PRIVATE MEMPTR mWork.
     VAR PRIVATE MEMPTR mZero.
     VAR PRIVATE MEMPTR mRow.
+    /* rows of one colour across the whole board, kept for FillColour in 509 slots: a colour has the slot its number leaves over when divided by 509, and mCacheColour holds the colour plus one that a slot was made for (0 for none) */
+    VAR PRIVATE MEMPTR mRowCache.
+    VAR PRIVATE INTEGER[509] mCacheColour.
     /* true between BeginBatch and EndBatch, when mWork holds the picture being drawn */
     VAR PRIVATE LOGICAL mBatch.
 
@@ -74,6 +77,8 @@ CLASS ProGriddle.Engine.PixelCanvas FINAL:
         SET-SIZE(mWork) = 0.
         SET-SIZE(mZero) = 0.
         SET-SIZE(mRow) = 0.
+        SET-SIZE(mRowCache) = 0.
+        mCacheColour = 0.
     END METHOD.
 
     METHOD PUBLIC LOGICAL InBounds(INPUT piX AS INTEGER, INPUT piY AS INTEGER):
@@ -392,6 +397,51 @@ CLASS ProGriddle.Engine.PixelCanvas FINAL:
                 IF mBatch THEN PUT-LONG(mWork, viewBase + (y * mWidth + x) * 4) = piColour.
                 ELSE mStore:SetCellAt(mView, y * mWidth + x, piColour).
             END.
+        END.
+    END METHOD.
+
+    /* Fills a rectangle with one colour and leaves the kinds alone, the quick way for the plates and panels of a screen: a row of that colour
+       across the board is made once and kept (509 colours), and every row of the rectangle is one block copy of part of it (a rectangle one or
+       two cells wide is written directly). Quick in a batch, a cell at a time outside one. The part outside the board is skipped. */
+    METHOD PUBLIC VOID FillColour(INPUT piX AS INTEGER, INPUT piY AS INTEGER, INPUT piW AS INTEGER, INPUT piH AS INTEGER, INPUT piColour AS INTEGER):
+        VAR INTEGER x0 = MAXIMUM(piX, 0).
+        VAR INTEGER x1 = MINIMUM(piX + piW - 1, mWidth - 1).
+        VAR INTEGER y.
+        VAR INTEGER i.
+        VAR INTEGER slot.
+        VAR INTEGER spot.
+        VAR INTEGER rowBytes = mWidth * 4.
+        VAR INTEGER viewBase = (mView - 1) * mWidth * mHeight * 4 + 1.
+        IF x1 < x0 THEN RETURN.
+        IF NOT mBatch THEN
+        DO:
+            DO y = MAXIMUM(piY, 0) TO MINIMUM(piY + piH - 1, mHeight - 1):
+                DO i = x0 TO x1:
+                    mStore:SetCellAt(mView, y * mWidth + i, piColour).
+                END.
+            END.
+            RETURN.
+        END.
+        IF x1 - x0 < 2 THEN
+        DO:
+            DO y = MAXIMUM(piY, 0) TO MINIMUM(piY + piH - 1, mHeight - 1):
+                spot = viewBase + (y * mWidth + x0) * 4.
+                PUT-LONG(mWork, spot) = piColour.
+                IF x1 > x0 THEN PUT-LONG(mWork, spot + 4) = piColour.
+            END.
+            RETURN.
+        END.
+        slot = piColour MODULO 509.
+        IF mCacheColour[slot + 1] <> piColour + 1 THEN
+        DO:
+            IF GET-SIZE(mRowCache) = 0 THEN SET-SIZE(mRowCache) = 509 * rowBytes.
+            DO i = 0 TO mWidth - 1:
+                PUT-LONG(mRowCache, slot * rowBytes + i * 4 + 1) = piColour.
+            END.
+            mCacheColour[slot + 1] = piColour + 1.
+        END.
+        DO y = MAXIMUM(piY, 0) TO MINIMUM(piY + piH - 1, mHeight - 1):
+            COPY-LOB FROM mRowCache STARTING AT slot * rowBytes + x0 * 4 + 1 FOR (x1 - x0 + 1) * 4 TO mWork OVERLAY AT viewBase + (y * mWidth + x0) * 4.
         END.
     END METHOD.
 

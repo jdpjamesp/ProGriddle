@@ -128,6 +128,52 @@ CLASS ProGriddle.Engine.PixelCanvasTests:
         Assert:Equals(55, mCanvas:ColourAt(11, 8)).
     END METHOD.
 
+    @Test.
+    METHOD PUBLIC VOID FillColourFillsARectangleInABatchAndLeavesKindsAlone():
+        mCanvas:Plot(4, 3, {&KIND-ALIEN}, 150).
+        mCanvas:BeginBatch().
+        mCanvas:FillColour(3, 2, 4, 3, 321).
+        mCanvas:EndBatch().
+        Assert:Equals(321, mCanvas:ColourAt(3, 2)).
+        Assert:Equals(321, mCanvas:ColourAt(6, 4)).
+        Assert:Equals(100, mCanvas:ColourAt(7, 4)).
+        Assert:Equals(100, mCanvas:ColourAt(2, 2)).
+        Assert:Equals(100, mCanvas:ColourAt(3, 5)).
+        Assert:Equals({&KIND-ALIEN}, mCanvas:KindAt(4, 3)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID FillColourKeepsTheRowsOfColoursItHasMadeAndReusesThemAcrossManyColours():
+        VAR INTEGER i.
+        mCanvas:BeginBatch().
+        DO i = 1 TO 40:
+            mCanvas:FillColour(0, i MODULO 10, 12, 1, 1000 + i).
+        END.
+        mCanvas:FillColour(0, 0, 12, 1, 1001).
+        mCanvas:FillColour(2, 1, 3, 1, 1001).
+        mCanvas:EndBatch().
+        Assert:Equals(1001, mCanvas:ColourAt(0, 0)).
+        Assert:Equals(1001, mCanvas:ColourAt(11, 0)).
+        Assert:Equals(1001, mCanvas:ColourAt(2, 1)).
+        Assert:Equals(1001, mCanvas:ColourAt(4, 1)).
+        Assert:IsFalse(mCanvas:ColourAt(5, 1) = 1001).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID FillColourSkipsThePartOffTheBoardAndWorksOutsideABatch():
+        mCanvas:BeginBatch().
+        mCanvas:FillColour(-3, -1, 6, 3, 55).
+        mCanvas:FillColour(10, 8, 6, 6, 66).
+        mCanvas:EndBatch().
+        Assert:Equals(55, mCanvas:ColourAt(0, 0)).
+        Assert:Equals(55, mCanvas:ColourAt(2, 1)).
+        Assert:Equals(100, mCanvas:ColourAt(3, 0)).
+        Assert:Equals(66, mCanvas:ColourAt(11, 9)).
+        mCanvas:FillColour(5, 5, 2, 2, 77).
+        Assert:Equals(77, mCanvas:ColourAt(6, 6)).
+        Assert:Equals(100, mCanvas:ColourAt(7, 6)).
+    END METHOD.
+
     /* ---- building it ---- */
 
     @Test.

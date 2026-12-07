@@ -153,6 +153,15 @@ CLASS ProGriddle.Engine.PixelStamp FINAL:
         END.
     END METHOD.
 
+    /* Copies the stamp onto a canvas the quickest way for this picture: a run at a time when its runs are long (a card), a pixel at a time
+       when they are short (text), by the same rule as DrawTo. Both are quick only inside a canvas batch (BeginBatch). Throws GridException for
+       no canvas, or a stamp that has been disposed of. */
+    METHOD PUBLIC VOID DrawFastTo(INPUT poCanvas AS PixelCanvas, INPUT piX AS INTEGER, INPUT piY AS INTEGER):
+        IF RunCount = 0 THEN RETURN.
+        IF Count >= RunCount * 6 THEN DrawRunsTo(poCanvas, piX, piY).
+        ELSE DrawTo(poCanvas, piX, piY).
+    END METHOD.
+
     /* Copies the stamp into the background of a canvas with its top left at piX, piY, so it stays there (a scorch on a land that
        scrolls). Throws GridException for no canvas, a stamp that has been disposed of, or an open batch. */
     METHOD PUBLIC VOID DrawBackTo(INPUT poCanvas AS PixelCanvas, INPUT piX AS INTEGER, INPUT piY AS INTEGER):

@@ -85,6 +85,40 @@ CLASS ProGriddle.Engine.PixelStampTests:
     END METHOD.
 
     @Test.
+    METHOD PUBLIC VOID DrawFastToGivesTheSameResultAsDrawToForLongRunsAndForShortOnes():
+        VAR PixelBuffer longRuns = NEW PixelBuffer(20, 3).
+        VAR PixelBuffer shortRuns = NEW PixelBuffer(6, 2).
+        VAR PixelStamp solid.
+        VAR PixelStamp checker.
+        VAR INTEGER x.
+        VAR INTEGER y.
+        longRuns:Fill(9).
+        longRuns:SetPixel(3, 1, -1).
+        shortRuns:SetPixel(0, 0, 5).
+        shortRuns:SetPixel(2, 0, 5).
+        shortRuns:SetPixel(1, 1, 6).
+        solid = longRuns:ToStamp().
+        checker = shortRuns:ToStamp().
+        longRuns:Dispose().
+        shortRuns:Dispose().
+        mCanvas:BeginBatch().
+        solid:DrawFastTo(mCanvas, 0, 0).
+        checker:DrawFastTo(mCanvas, 0, 6).
+        mCanvas:EndBatch().
+        DO x = 0 TO 19:
+            DO y = 0 TO 2:
+                IF x < 20 AND x < mCanvas:Width THEN
+                    Assert:Equals((IF solid:ColourAt(x, y) >= 0 THEN solid:ColourAt(x, y) ELSE 100), mCanvas:ColourAt(x, y)).
+            END.
+        END.
+        Assert:Equals(5, mCanvas:ColourAt(0, 6)).
+        Assert:Equals(100, mCanvas:ColourAt(1, 6)).
+        Assert:Equals(6, mCanvas:ColourAt(1, 7)).
+        solid:Dispose().
+        checker:Dispose().
+    END METHOD.
+
+    @Test.
     METHOD PUBLIC VOID AStampOfNoBufferIsRefused():
         VAR LOGICAL refused.
         VAR PixelBuffer noPicture.
