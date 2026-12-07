@@ -414,9 +414,9 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
 
     /* The kind of a log line: "turn", "gain", "attack" or "plain". */
     METHOD PUBLIC CHARACTER LogKind(INPUT pcLine AS CHARACTER):
-        IF INDEX(pcLine, " starts turn ") > 0 THEN RETURN "turn".
-        IF INDEX(pcLine, " buys ") > 0 OR INDEX(pcLine, " gains ") > 0 THEN RETURN "gain".
-        IF INDEX(pcLine, " plays Militia") > 0 THEN RETURN "attack".
+        IF INDEX(pcLine, " starts turn ") > 0 OR INDEX(pcLine, " start turn ") > 0 THEN RETURN "turn".
+        IF INDEX(pcLine, " buys ") > 0 OR INDEX(pcLine, " gains ") > 0 OR INDEX(pcLine, " buy ") > 0 OR INDEX(pcLine, " gain ") > 0 THEN RETURN "gain".
+        IF INDEX(pcLine, " plays Militia") > 0 OR INDEX(pcLine, " play Militia") > 0 THEN RETURN "attack".
         RETURN "plain".
     END METHOD.
 

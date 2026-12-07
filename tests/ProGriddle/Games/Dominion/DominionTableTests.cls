@@ -227,6 +227,12 @@ CLASS ProGriddle.Games.Dominion.DominionTableTests:
         Assert:Equals(2, mTable:LogSeat("Bot buys Gold")).
         Assert:Equals(1, mTable:LogSeat("You start")).
         Assert:Equals(0, mTable:LogSeat("The game is over")).
+        Assert:Equals("gain", mTable:LogKind("You buy Gold")).
+        mGame:World:Say("You trashes Estate").
+        Assert:Equals("You trash Estate", mGame:World:GameLog:LineAt(1)).
+        mGame:World:Say("You starts turn 2").
+        Assert:Equals("You start turn 2", mGame:World:GameLog:LineAt(1)).
+        Assert:Equals("turn", mTable:LogKind(mGame:World:GameLog:LineAt(1))).
     END METHOD.
 
     @Test.

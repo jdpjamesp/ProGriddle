@@ -213,9 +213,18 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         RETURN card.
     END METHOD.
 
-    /* Adds a line to the log. */
+    /* Adds a line to the log. A line about the player called You is put right ("You buy Silver", not "You buys Silver"). */
     METHOD PUBLIC VOID Say(INPUT pcText AS CHARACTER):
-        GameLog:AddLine(pcText).
+        GameLog:AddLine((IF pcText BEGINS "You " THEN SecondPerson(pcText) ELSE pcText)).
+    END METHOD.
+
+    METHOD PRIVATE CHARACTER SecondPerson(INPUT pcText AS CHARACTER):
+        VAR CHARACTER verb = ENTRY(2, pcText, " ").
+        CASE verb:
+            WHEN "trashes" THEN ENTRY(2, pcText, " ") = "trash".
+            OTHERWISE ENTRY(2, pcText, " ") = SUBSTRING(verb, 1, LENGTH(verb) - 1).
+        END CASE.
+        RETURN pcText.
     END METHOD.
 
     /* Puts a question to a player. The game waits until Turn:Choose answers it. */
