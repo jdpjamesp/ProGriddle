@@ -2,6 +2,9 @@
    how much the screen animates and which ten kingdom cards are dealt.
    Apply seats the players and deals. The opponents' names and faces follow from their level, and they are named here only. Each plays as a
    SkilledBrain: at 25, 55 or 90, or when Adaptive at the human's rating less 12, the rating, or the rating and 12.
+   It also holds the human's name. Once UseSettings has given it somewhere to keep them, the choices are read from there and written there
+   with every change: dominion.setup.opponents, .level2 to .level4, .pace, .animation, .kingdom and .drawn, and dominion.name. A saved value
+   that makes no sense is ignored.
    Version goes up with every change that is made. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
@@ -18,8 +21,15 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
     VAR PRIVATE DominionWorld mRated.
     /* the ten drawn for a random kingdom, as card names */
     VAR PRIVATE CHARACTER mDrawn.
+    /* where the choices are kept, once there is somewhere */
+    VAR PRIVATE ISettings mSettings.
 
     DEFINE PUBLIC PROPERTY Version AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* The human's name, "You" until another is given. */
+    DEFINE PUBLIC PROPERTY PlayerName AS CHARACTER NO-UNDO INITIAL "You"
         GET.
         PRIVATE SET.
 
@@ -43,21 +53,21 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         SET(INPUT piOpponents AS INTEGER):
             IF piOpponents < 1 OR piOpponents > 3 THEN UNDO, THROW NEW GridException("A game has 1 to 3 opponents, not " + STRING(piOpponents)).
             Opponents = piOpponents.
-            Version = Version + 1.
+            Changed().
         END SET.
 
     DEFINE PUBLIC PROPERTY Pace AS DominionPace NO-UNDO
         GET.
         SET(INPUT poPace AS DominionPace):
             Pace = poPace.
-            Version = Version + 1.
+            Changed().
         END SET.
 
     DEFINE PUBLIC PROPERTY Animation AS DominionAnimation NO-UNDO
         GET.
         SET(INPUT poAnimation AS DominionAnimation):
             Animation = poAnimation.
-            Version = Version + 1.
+            Changed().
         END SET.
 
     /* The set of kingdom cards chosen. A random one is drawn by ChooseKingdom. */
@@ -84,7 +94,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
     METHOD PUBLIC VOID SetLevel(INPUT piSeat AS INTEGER, INPUT poLevel AS DominionLevel):
         CheckSeat(piSeat).
         mLevel[piSeat] = poLevel.
-        Version = Version + 1.
+        Changed().
     END METHOD.
 
     /* The name of the opponent in a seat, with a number when an earlier seat has the same level. */
@@ -188,7 +198,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
             mDrawn = drawn.
         END.
         Kingdom = poKingdom.
-        Version = Version + 1.
+        Changed().
     END METHOD.
 
     /* The ten cards of the chosen kingdom as a comma list of names. */
@@ -228,7 +238,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
     METHOD PUBLIC VOID Apply(INPUT poGame AS DominionGame, INPUT poUi AS DominionUi, INPUT pcKingdom AS CHARACTER):
         VAR INTEGER seat.
         poGame:ClearSeats().
-        poGame:AddPlayer("You", ?).
+        poGame:AddPlayer(PlayerName, ?).
         mSkills = "0".
         poUi:SetFace(1, DominionFace:You).
         DO seat = 2 TO Opponents + 1:
@@ -240,6 +250,89 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         poGame:Begin((IF LENGTH(pcKingdom) > 0 THEN pcKingdom ELSE KingdomList())).
         poUi:ForgetGame().
         poUi:Mode = DominionMode:Table.
+    END METHOD.
+
+    /* Reads the choices kept in the settings, and keeps every later change there. */
+    METHOD PUBLIC VOID UseSettings(INPUT poSettings AS ISettings):
+        VAR INTEGER seat.
+        VAR INTEGER saved.
+        VAR CHARACTER drawn.
+        VAR CHARACTER who.
+        IF NOT VALID-OBJECT(poSettings) THEN UNDO, THROW NEW GridException("There are no settings to keep the choices in").
+        /* nothing is written while reading */
+        mSettings = ?.
+        saved = poSettings:GetInteger("dominion.setup.opponents", Opponents).
+        IF saved >= 1 AND saved <= 3 THEN Opponents = saved.
+        DO seat = 2 TO 4:
+            saved = poSettings:GetInteger("dominion.setup.level" + STRING(seat), INTEGER(mLevel[seat])).
+            IF saved >= 1 AND saved <= 3 THEN mLevel[seat] = DominionLevel:GetEnum(saved).
+        END.
+        saved = poSettings:GetInteger("dominion.setup.pace", INTEGER(Pace)).
+        IF saved >= 1 AND saved <= 4 THEN Pace = DominionPace:GetEnum(saved).
+        saved = poSettings:GetInteger("dominion.setup.animation", INTEGER(Animation)).
+        IF saved >= 1 AND saved <= 3 THEN Animation = DominionAnimation:GetEnum(saved).
+        drawn = poSettings:GetString("dominion.setup.drawn", "").
+        IF IsKingdom(drawn) THEN mDrawn = drawn.
+        saved = poSettings:GetInteger("dominion.setup.kingdom", INTEGER(Kingdom)).
+        IF saved >= 1 AND saved <= 4 THEN
+            IF saved <> INTEGER(DominionKingdom:RandomTen) OR LENGTH(mDrawn) > 0 THEN Kingdom = DominionKingdom:GetEnum(saved).
+        who = poSettings:GetString("dominion.name", PlayerName).
+        IF LENGTH(NameRefusal(who)) = 0 THEN SetPlayerName(who).
+        mSettings = poSettings.
+        Version = Version + 1.
+    END METHOD.
+
+    /* Why a name will not do, in words for the screen, or empty when it will. An opponent's name would be mistaken in the log, and the log
+       takes a line starting "You " to be about the human. */
+    METHOD PUBLIC CHARACTER NameRefusal(INPUT pcName AS CHARACTER):
+        VAR CHARACTER wanted = TRIM(pcName).
+        VAR CHARACTER opening = "".
+        IF LENGTH(wanted) > 0 THEN opening = ENTRY(1, wanted, " ").
+        IF LENGTH(wanted) > DominionRules:NameLength() THEN RETURN SUBSTITUTE("A NAME HAS UP TO &1 LETTERS", DominionRules:NameLength()).
+        IF LOOKUP(opening, "Dominique,Valdomiro,Radomir") > 0 THEN RETURN CAPS(opening) + " IS PLAYING ALREADY".
+        IF opening = "You" AND wanted <> "You" THEN RETURN "A NAME CANNOT START WITH YOU".
+        RETURN "".
+    END METHOD.
+
+    /* The human's name from now on. An empty one goes back to "You". */
+    METHOD PUBLIC VOID SetPlayerName(INPUT pcName AS CHARACTER):
+        VAR CHARACTER wanted = TRIM(pcName).
+        IF LENGTH(NameRefusal(wanted)) > 0 THEN UNDO, THROW NEW GridException("That name will not do: " + wanted).
+        PlayerName = (IF LENGTH(wanted) = 0 OR wanted = "You" THEN "You" ELSE wanted).
+        Changed().
+    END METHOD.
+
+    /* True for ten different kingdom cards by name. */
+    METHOD PRIVATE LOGICAL IsKingdom(INPUT pcCards AS CHARACTER):
+        VAR INTEGER i.
+        VAR INTEGER card.
+        VAR LOGICAL known.
+        IF NUM-ENTRIES(pcCards) <> DominionRules:KingdomSize() THEN RETURN FALSE.
+        DO i = 1 TO NUM-ENTRIES(pcCards):
+            known = FALSE.
+            DO card = CardInfo:FirstKingdom() TO CardInfo:LastKingdom():
+                IF ENTRY(i, pcCards) = STRING(CardKind:GetEnum(card)) THEN known = TRUE.
+            END.
+            IF NOT known OR LOOKUP(ENTRY(i, pcCards), pcCards) < i THEN RETURN FALSE.
+        END.
+        RETURN TRUE.
+    END METHOD.
+
+    /* Counts a change, and writes the choices where they are kept. */
+    METHOD PRIVATE VOID Changed():
+        VAR INTEGER seat.
+        Version = Version + 1.
+        IF NOT VALID-OBJECT(mSettings) THEN RETURN.
+        mSettings:SetInteger("dominion.setup.opponents", Opponents).
+        DO seat = 2 TO 4:
+            mSettings:SetInteger("dominion.setup.level" + STRING(seat), INTEGER(mLevel[seat])).
+        END.
+        mSettings:SetInteger("dominion.setup.pace", INTEGER(Pace)).
+        mSettings:SetInteger("dominion.setup.animation", INTEGER(Animation)).
+        mSettings:SetInteger("dominion.setup.kingdom", INTEGER(Kingdom)).
+        mSettings:SetString("dominion.setup.drawn", mDrawn).
+        mSettings:SetString("dominion.name", PlayerName).
+        mSettings:Save().
     END METHOD.
 
     METHOD PRIVATE VOID CheckSeat(INPUT piSeat AS INTEGER):

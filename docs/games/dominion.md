@@ -12,6 +12,12 @@ From the repository root, or from the Cookoff (`cookoff.bat`), under Strategy:
 
 Optional entries after the program name: a settings file (`default` for `%APPDATA%\ProGriddle\settings.json`), a number of seconds after which the window closes by itself, and a seed for the game (the last two are for scripted checks). The window takes a few seconds to appear while the card pictures are made.
 
+## Your name and your choices
+
+Click your row on the setup screen to type your name, then press Return (Escape keeps the old one, and a click elsewhere keeps what you typed). A name has up to 12 letters, digits, spaces and hyphens; the first letter of each word is a capital, and Shift gives a capital anywhere else. The opponents' names are not allowed, and an empty name goes back to "You".
+
+Your name and everything chosen on the setup screen (opponents and their levels, kingdom, including the ten last drawn at random, pace, animation and Adapt to me) are kept in the settings for next time.
+
 ## A turn
 
 1. **Action**: you have one action. Click a lit action card to play it. Some cards give more actions.
@@ -74,7 +80,7 @@ Cards slide into play, fly from the deck to your hand, and from the supply to a 
 
 ## Not built yet
 
-- Sound (effects only, no music), saved setup choices and typing your own name.
+- Sound (effects only, no music).
 - The computer players use many of the later cards simply: they do not build around a Chapel, Throne Room or Gardens.
 - A few small movements of the design: the curse puff, the rolling coin count, the hand closing up, the zoom card appearing and the glint on the title.
 

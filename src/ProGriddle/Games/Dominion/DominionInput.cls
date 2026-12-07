@@ -2,7 +2,9 @@
    means on the screen that is up, either a move of the game (through Turn) or a change of the screen state. A move that is not allowed is not
    made, and the hint line says why for two seconds. It implements IHoverInput so that the card under the pointer can be shown at full size.
    The keys: Space or Return goes on (start, end the phase, confirm), E ends the phase, T plays the treasures, D shows the cards, H the help,
-   P or Escape pauses or goes back, 1 and 2 answer a question with two answers. */
+   P or Escape pauses or goes back, 1 and 2 answer a question with two answers.
+   While a name is being typed on the setup screen every key goes to the name: Return keeps it, Escape does not, and a click elsewhere keeps
+   it if it will do. A letter that starts a word is a capital, and so is one typed with Shift (it implements IModifierKeys for that). */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
 USING ProGriddle.Engine.*.
@@ -10,13 +12,17 @@ USING ProGriddle.Games.Dominion.*.
 
 BLOCK-LEVEL ON ERROR UNDO, THROW.
 
-CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHoverInput:
+CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHoverInput, IModifierKeys:
 
     VAR PRIVATE DominionGame mGame.
     VAR PRIVATE DominionUi mUi.
     /* what the click being handled was on, so a refusal can shake it */
     VAR PRIVATE DominionTarget mClicked.
     VAR PRIVATE INTEGER mClickedIndex.
+
+    DEFINE PUBLIC PROPERTY ShiftDown AS LOGICAL NO-UNDO
+        GET.
+        SET.
 
     DEFINE PUBLIC PROPERTY StatusText AS CHARACTER NO-UNDO
         GET():
@@ -91,6 +97,11 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         target = DominionHits:TargetAt(mGame, mUi, piX, piY, OUTPUT found).
         mClicked = target.
         mClickedIndex = found.
+        IF mUi:EditingName AND target <> DominionTarget:NameBox THEN
+        DO:
+            IF LENGTH(mUi:Choices:NameRefusal(mUi:NameDraft)) = 0 THEN mUi:Choices:SetPlayerName(mUi:NameDraft).
+            mUi:EditingName = FALSE.
+        END.
         IF mUi:Mode = DominionMode:Title THEN mUi:Mode = DominionMode:Setup.
         ELSE
             CASE target:
@@ -107,6 +118,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
                 WHEN DominionTarget:KingdomChip THEN mUi:Choices:ChooseKingdom(DominionKingdom:GetEnum(found), mGame:World:Dice).
                 WHEN DominionTarget:AdaptChip THEN mUi:Choices:Adaptive = NOT mUi:Choices:Adaptive.
                 WHEN DominionTarget:AnimationChip THEN mUi:Choices:Animation = DominionAnimation:GetEnum(found).
+                WHEN DominionTarget:NameBox THEN EditName().
             END CASE.
         mUi:Follow(mGame).
     END METHOD.
@@ -115,6 +127,11 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         VAR LOGICAL used = TRUE.
         mClicked = DominionTarget:Nothing.
         mUi:Follow(mGame).
+        IF mUi:EditingName THEN
+        DO:
+            TypeName(pcKey).
+            RETURN TRUE.
+        END.
         CASE mUi:Mode:
             WHEN DominionMode:Title THEN
                 CASE pcKey:
@@ -159,6 +176,50 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         END CASE.
         mUi:Follow(mGame).
         RETURN used.
+    END METHOD.
+
+    METHOD PRIVATE VOID EditName():
+        IF mUi:EditingName THEN RETURN.
+        mUi:NameDraft = (IF mUi:Choices:PlayerName = "You" THEN "" ELSE mUi:Choices:PlayerName).
+        mUi:EditingName = TRUE.
+    END METHOD.
+
+    /* One key of a name being typed. Keys with no character to give are ignored. */
+    METHOD PRIVATE VOID TypeName(INPUT pcKey AS CHARACTER):
+        VAR CHARACTER draft = mUi:NameDraft.
+        VAR CHARACTER typed = "".
+        VAR CHARACTER reason.
+        VAR LOGICAL opensWord = TRUE.
+        IF LENGTH(draft) > 0 THEN opensWord = LOOKUP(STRING(ASC(SUBSTRING(draft, LENGTH(draft), 1))), "32,45") > 0.
+        CASE pcKey:
+            WHEN "Return" OR WHEN "Enter" THEN
+            DO:
+                reason = mUi:Choices:NameRefusal(draft).
+                IF LENGTH(reason) > 0 THEN mUi:Say(reason, 2000).
+                ELSE
+                DO:
+                    mUi:Choices:SetPlayerName(draft).
+                    mUi:EditingName = FALSE.
+                END.
+            END.
+            WHEN "Escape" THEN mUi:EditingName = FALSE.
+            WHEN "Back" THEN
+                IF LENGTH(draft) > 0 THEN mUi:NameDraft = SUBSTRING(draft, 1, LENGTH(draft) - 1).
+            WHEN "Space" THEN
+                IF NOT opensWord THEN typed = " ".
+            WHEN "OemMinus" OR WHEN "Subtract" THEN
+                IF NOT opensWord THEN typed = "-".
+            OTHERWISE
+            DO:
+                IF LENGTH(pcKey) = 1 AND INDEX("ABCDEFGHIJKLMNOPQRSTUVWXYZ", pcKey) > 0 THEN
+                    typed = (IF opensWord OR ShiftDown THEN CAPS(pcKey) ELSE LC(pcKey)).
+                ELSE IF LENGTH(pcKey) = 2 AND pcKey BEGINS "D" AND INDEX("0123456789", SUBSTRING(pcKey, 2, 1)) > 0 THEN
+                    typed = SUBSTRING(pcKey, 2, 1).
+                ELSE IF LENGTH(pcKey) = 7 AND pcKey BEGINS "NumPad" THEN
+                    typed = SUBSTRING(pcKey, 7, 1).
+            END.
+        END CASE.
+        IF LENGTH(typed) > 0 AND LENGTH(draft) < DominionRules:NameLength() THEN mUi:NameDraft = draft + typed.
     END METHOD.
 
     METHOD PRIVATE LOGICAL TableKey(INPUT pcKey AS CHARACTER):

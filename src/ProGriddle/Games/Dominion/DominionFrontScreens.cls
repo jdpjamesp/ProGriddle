@@ -157,8 +157,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
             mWidgets:Box(25, y + 1, 4, 52, mWidgets:Shade(DominionRow:GetEnum("Seat" + STRING(seat)), 3)).
             IF seat = 1 THEN
             DO:
-                DrawFace(DominionFace:You, seat, 36, y + 13).
-                mBank:DrawText(mCanvas, TRUE, "YOU", 74, y + 20, mWidgets:Hue(DominionTint:Text), 2).
+                DrawName(y).
             END.
             ELSE
             DO:
@@ -196,6 +195,21 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         END.
         DrawPageButton(DominionButton:Back, "BACK", FALSE, 1).
         DrawPageButton(DominionButton:StartGame, "START GAME", TRUE, 2).
+    END METHOD.
+
+    /* The human's row of the setup screen: the name, or the name being typed with a cursor after it, and under it what to do. */
+    METHOD PRIVATE VOID DrawName(INPUT piY AS INTEGER):
+        VAR DominionBox box = DominionPages:NameBox().
+        VAR CHARACTER shown = CAPS((IF mUi:EditingName THEN mUi:NameDraft ELSE mUi:Choices:PlayerName)).
+        VAR CHARACTER advice = "CLICK TO CHANGE YOUR NAME".
+        VAR LOGICAL warned = (mUi:EditingName AND mUi:HasHint()).
+        DrawFace(DominionFace:You, 1, 36, piY + 13).
+        IF mUi:EditingName THEN advice = (IF warned THEN mUi:HintText ELSE "TYPE A NAME, THEN PRESS ENTER").
+        IF mUi:EditingName OR mUi:HoverTarget = DominionTarget:NameBox THEN
+            mWidgets:Ring(box:X, box:Y, box:Wide, box:High, mWidgets:Shade(DominionRow:Lit, 3), 0, FALSE).
+        mBank:DrawText(mCanvas, TRUE, shown, 74, piY + 10, mWidgets:Hue(DominionTint:Text), 2).
+        IF mUi:EditingName THEN mWidgets:Box(74 + CardText:BigWidth(shown, 2) + 2, piY + 10, 2, 16, mWidgets:Hue(DominionTint:TextHi)).
+        mBank:DrawText(mCanvas, TRUE, advice, 74, piY + 36, mWidgets:Hue((IF warned THEN DominionTint:TextWarn ELSE DominionTint:TextDim)), 1).
     END METHOD.
 
     /* A row of the end screen: the player, what they own and their points. */

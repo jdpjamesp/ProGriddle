@@ -22,6 +22,11 @@ CLASS ProGriddle.Games.Dominion.DominionRules FINAL:
         RETURN 3.
     END METHOD.
 
+    /* The most characters a player's name has, which is what fits on a plate. */
+    METHOD PUBLIC STATIC INTEGER NameLength():
+        RETURN 12.
+    END METHOD.
+
     /* Kingdom piles in a game. */
     METHOD PUBLIC STATIC INTEGER KingdomSize():
         RETURN 10.

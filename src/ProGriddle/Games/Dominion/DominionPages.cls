@@ -53,6 +53,11 @@ CLASS ProGriddle.Games.Dominion.DominionPages FINAL:
         RETURN NEW DominionBox(110 + 44 * (piOpponents - 1), 56, 40, 18).
     END METHOD.
 
+    /* The human's row on the setup screen, which is clicked to type a name. */
+    METHOD PUBLIC STATIC DominionBox NameBox():
+        RETURN NEW DominionBox(24, 84, 356, 54).
+    END METHOD.
+
     /* The chip for a level (1 to 3) of the opponent in a seat (2 to 4). */
     METHOD PUBLIC STATIC DominionBox LevelChip(INPUT piSeat AS INTEGER, INPUT piLevel AS INTEGER):
         RETURN NEW DominionBox(74 + 62 * (piLevel - 1), 84 + 62 * (piSeat - 1) + 30, 58, 18).

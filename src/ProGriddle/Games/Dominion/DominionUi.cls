@@ -27,6 +27,22 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
         GET.
         PRIVATE SET.
 
+    /* True while the human is typing a name on the setup screen. */
+    DEFINE PUBLIC PROPERTY EditingName AS LOGICAL NO-UNDO
+        GET.
+        SET(INPUT plEditing AS LOGICAL):
+            EditingName = plEditing.
+            Version = Version + 1.
+        END SET.
+
+    /* The name as typed so far. */
+    DEFINE PUBLIC PROPERTY NameDraft AS CHARACTER NO-UNDO
+        GET.
+        SET(INPUT pcDraft AS CHARACTER):
+            NameDraft = pcDraft.
+            Version = Version + 1.
+        END SET.
+
     /* The screen the help and the card details go back to. */
     DEFINE PUBLIC PROPERTY ReturnMode AS DominionMode NO-UNDO
         GET.

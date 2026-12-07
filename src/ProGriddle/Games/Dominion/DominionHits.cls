@@ -62,6 +62,11 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
                 RETURN DominionTarget:OpponentChip.
             END.
         END.
+        IF DominionPages:NameBox():Holds(piX, piY) THEN
+        DO:
+            piIndex = 1.
+            RETURN DominionTarget:NameBox.
+        END.
         DO seat = 2 TO poUi:Choices:Opponents + 1:
             DO i = 1 TO 3:
                 IF DominionPages:LevelChip(seat, i):Holds(piX, piY) THEN

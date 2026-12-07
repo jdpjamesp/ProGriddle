@@ -148,6 +148,11 @@ DO ON ERROR UNDO, THROW:
                 END.
             END CASE.
         END.
+        WHEN "naming" THEN DO:
+            ui:Mode = DominionMode:Setup.
+            ui:EditingName = TRUE.
+            ui:NameDraft = "James".
+        END.
         WHEN "random" THEN DO:
             ui:Mode = DominionMode:Setup.
             ui:Choices:ChooseKingdom(DominionKingdom:RandomTen, NEW SeededRandom(11)).
