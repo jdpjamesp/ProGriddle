@@ -123,6 +123,19 @@ DO ON ERROR UNDO, THROW:
             ui:Mode = DominionMode:GetEnum(scenario).
             ui:Choices:Opponents = 3.
         END.
+        WHEN "adaptive" THEN DO:
+            ui:Mode = DominionMode:Setup.
+            ui:Choices:Opponents = 3.
+            ui:Choices:Adaptive = TRUE.
+        END.
+        WHEN "rated" THEN DO:
+            ui:Choices:Opponents = 3.
+            ui:Choices:Apply(game, ui, "").
+            DO i = 1 TO 6:
+                game:World:GainCard(1, INTEGER(CardKind:Province)).
+            END.
+            game:World:GameOver = TRUE.
+        END.
         WHEN "viewer" THEN DO:
             ui:Viewing = DominionViewing:Owned.
             ui:ViewerSeat = 2.

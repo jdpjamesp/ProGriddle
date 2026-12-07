@@ -166,7 +166,7 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
     /* Keeps the screen state in step with the game, and is called before every frame. The picks are dropped when the question changes. The
        view goes to the player whose turn it is, or to the human who is being asked something, each time that changes (so a click on a plate
        stays until then). A finished game shows the end screen, and a game started again leaves it. The computer players wait while any screen
-       but the table is on show. While HoldView holds the view it does not move, and the computer players wait. */
+       but the table is on show. While HoldView holds the view it does not move, and the computer players wait. A finished game is rated. */
     METHOD PUBLIC VOID Follow(INPUT poGame AS DominionGame):
         VAR DominionWorld world = poGame:World.
         VAR INTEGER seat.
@@ -188,6 +188,7 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
                 ViewedSeat = seat.
             END.
         END.
+        IF world:GameOver THEN Choices:Rate(poGame).
         IF Mode = DominionMode:Table AND world:GameOver THEN Mode = DominionMode:End.
         ELSE IF Mode = DominionMode:End AND NOT world:GameOver THEN Mode = DominionMode:Table.
         poGame:Held = (Mode <> DominionMode:Table OR NowMs < mHeldUntil).

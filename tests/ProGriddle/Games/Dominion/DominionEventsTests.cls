@@ -46,6 +46,7 @@ CLASS ProGriddle.Games.Dominion.DominionEventsTests:
     METHOD PUBLIC VOID TheRulesRecordPlaysDrawsGainsTrashingAndShuffles():
         VAR DominionWorld world = DominionScene:Table(2).
         VAR INTEGER i.
+        VAR INTEGER estates.
         DominionScene:Fill(world:PlayerAt(1):Hand, "Smithy,Copper").
         DominionScene:Fill(world:PlayerAt(1):Discard, "Estate,Estate,Estate").
         Turn:PlayAction(world, 1).
@@ -58,7 +59,8 @@ CLASS ProGriddle.Games.Dominion.DominionEventsTests:
         world:TrashFromHand(1, 1).
         Assert:IsTrue(world:Events:DeedOf(6) = DominionDeed:Trashed).
         Assert:Equals(DominionScene:Card("Copper"), world:Events:CardOf(6)).
-        DO i = 1 TO world:PileCount(DominionScene:Card("Estate")):
+        estates = world:PileCount(DominionScene:Card("Estate")).
+        DO i = 1 TO estates:
             world:GainCard(2, DominionScene:Card("Estate")).
         END.
         Assert:IsTrue(world:Events:DeedOf(world:Events:Latest) = DominionDeed:PileRanOut).

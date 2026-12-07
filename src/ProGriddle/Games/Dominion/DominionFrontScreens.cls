@@ -165,10 +165,12 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
                 DrawFace(choices:FaceOf(seat), seat, 36, y + 13).
                 mBank:DrawText(mCanvas, TRUE, CAPS(choices:NameOf(seat)), 74, y + 8, mWidgets:Hue(DominionTint:Text), 2).
                 DO i = 1 TO 3:
-                    DrawChip(DominionPages:LevelChip(seat, i), CAPS(STRING(DominionLevel:GetEnum(i))), INTEGER(choices:LevelOf(seat)) = i).
+                    DrawChip(DominionPages:LevelChip(seat, i), (IF choices:Adaptive THEN ENTRY(i, "GENTLE,EVEN,STRETCH") ELSE CAPS(STRING(DominionLevel:GetEnum(i)))), INTEGER(choices:LevelOf(seat)) = i).
                 END.
             END.
         END.
+        DrawChip(DominionPages:AdaptChip(), "ADAPT TO ME", choices:Adaptive).
+        mBank:DrawText(mCanvas, TRUE, SUBSTITUTE("YOUR RATING &1 OF 100, GAMES &2", choices:Rating:Level, choices:Rating:Games), 28, 329, mWidgets:Hue(DominionTint:TextDim), 1).
         mWidgets:Panel(400, 40, 384, 300, "THE KINGDOM", 3).
         DO i = 0 TO CardInfo:LastKingdom() - CardInfo:FirstKingdom():
             cardX = 414 + 72 * (i MODULO 5).
@@ -241,6 +243,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
                 END.
             END.
         END.
+        mBank:DrawTextCentred(mCanvas, TRUE, mUi:Choices:RatingLine(world), 0, 800, 452, mWidgets:Hue(DominionTint:Text), 1).
         DrawConfetti().
         DrawPageButton(DominionButton:SeeDecks, "SEE DECKS", FALSE, 1).
         DrawPageButton(DominionButton:PlayAgain, "PLAY AGAIN", TRUE, 1).

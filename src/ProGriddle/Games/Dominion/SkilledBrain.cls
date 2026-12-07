@@ -1,0 +1,190 @@
+/* A computer player (an IBrain) with a strength from 0 to 100. At 100 it plays a sound game: money first, a few drawing and attacking cards in
+   proportion to the size of its deck, victory cards at the right time, and never ending the game while it is behind. Below that it slips, the
+   more often the lower it is: instead of the sound buy it takes any card it can pay for (or nothing), and now and then it plays whatever
+   action comes first in its hand. At 0 that is about two buys in three. Its answers to cards' questions are those of BigMoneyBrain. The slips
+   come from the random source given; at 100 it uses none. It reads the world and never changes it. */
+USING Progress.Lang.*.
+USING ProGriddle.Core.*.
+USING ProGriddle.Games.Dominion.*.
+
+BLOCK-LEVEL ON ERROR UNDO, THROW.
+
+CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
+
+    VAR PRIVATE IRandom mDice.
+    VAR PRIVATE BigMoneyBrain mAnswers.
+
+    DEFINE PUBLIC PROPERTY Skill AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    CONSTRUCTOR PUBLIC SkilledBrain(INPUT piSkill AS INTEGER, INPUT poDice AS IRandom):
+        IF piSkill < 0 OR piSkill > 100 THEN UNDO, THROW NEW GridException("A skill is 0 to 100, not " + STRING(piSkill)).
+        IF NOT VALID-OBJECT(poDice) THEN UNDO, THROW NEW GridException("A skilled player needs a random source").
+        Skill = piSkill.
+        mDice = poDice.
+        mAnswers = NEW BigMoneyBrain("").
+    END CONSTRUCTOR.
+
+    /* The chance in a hundred that a buy is a slip. */
+    METHOD PUBLIC INTEGER SlipChance():
+        RETURN INTEGER(TRUNCATE((100 - Skill) * 65 / 100, 0)).
+    END METHOD.
+
+    METHOD PUBLIC INTEGER ChooseAction(INPUT poWorld AS DominionWorld):
+        VAR CardZone hand = poWorld:PlayerAt(poWorld:ActiveSeat):Hand.
+        VAR INTEGER i.
+        VAR INTEGER rank.
+        VAR INTEGER bestRank = 99.
+        VAR INTEGER bestAt = 0.
+        IF Slips(3) THEN
+            DO i = 1 TO hand:Total:
+                IF CardInfo:IsAction(hand:CardAt(i)) THEN RETURN i.
+            END.
+        DO i = 1 TO hand:Total:
+            IF CardInfo:IsAction(hand:CardAt(i)) THEN
+            DO:
+                rank = PlayRank(hand, hand:CardAt(i)).
+                IF rank < bestRank THEN
+                    ASSIGN bestRank = rank
+                           bestAt = i.
+            END.
+        END.
+        RETURN bestAt.
+    END METHOD.
+
+    METHOD PUBLIC INTEGER ChooseBuy(INPUT poWorld AS DominionWorld):
+        VAR INTEGER wanted.
+        IF Slips(1) THEN RETURN AnyAffordable(poWorld).
+        wanted = SoundBuy(poWorld).
+        IF wanted <> ? AND LosesByEnding(poWorld, wanted) THEN
+        DO:
+            /* take something that leaves the game going */
+            wanted = FirstOf(poWorld, "Duchy,Gold,Silver,Estate").
+            IF wanted <> ? AND LosesByEnding(poWorld, wanted) THEN wanted = ?.
+        END.
+        RETURN wanted.
+    END METHOD.
+
+    METHOD PUBLIC CHARACTER Answer(INPUT poWorld AS DominionWorld):
+        RETURN mAnswers:Answer(poWorld).
+    END METHOD.
+
+    /* True when this choice is to be a slip. piPer divides the chance: playing cards is slipped less often than buying them. */
+    METHOD PRIVATE LOGICAL Slips(INPUT piPer AS INTEGER):
+        VAR INTEGER chance = TRUNCATE(SlipChance() / piPer, 0).
+        IF chance < 1 THEN RETURN FALSE.
+        RETURN mDice:NextInt(100) < chance.
+    END METHOD.
+
+    /* Any card it can pay for but a Curse, or nothing, all as likely. */
+    METHOD PRIVATE INTEGER AnyAffordable(INPUT poWorld AS DominionWorld):
+        VAR INTEGER[40] found.
+        VAR INTEGER howMany.
+        VAR INTEGER i.
+        VAR INTEGER card.
+        VAR INTEGER pick.
+        DO i = 1 TO poWorld:SupplyTotal:
+            card = poWorld:SupplyCardAt(i).
+            IF card <> INTEGER(CardKind:Curse) AND poWorld:PileCount(card) > 0 AND CardInfo:Cost(card) <= poWorld:Coins THEN
+            DO:
+                howMany = howMany + 1.
+                found[howMany] = card.
+            END.
+        END.
+        pick = mDice:NextInt(howMany + 1).
+        IF pick = howMany THEN RETURN ?.
+        RETURN found[pick + 1].
+    END METHOD.
+
+    /* The card a sound player buys now, or unknown for none. */
+    METHOD PRIVATE INTEGER SoundBuy(INPUT poWorld AS DominionWorld):
+        VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
+        VAR INTEGER coins = poWorld:Coins.
+        VAR INTEGER provincesLeft = poWorld:PileCount(INTEGER(CardKind:Province)).
+        /* a few cards that use up the action: one, and one more for every 18 cards owned */
+        VAR LOGICAL roomForMore.
+        roomForMore = Terminals(who) < 1 + TRUNCATE(who:OwnedTotal() / 18, 0).
+        IF coins >= 8 THEN
+        DO:
+            /* a Province too early, with nothing but Copper to pay for the next one, clogs the deck */
+            IF who:OwnedCount(INTEGER(CardKind:Gold)) = 0 AND who:OwnedCount(INTEGER(CardKind:Silver)) < 3 AND provincesLeft > 6 THEN
+                RETURN FirstOf(poWorld, "Gold,Province").
+            RETURN FirstOf(poWorld, "Province,Duchy,Gold").
+        END.
+        IF coins >= 6 THEN RETURN FirstOf(poWorld, (IF provincesLeft <= 4 THEN "Duchy,Gold" ELSE "Gold,Silver")).
+        IF coins = 5 THEN
+        DO:
+            IF provincesLeft <= 4 THEN RETURN FirstOf(poWorld, "Duchy,Silver").
+            IF who:OwnedCount(INTEGER(CardKind:Market)) < 6 AND InStock(poWorld, "Market") THEN RETURN INTEGER(CardKind:Market).
+            IF roomForMore AND InStock(poWorld, "CouncilRoom") THEN RETURN INTEGER(CardKind:CouncilRoom).
+            RETURN FirstOf(poWorld, "Silver").
+        END.
+        IF coins = 4 THEN
+        DO:
+            IF roomForMore AND provincesLeft > 3 THEN
+            DO:
+                IF who:OwnedCount(INTEGER(CardKind:Militia)) < 1 AND InStock(poWorld, "Militia") THEN RETURN INTEGER(CardKind:Militia).
+                IF who:OwnedCount(INTEGER(CardKind:Smithy)) < 2 AND InStock(poWorld, "Smithy") THEN RETURN INTEGER(CardKind:Smithy).
+            END.
+            RETURN FirstOf(poWorld, "Silver").
+        END.
+        IF coins = 3 THEN RETURN FirstOf(poWorld, (IF provincesLeft <= 2 THEN "Estate,Silver" ELSE "Silver")).
+        IF coins = 2 AND provincesLeft <= 3 THEN RETURN FirstOf(poWorld, "Estate").
+        RETURN ?.
+    END METHOD.
+
+    METHOD PRIVATE LOGICAL InStock(INPUT poWorld AS DominionWorld, INPUT pcCard AS CHARACTER):
+        RETURN poWorld:PileCount(INTEGER(CardKind:GetEnum(pcCard))) > 0.
+    END METHOD.
+
+    /* The first of a list of card names that is in stock and can be paid for, or unknown. */
+    METHOD PRIVATE INTEGER FirstOf(INPUT poWorld AS DominionWorld, INPUT pcCards AS CHARACTER):
+        VAR INTEGER i.
+        VAR INTEGER card.
+        DO i = 1 TO NUM-ENTRIES(pcCards):
+            card = INTEGER(CardKind:GetEnum(ENTRY(i, pcCards))).
+            IF poWorld:PileCount(card) > 0 AND CardInfo:Cost(card) <= poWorld:Coins THEN RETURN card.
+        END.
+        RETURN ?.
+    END METHOD.
+
+    /* The cards owned that use up the one action and give none back. */
+    METHOD PRIVATE INTEGER Terminals(INPUT poPlayer AS DominionPlayer):
+        RETURN poPlayer:OwnedCount(INTEGER(CardKind:Smithy)) + poPlayer:OwnedCount(INTEGER(CardKind:Militia))
+             + poPlayer:OwnedCount(INTEGER(CardKind:CouncilRoom)) + poPlayer:OwnedCount(INTEGER(CardKind:Moat))
+             + poPlayer:OwnedCount(INTEGER(CardKind:Woodcutter)) + poPlayer:OwnedCount(INTEGER(CardKind:Workshop))
+             + poPlayer:OwnedCount(INTEGER(CardKind:Remodel)).
+    END METHOD.
+
+    /* True when buying the card would end the game with another player ahead. */
+    METHOD PRIVATE LOGICAL LosesByEnding(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
+        VAR INTEGER mine.
+        VAR INTEGER seat.
+        IF poWorld:PileCount(piCard) <> 1 THEN RETURN FALSE.
+        IF piCard <> INTEGER(CardKind:Province) AND poWorld:EmptyPiles() < DominionRules:EmptyPilesToEnd() - 1 THEN RETURN FALSE.
+        mine = Scoring:ScoreOf(poWorld, poWorld:ActiveSeat) + CardInfo:Points(piCard).
+        DO seat = 1 TO poWorld:PlayerCount:
+            IF seat <> poWorld:ActiveSeat AND Scoring:ScoreOf(poWorld, seat) > mine THEN RETURN TRUE.
+        END.
+        RETURN FALSE.
+    END METHOD.
+
+    /* Which action to play first: those that give actions back, then the strongest of the others. A Cellar with nothing to swap and a Remodel
+       with nothing worth losing wait. */
+    METHOD PRIVATE INTEGER PlayRank(INPUT poHand AS CardZone, INPUT piCard AS INTEGER):
+        CASE CardKind:GetEnum(piCard):
+            WHEN CardKind:Village THEN RETURN 1.
+            WHEN CardKind:Market THEN RETURN 2.
+            WHEN CardKind:Cellar THEN RETURN 3.
+            WHEN CardKind:Militia THEN RETURN 4.
+            WHEN CardKind:CouncilRoom THEN RETURN 5.
+            WHEN CardKind:Smithy THEN RETURN 6.
+            WHEN CardKind:Moat THEN RETURN 7.
+            WHEN CardKind:Woodcutter THEN RETURN 8.
+            WHEN CardKind:Workshop THEN RETURN 9.
+            OTHERWISE RETURN 10.
+        END CASE.
+    END METHOD.
+
+END CLASS.

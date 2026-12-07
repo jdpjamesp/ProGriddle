@@ -57,6 +57,14 @@ The computer pace (slow, normal, fast, instant) is chosen on the setup screen.
 
 Seven basic cards (Copper, Silver, Gold, Estate, Duchy, Province, Curse) and ten kingdom cards: Cellar, Moat, Village, Woodcutter, Workshop, Smithy, Militia, Remodel, Market and Council Room. The rules as built are in `docs/design/dominion-rules.md`.
 
+## The opponents
+
+Dominique, Valdomiro and Radomir all know the same game: money first, a Market or two, a Militia or a Smithy or two in proportion to the deck, victory cards at the right time, and never ending the game while behind. They differ in how often they slip and buy something else. Their strength is a number from 0 to 100: 25 for Easy, 55 for Medium and 90 for Hard.
+
+**Adapt to me** (a switch on the setup screen, off at first) sets their strength from your rating instead. Dominique plays 12 below it (Gentle), Valdomiro at it (Even) and Radomir 12 above it (Stretch). Your rating starts at 40 and is updated after every game you finish, whether adapting or not: beating a strong opponent raises it more than beating a weak one, in big steps at first and small ones later. A game you leave early does not count. It is kept in the settings.
+
+The strengths are measured with `tools/brain-arena.p` (600 to 800 games a pairing, two players): each step of 20 wins 75 to 81 games in 100 against the step below, and 100 wins about 59 against Big Money with a Smithy.
+
 ## Animations
 
 Cards slide into play, fly from the deck to your hand, and from the supply to a discard pile with a sparkle. A shuffle riffles, a trashed card crumbles, an emptied pile flashes, a refused click shakes, and a banner says whose turn it is. When you end your turn your new hand is dealt before the view moves on. The title deals its cards and the winner gets confetti. The setup screen has Full, Short (twice as fast) and Off.
@@ -64,7 +72,6 @@ Cards slide into play, fly from the deck to your hand, and from the supply to a 
 ## Not built yet
 
 - The other 14 kingdom cards, so every game uses the same ten, and the design's kingdom presets are left out.
-- Stronger computer players. The three levels differ only in what they buy, and their order of strength has not been measured.
 - Sound, saved setup choices and typing your own name.
 - A few small movements of the design: the curse puff (no card gives curses yet), the rolling coin count, the hand closing up, the zoom card appearing and the glint on the title.
 
@@ -75,6 +82,7 @@ Cards slide into play, fly from the deck to your hand, and from the supply to a 
 | `DominionGame`, `DominionWorld`, `Turn` | the rules, with no screen; the game is an `IRealTimeGame` whose clock paces the computers |
 | `DominionUi`, `DominionChoices` | what the screen remembers, and the setup of the next game |
 | `DominionPainter` | draws a screen only when something it shows has changed |
+| `SkilledBrain`, `DominionRating` | a computer player with a strength, and your rating |
 | `DominionEvents`, `DominionEffects` | the rules record what moved, and the effects turn that into timed moves on the game's clock |
 | `DominionTable`, `DominionDialogs`, `DominionFrontScreens`, `DominionInfoScreens` | the screens |
 | `DominionInput`, `DominionHits` | the mouse and keys |

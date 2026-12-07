@@ -9,7 +9,8 @@
    Optional entries after the program name: the settings file ("default" for %APPDATA%\ProGriddle\settings.json), a number of seconds after
    which the window closes by itself (for scripted checks), and a seed for the game (for scripted checks).
 
-   Settings keys: dominion.window.* (the window's size and place).
+   Settings keys: dominion.window.* (the window's size and place), dominion.rating.* and dominion.adapt (your rating and whether the opponents
+   adapt to it).
 
    The picture is drawn by DominionPainter on a pixel canvas of 800 x 480, and the window is made the shape of it, up to 2 pixels to a pixel
    where the screen is big enough. The clock moves the computer players and the card under the pointer. The painter makes its card pictures
@@ -50,6 +51,7 @@ DO ON ERROR UNDO, THROW:
     oClock:Interval = 30.
     oGame = NEW DominionGame(NEW SeededRandom(iSeed)).
     oUi = NEW DominionUi().
+    oUi:Choices:UseRating(NEW DominionRating(oSettings)).
     oUi:Mode = DominionMode:Title.
 
     /* the picture is drawn by the painter on a canvas of its own, and the view shows that canvas in direct colour, with no grid lines */

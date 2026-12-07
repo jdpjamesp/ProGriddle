@@ -104,6 +104,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
                 WHEN DominionTarget:OpponentChip THEN mUi:Choices:Opponents = found.
                 WHEN DominionTarget:LevelChip THEN mUi:Choices:SetLevel(INTEGER(TRUNCATE(found / 10, 0)), DominionLevel:GetEnum(found MODULO 10)).
                 WHEN DominionTarget:PaceChip THEN mUi:Choices:Pace = DominionPace:GetEnum(found).
+                WHEN DominionTarget:AdaptChip THEN mUi:Choices:Adaptive = NOT mUi:Choices:Adaptive.
                 WHEN DominionTarget:AnimationChip THEN mUi:Choices:Animation = DominionAnimation:GetEnum(found).
             END CASE.
         mUi:Follow(mGame).
@@ -341,9 +342,14 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
             WHEN DominionButton:StartGame THEN mUi:Choices:Apply(mGame, mUi, "").
             WHEN DominionButton:PlayAgain THEN
             DO:
-                mGame:Initialise().
-                mUi:ForgetGame().
-                mUi:Mode = DominionMode:Table.
+                /* adapting opponents are seated again, at the strength the last game left */
+                IF mUi:Choices:Adaptive THEN mUi:Choices:Apply(mGame, mUi, "").
+                ELSE
+                DO:
+                    mGame:Initialise().
+                    mUi:ForgetGame().
+                    mUi:Mode = DominionMode:Table.
+                END.
             END.
         END CASE.
     END METHOD.
