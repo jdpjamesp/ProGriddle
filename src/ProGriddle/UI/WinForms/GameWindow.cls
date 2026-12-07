@@ -16,7 +16,7 @@
    SetOption, then redraws, since a choice may replace the game's grid, and shows the game's notice.
 
    The game's own keys (IGameInput:HandleKey) are offered every key press first, and told when keys
-   come up, so a real time game can use the arrow keys. An input that also implements IModifierKeys is told
+   come up, so a real time game can use the arrow keys. An input that also implements IHoverInput is told where the pointer is as it moves. An input that also implements IModifierKeys is told
    whether Shift is down before each key. The game's BannerText, such as PAUSED, is
    kept over the board while it is not empty.
 
@@ -544,6 +544,10 @@ CLASS ProGriddle.UI.WinForms.GameWindow INHERITS Form:
         VAR INTEGER cy.
         VAR INTEGER i.
         VAR INTEGER n.
+        IF TYPE-OF(mInput, IHoverInput) THEN DO:
+            IF mView:HitTest(e:X, e:Y, OUTPUT cx, OUTPUT cy) THEN CAST(mInput, IHoverInput):HoverAction(cx, cy).
+            ELSE CAST(mInput, IHoverInput):HoverAction(-1, -1).
+        END.
         IF NOT VALID-OBJECT(mDrag) OR NOT mDownHit THEN RETURN.
         IF NOT mHeld[1] OR mHeld[2] OR mHeld[3] THEN RETURN.
         IF NOT mView:HitTest(e:X, e:Y, OUTPUT cx, OUTPUT cy) THEN RETURN.

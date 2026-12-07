@@ -163,7 +163,8 @@ CLASS ProGriddle.Games.Dominion.DominionGameTests:
         VAR DominionGame early = NEW DominionGame(NEW ScriptedRandom("0")).
         VAR DominionGame game = HumanAndBot().
         Assert:IsFalse(early:Tick(1000)).
-        Assert:Equals(0, early:ClockMs).
+        /* the clock runs before the game is dealt, so the title screen can blink */
+        Assert:Equals(1000, early:ClockMs).
         Assert:IsFalse(game:Tick(1000)).
         Assert:Equals(1000, game:ClockMs).
         game:Paused = TRUE.

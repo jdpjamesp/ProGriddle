@@ -1,0 +1,343 @@
+/* The mouse and keys of Dominion. A click is on a pixel of the painter's canvas: DominionHits says what is there, and this does what that
+   means on the screen that is up, either a move of the game (through Turn) or a change of the screen state. A move that is not allowed is not
+   made, and the hint line says why for two seconds. It implements IHoverInput so that the card under the pointer can be shown at full size.
+   The keys: Space or Return goes on (start, end the phase, confirm), E ends the phase, T plays the treasures, D shows the cards, H the help,
+   P or Escape pauses or goes back, 1 and 2 answer a question with two answers. */
+USING Progress.Lang.*.
+USING ProGriddle.Core.*.
+USING ProGriddle.Engine.*.
+USING ProGriddle.Games.Dominion.*.
+
+BLOCK-LEVEL ON ERROR UNDO, THROW.
+
+CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHoverInput:
+
+    VAR PRIVATE DominionGame mGame.
+    VAR PRIVATE DominionUi mUi.
+
+    DEFINE PUBLIC PROPERTY StatusText AS CHARACTER NO-UNDO
+        GET():
+            IF mGame:World:PlayerCount = 0 OR mUi:Mode = DominionMode:Title OR mUi:Mode = DominionMode:Setup THEN RETURN "Dominion".
+            IF mGame:World:GameOver THEN RETURN "The game is over".
+            RETURN SUBSTITUTE("Turn &1: &2", mGame:World:PlayerAt(mGame:World:ActiveSeat):Turns, mGame:World:PlayerAt(mGame:World:ActiveSeat):PlayerName).
+        END GET.
+
+    DEFINE PUBLIC PROPERTY ChoiceLabel AS CHARACTER NO-UNDO
+        GET.
+
+    DEFINE PUBLIC PROPERTY ChoiceNames AS CHARACTER NO-UNDO
+        GET.
+
+    DEFINE PUBLIC PROPERTY Choice AS CHARACTER NO-UNDO
+        GET.
+        SET(INPUT pcChoice AS CHARACTER):
+            UNDO, THROW NEW GridException("Dominion has no choices to pick from").
+        END SET.
+
+    DEFINE PUBLIC PROPERTY CommandNames AS CHARACTER NO-UNDO
+        GET.
+
+    /* The painter draws every word itself. */
+    DEFINE PUBLIC PROPERTY BannerText AS CHARACTER NO-UNDO
+        GET.
+
+    DEFINE PUBLIC PROPERTY InfoLabel AS CHARACTER NO-UNDO
+        GET.
+
+    DEFINE PUBLIC PROPERTY InfoText AS CHARACTER NO-UNDO
+        GET.
+
+    CONSTRUCTOR PUBLIC DominionInput(INPUT poGame AS DominionGame, INPUT poUi AS DominionUi):
+        IF NOT VALID-OBJECT(poGame) THEN UNDO, THROW NEW GridException("The Dominion input needs a game").
+        IF NOT VALID-OBJECT(poUi) THEN UNDO, THROW NEW GridException("The Dominion input needs the screen state").
+        mGame = poGame.
+        mUi = poUi.
+    END CONSTRUCTOR.
+
+    METHOD PUBLIC CHARACTER TakeNotice():
+        RETURN "".
+    END METHOD.
+
+    METHOD PUBLIC VOID ReleaseKey(INPUT pcKey AS CHARACTER):
+    END METHOD.
+
+    METHOD PUBLIC VOID Perform(INPUT pcCommand AS CHARACTER):
+        UNDO, THROW NEW GridException("Dominion has no command " + pcCommand).
+    END METHOD.
+
+    METHOD PUBLIC VOID TertiaryAction(INPUT piX AS INTEGER, INPUT piY AS INTEGER):
+    END METHOD.
+
+    METHOD PUBLIC VOID HoverAction(INPUT piX AS INTEGER, INPUT piY AS INTEGER):
+        VAR INTEGER found.
+        VAR DominionTarget target = DominionHits:TargetAt(mGame, mUi, piX, piY, OUTPUT found).
+        mUi:Hover(target, (IF target = DominionTarget:Nothing THEN 0 ELSE found)).
+    END METHOD.
+
+    /* A right click looks at the card under the pointer at once. */
+    METHOD PUBLIC VOID SecondaryAction(INPUT piX AS INTEGER, INPUT piY AS INTEGER).
+        HoverAction(piX, piY).
+        mUi:ZoomNow().
+    END METHOD.
+
+    METHOD PUBLIC VOID PrimaryAction(INPUT piX AS INTEGER, INPUT piY AS INTEGER):
+        VAR INTEGER found.
+        VAR DominionTarget target.
+        /* the screen state first catches up with the game, so that a question new since the last frame does not lose the pick this click makes */
+        mUi:Follow(mGame).
+        target = DominionHits:TargetAt(mGame, mUi, piX, piY, OUTPUT found).
+        IF mUi:Mode = DominionMode:Title THEN mUi:Mode = DominionMode:Setup.
+        ELSE
+            CASE target:
+                WHEN DominionTarget:Button THEN Press(DominionButton:GetEnum(found)).
+                WHEN DominionTarget:HandCard THEN ClickHand(found).
+                WHEN DominionTarget:SupplyPile THEN ClickPile(found).
+                WHEN DominionTarget:Plate THEN ClickPlate(found).
+                WHEN DominionTarget:Trash THEN OpenViewer(DominionViewing:Trash, 1, mGame:World:TrashPile:Total).
+                WHEN DominionTarget:DiscardPile THEN OpenViewer(DominionViewing:Discard, mUi:ViewedSeat, mGame:World:PlayerAt(mUi:ViewedSeat):Discard:Total).
+                WHEN DominionTarget:DeckPile THEN Refuse("THE DECK IS FACE DOWN").
+                WHEN DominionTarget:OpponentChip THEN mUi:Choices:Opponents = found.
+                WHEN DominionTarget:LevelChip THEN mUi:Choices:SetLevel(INTEGER(TRUNCATE(found / 10, 0)), DominionLevel:GetEnum(found MODULO 10)).
+                WHEN DominionTarget:PaceChip THEN mUi:Choices:Pace = DominionPace:GetEnum(found).
+            END CASE.
+        mUi:Follow(mGame).
+    END METHOD.
+
+    METHOD PUBLIC LOGICAL HandleKey(INPUT pcKey AS CHARACTER):
+        VAR LOGICAL used = TRUE.
+        mUi:Follow(mGame).
+        CASE mUi:Mode:
+            WHEN DominionMode:Title THEN
+                CASE pcKey:
+                    WHEN "Space" OR WHEN "Return" OR WHEN "Enter" THEN mUi:Mode = DominionMode:Setup.
+                    WHEN "H" THEN OpenPage(DominionMode:Help).
+                    OTHERWISE used = FALSE.
+                END CASE.
+            WHEN DominionMode:Setup THEN
+                CASE pcKey:
+                    WHEN "Space" OR WHEN "Return" OR WHEN "Enter" THEN Press(DominionButton:StartGame).
+                    WHEN "Escape" THEN Press(DominionButton:Back).
+                    WHEN "H" THEN OpenPage(DominionMode:Help).
+                    WHEN "D" THEN OpenPage(DominionMode:Details).
+                    OTHERWISE used = FALSE.
+                END CASE.
+            WHEN DominionMode:Table THEN used = TableKey(pcKey).
+            WHEN DominionMode:Details OR WHEN DominionMode:Help THEN
+                CASE pcKey:
+                    WHEN "Space" OR WHEN "Return" OR WHEN "Enter" OR WHEN "Escape" OR WHEN "D" OR WHEN "H" THEN Press(DominionButton:Back).
+                    OTHERWISE used = FALSE.
+                END CASE.
+            WHEN DominionMode:Paused THEN
+                CASE pcKey:
+                    WHEN "Space" OR WHEN "Return" OR WHEN "Enter" OR WHEN "Escape" OR WHEN "P" THEN Press(DominionButton:Resume).
+                    WHEN "H" THEN Press(DominionButton:Help).
+                    WHEN "D" THEN Press(DominionButton:Details).
+                    OTHERWISE used = FALSE.
+                END CASE.
+            WHEN DominionMode:Viewer THEN
+                CASE pcKey:
+                    WHEN "Space" OR WHEN "Return" OR WHEN "Enter" OR WHEN "Escape" THEN Press(DominionButton:Close).
+                    WHEN "Up" OR WHEN "PageUp" THEN Press(DominionButton:PageUp).
+                    WHEN "Down" OR WHEN "Next" OR WHEN "PageDown" THEN Press(DominionButton:PageDown).
+                    OTHERWISE used = FALSE.
+                END CASE.
+            WHEN DominionMode:End THEN
+                CASE pcKey:
+                    WHEN "Space" OR WHEN "Return" OR WHEN "Enter" THEN Press(DominionButton:PlayAgain).
+                    WHEN "Escape" THEN Press(DominionButton:MainMenu).
+                    OTHERWISE used = FALSE.
+                END CASE.
+        END CASE.
+        mUi:Follow(mGame).
+        RETURN used.
+    END METHOD.
+
+    METHOD PRIVATE LOGICAL TableKey(INPUT pcKey AS CHARACTER):
+        VAR DominionDialog dialog = DominionAsk:DialogOf(mGame).
+        CASE pcKey:
+            WHEN "Space" OR WHEN "Return" OR WHEN "Enter" THEN
+                Press((IF dialog = DominionDialog:NoDialog THEN DominionButton:Main ELSE DominionButton:Confirm)).
+            WHEN "E" THEN Press(DominionButton:Main).
+            WHEN "T" THEN Press(DominionButton:AutoPlay).
+            WHEN "D" THEN OpenPage(DominionMode:Details).
+            WHEN "H" THEN OpenPage(DominionMode:Help).
+            WHEN "P" OR WHEN "Escape" THEN
+            DO:
+                IF pcKey = "Escape" AND LENGTH(mUi:Picks) > 0 THEN mUi:Picks = "".
+                ELSE mUi:Mode = DominionMode:Paused.
+            END.
+            WHEN "D1" OR WHEN "NumPad1" THEN
+                IF dialog = DominionDialog:React OR dialog = DominionDialog:Option THEN Press(DominionButton:Confirm).
+            WHEN "D2" OR WHEN "NumPad2" THEN
+                IF dialog = DominionDialog:React OR dialog = DominionDialog:Option THEN Press(DominionButton:Skip).
+            OTHERWISE RETURN FALSE.
+        END CASE.
+        RETURN TRUE.
+    END METHOD.
+
+    METHOD PRIVATE VOID Refuse(INPUT pcReason AS CHARACTER):
+        mUi:Say(pcReason, 2000).
+    END METHOD.
+
+    /* Opens the help or the card details, to come back to the screen that is up now. */
+    METHOD PRIVATE VOID OpenPage(INPUT poPage AS DominionMode):
+        mUi:ReturnMode = mUi:Mode.
+        mUi:ShowBasics = FALSE.
+        mUi:Mode = poPage.
+    END METHOD.
+
+    METHOD PRIVATE VOID OpenViewer(INPUT poViewing AS DominionViewing, INPUT piSeat AS INTEGER, INPUT piTotal AS INTEGER):
+        IF piTotal = 0 THEN
+        DO:
+            Refuse("THERE IS NOTHING THERE YET").
+            RETURN.
+        END.
+        mUi:Viewing = poViewing.
+        mUi:ViewerSeat = piSeat.
+        mUi:ViewerPage = 1.
+        mUi:ReturnMode = mUi:Mode.
+        mUi:Mode = DominionMode:Viewer.
+    END METHOD.
+
+    METHOD PRIVATE VOID ClickPlate(INPUT piSeat AS INTEGER):
+        IF mUi:Mode = DominionMode:End THEN OpenViewer(DominionViewing:Owned, piSeat, 1).
+        ELSE mUi:ViewedSeat = piSeat.
+    END METHOD.
+
+    /* Why the human cannot act now, or empty when it is their turn and nothing is waiting. */
+    METHOD PRIVATE CHARACTER NotYourMove():
+        VAR DominionWorld world = mGame:World.
+        IF mGame:AwaitingHuman() AND NOT VALID-OBJECT(world:Pending) THEN RETURN "".
+        RETURN "WAIT FOR " + CAPS(world:PlayerAt(world:ActorSeat()):PlayerName) + " TO FINISH".
+    END METHOD.
+
+    METHOD PRIVATE VOID ClickHand(INPUT piPlace AS INTEGER):
+        VAR DominionWorld world = mGame:World.
+        VAR INTEGER card = world:PlayerAt(mUi:ViewedSeat):Hand:CardAt(piPlace).
+        VAR CHARACTER reason.
+        IF DominionAsk:DialogOf(mGame) = DominionDialog:FromHand THEN
+        DO:
+            TogglePick(piPlace).
+            RETURN.
+        END.
+        reason = NotYourMove().
+        IF LENGTH(reason) > 0 THEN Refuse(reason).
+        ELSE IF CardInfo:IsAction(card) THEN
+        DO:
+            IF world:Phase <> TurnPhase:Acting THEN Refuse("ACTIONS ARE PLAYED BEFORE YOU BUY").
+            ELSE IF world:Actions < 1 THEN Refuse("YOU HAVE NO ACTIONS LEFT").
+            ELSE Turn:PlayAction(world, piPlace).
+        END.
+        ELSE IF CardInfo:IsTreasure(card) THEN
+        DO:
+            IF world:Phase = TurnPhase:Acting THEN Refuse("END ACTIONS FIRST, THEN PLAY TREASURES").
+            ELSE Turn:PlayTreasure(world, piPlace).
+        END.
+        ELSE Refuse(CAPS(CardInfo:Title(card)) + " CANNOT BE PLAYED").
+    END METHOD.
+
+    /* Picks a card of the hand for the question, or takes it back. Where one card is wanted, another click moves the pick. */
+    METHOD PRIVATE VOID TogglePick(INPUT piPlace AS INTEGER):
+        VAR PendingChoice asked = mGame:World:Pending.
+        VAR CHARACTER chosen = mUi:Picks.
+        VAR INTEGER pickedAt = LOOKUP(STRING(piPlace), chosen).
+        VAR INTEGER i.
+        VAR CHARACTER kept.
+        IF pickedAt > 0 THEN
+        DO:
+            DO i = 1 TO NUM-ENTRIES(chosen):
+                IF i <> pickedAt THEN kept = kept + (IF LENGTH(kept) = 0 THEN "" ELSE ",") + ENTRY(i, chosen).
+            END.
+            mUi:Picks = kept.
+        END.
+        ELSE IF asked:MaxPicks = 1 THEN mUi:Picks = STRING(piPlace).
+        ELSE IF Picks:Entries(chosen) >= asked:MaxPicks THEN Refuse("THAT IS AS MANY AS YOU MAY PICK").
+        ELSE mUi:Picks = chosen + (IF LENGTH(chosen) = 0 THEN "" ELSE ",") + STRING(piPlace).
+    END METHOD.
+
+    METHOD PRIVATE VOID ClickPile(INPUT piCard AS INTEGER):
+        VAR DominionWorld world = mGame:World.
+        VAR CHARACTER reason.
+        VAR CHARACTER panelName = CAPS(CardInfo:Title(piCard)).
+        IF DominionAsk:DialogOf(mGame) = DominionDialog:FromSupply THEN
+        DO:
+            IF world:PileCount(piCard) < 1 THEN Refuse("THAT PILE IS EMPTY").
+            ELSE IF CardInfo:Cost(piCard) > world:Pending:Allowance THEN Refuse(panelName + " COSTS TOO MUCH").
+            ELSE Answer(STRING(piCard)).
+            RETURN.
+        END.
+        reason = NotYourMove().
+        IF LENGTH(reason) > 0 THEN Refuse(reason).
+        ELSE IF world:Phase = TurnPhase:Acting THEN Refuse("END ACTIONS BEFORE YOU BUY").
+        ELSE IF world:Buys < 1 THEN Refuse("YOU HAVE NO BUYS LEFT").
+        ELSE IF world:PileCount(piCard) < 1 THEN Refuse("THAT PILE IS EMPTY").
+        ELSE IF CardInfo:Cost(piCard) > world:Coins THEN Refuse(SUBSTITUTE("&1 COSTS &2, YOU HAVE &3", panelName, CardInfo:Cost(piCard), world:Coins)).
+        ELSE Turn:Buy(world, piCard).
+    END METHOD.
+
+    METHOD PRIVATE VOID Answer(INPUT pcPicks AS CHARACTER):
+        Turn:Choose(mGame:World, pcPicks).
+        mUi:Picks = "".
+    END METHOD.
+
+    /* The main button: ends the action phase, or the turn. */
+    METHOD PRIVATE VOID PressMain():
+        VAR CHARACTER reason.
+        IF DominionAsk:DialogOf(mGame) <> DominionDialog:NoDialog THEN RETURN.
+        reason = NotYourMove().
+        IF LENGTH(reason) > 0 THEN Refuse(reason).
+        ELSE IF mGame:World:Phase = TurnPhase:Acting THEN Turn:EndActions(mGame:World).
+        ELSE Turn:EndTurn(mGame:World).
+    END METHOD.
+
+    METHOD PRIVATE VOID PressAutoPlay():
+        VAR CHARACTER reason.
+        IF DominionAsk:DialogOf(mGame) <> DominionDialog:NoDialog THEN RETURN.
+        reason = NotYourMove().
+        IF LENGTH(reason) > 0 THEN Refuse(reason).
+        ELSE Turn:PlayAllTreasures(mGame:World).
+    END METHOD.
+
+    METHOD PRIVATE VOID PressDialog(INPUT poButton AS DominionButton):
+        VAR DominionDialog dialog = DominionAsk:DialogOf(mGame).
+        IF dialog = DominionDialog:NoDialog OR dialog = DominionDialog:FromSupply THEN RETURN.
+        CASE poButton:
+            WHEN DominionButton:Confirm THEN
+            DO:
+                IF NOT DominionAsk:ConfirmEnabled(mGame, mUi) THEN Refuse(DominionAsk:MoreWanted(mGame, mUi)).
+                ELSE Answer((IF dialog = DominionDialog:FromHand THEN mUi:Picks ELSE "1")).
+            END.
+            WHEN DominionButton:Skip THEN
+                IF LENGTH(DominionAsk:SkipLabel(mGame)) > 0 THEN Answer((IF dialog = DominionDialog:FromHand THEN "" ELSE "2")).
+            WHEN DominionButton:Undo THEN mUi:Picks = "".
+        END CASE.
+    END METHOD.
+
+    METHOD PRIVATE VOID Press(INPUT poButton AS DominionButton):
+        CASE poButton:
+            WHEN DominionButton:Confirm OR WHEN DominionButton:Skip OR WHEN DominionButton:Undo THEN PressDialog(poButton).
+            WHEN DominionButton:Main THEN PressMain().
+            WHEN DominionButton:AutoPlay THEN PressAutoPlay().
+            WHEN DominionButton:BackToHand THEN mUi:ViewedSeat = 1.
+            WHEN DominionButton:Details THEN OpenPage(DominionMode:Details).
+            WHEN DominionButton:Help THEN OpenPage(DominionMode:Help).
+            WHEN DominionButton:Basics THEN mUi:ShowBasics = NOT mUi:ShowBasics.
+            WHEN DominionButton:Back THEN mUi:Mode = (IF mUi:Mode = DominionMode:Setup THEN DominionMode:Title ELSE mUi:ReturnMode).
+            WHEN DominionButton:Close THEN mUi:Mode = mUi:ReturnMode.
+            WHEN DominionButton:PageUp THEN mUi:ViewerPage = mUi:ViewerPage - 1.
+            WHEN DominionButton:PageDown THEN mUi:ViewerPage = mUi:ViewerPage + 1.
+            WHEN DominionButton:Resume THEN mUi:Mode = DominionMode:Table.
+            WHEN DominionButton:NewGame THEN mUi:Mode = DominionMode:Setup.
+            WHEN DominionButton:MainMenu THEN mUi:Mode = DominionMode:Title.
+            WHEN DominionButton:SeeDecks THEN OpenViewer(DominionViewing:Owned, 1, 1).
+            WHEN DominionButton:StartGame THEN mUi:Choices:Apply(mGame, mUi, "").
+            WHEN DominionButton:PlayAgain THEN
+            DO:
+                mGame:Initialise().
+                mUi:ForgetGame().
+                mUi:Mode = DominionMode:Table.
+            END.
+        END CASE.
+    END METHOD.
+
+END CLASS.

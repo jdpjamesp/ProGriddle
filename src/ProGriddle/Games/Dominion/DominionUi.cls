@@ -11,11 +11,54 @@ BLOCK-LEVEL ON ERROR UNDO, THROW.
 CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
 
     VAR PRIVATE DominionFace[4] mFace.
+    /* what Follow saw last, so that it moves the view only when the turn or the question changes */
+    VAR PRIVATE INTEGER mFollowed.
+    VAR PRIVATE PendingChoice mAsked.
 
     /* Goes up whenever something the screen shows has changed. */
     DEFINE PUBLIC PROPERTY Version AS INTEGER NO-UNDO
         GET.
         PRIVATE SET.
+
+    /* The setup screen's choices. */
+    DEFINE PUBLIC PROPERTY Choices AS DominionChoices NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* The screen the help and the card details go back to. */
+    DEFINE PUBLIC PROPERTY ReturnMode AS DominionMode NO-UNDO
+        GET.
+        SET.
+
+    /* True while the details screen shows the seven basic cards. */
+    DEFINE PUBLIC PROPERTY ShowBasics AS LOGICAL NO-UNDO
+        GET.
+        SET(INPUT plBasics AS LOGICAL):
+            ShowBasics = plBasics.
+            Version = Version + 1.
+        END SET.
+
+    /* What the pile viewer shows, whose it is, and its page from 1. */
+    DEFINE PUBLIC PROPERTY Viewing AS DominionViewing NO-UNDO
+        GET.
+        SET(INPUT poViewing AS DominionViewing):
+            Viewing = poViewing.
+            Version = Version + 1.
+        END SET.
+
+    DEFINE PUBLIC PROPERTY ViewerSeat AS INTEGER NO-UNDO INITIAL 1
+        GET.
+        SET(INPUT piSeat AS INTEGER):
+            ViewerSeat = piSeat.
+            Version = Version + 1.
+        END SET.
+
+    DEFINE PUBLIC PROPERTY ViewerPage AS INTEGER NO-UNDO INITIAL 1
+        GET.
+        SET(INPUT piPage AS INTEGER):
+            ViewerPage = MAXIMUM(1, piPage).
+            Version = Version + 1.
+        END SET.
 
     DEFINE PUBLIC PROPERTY Mode AS DominionMode NO-UNDO
         GET.
@@ -71,12 +114,53 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
 
     CONSTRUCTOR PUBLIC DominionUi():
         Mode = DominionMode:Table.
+        ReturnMode = DominionMode:Table.
+        Viewing = DominionViewing:Trash.
+        Choices = NEW DominionChoices().
         HoverTarget = DominionTarget:Nothing.
         mFace[1] = DominionFace:You.
         mFace[2] = DominionFace:Greedy.
         mFace[3] = DominionFace:Cautious.
         mFace[4] = DominionFace:Scheming.
     END CONSTRUCTOR.
+
+    /* Forgets what belonged to the game that was: the picks, the viewed seat and what Follow had seen. */
+    METHOD PUBLIC VOID ForgetGame():
+        mFollowed = 0.
+        mAsked = ?.
+        Picks = "".
+        ViewedSeat = 1.
+    END METHOD.
+
+    /* Keeps the screen state in step with the game, and is called before every frame. The picks are dropped when the question changes. The
+       view goes to the player whose turn it is, or to the human who is being asked something, each time that changes (so a click on a plate
+       stays until then). A finished game shows the end screen, and a game started again leaves it. The computer players wait while any screen
+       but the table is on show. */
+    METHOD PUBLIC VOID Follow(INPUT poGame AS DominionGame):
+        VAR DominionWorld world = poGame:World.
+        VAR INTEGER seat.
+        VAR INTEGER seen.
+        IF world:Pending <> mAsked THEN
+        DO:
+            mAsked = world:Pending.
+            Picks = "".
+        END.
+        IF world:PlayerCount > 0 AND world:ActiveSeat > 0 THEN
+        DO:
+            seat = world:ActiveSeat.
+            IF VALID-OBJECT(world:Pending) THEN
+                IF poGame:IsHuman(world:Pending:Seat) THEN seat = world:Pending:Seat.
+            seen = world:ActiveSeat * 10 + seat.
+            IF seen <> mFollowed THEN
+            DO:
+                mFollowed = seen.
+                ViewedSeat = seat.
+            END.
+        END.
+        IF Mode = DominionMode:Table AND world:GameOver THEN Mode = DominionMode:End.
+        ELSE IF Mode = DominionMode:End AND NOT world:GameOver THEN Mode = DominionMode:Table.
+        poGame:Held = (Mode <> DominionMode:Table).
+    END METHOD.
 
     /* The face a seat has on its plate. */
     METHOD PUBLIC DominionFace FaceOf(INPUT piSeat AS INTEGER):
@@ -103,6 +187,12 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
     METHOD PUBLIC VOID Say(INPUT pcText AS CHARACTER, INPUT piMs AS INTEGER):
         HintText = pcText.
         HintUntil = NowMs + piMs.
+        Version = Version + 1.
+    END METHOD.
+
+    /* Shows the zoom card of what the pointer is over without waiting (a right click). */
+    METHOD PUBLIC VOID ZoomNow():
+        HoverSince = NowMs - 250.
         Version = Version + 1.
     END METHOD.
 

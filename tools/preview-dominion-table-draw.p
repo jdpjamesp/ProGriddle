@@ -98,6 +98,22 @@ DO ON ERROR UNDO, THROW:
             game:World:Ask(ChoiceKind:PickFromSupply, 1, INTEGER(CardKind:Workshop), 1, 1, 1, 4, "GAIN A CARD COSTING UP TO 4").
             ui:Hover(DominionTarget:SupplyPile, INTEGER(CardKind:Smithy)).
         END.
+        WHEN "title" OR WHEN "setup" OR WHEN "details" OR WHEN "help" OR WHEN "paused" THEN DO:
+            ui:Mode = DominionMode:GetEnum(scenario).
+            ui:Choices:Opponents = 3.
+        END.
+        WHEN "viewer" THEN DO:
+            ui:Viewing = DominionViewing:Owned.
+            ui:ViewerSeat = 2.
+            ui:Mode = DominionMode:Viewer.
+        END.
+        WHEN "end" THEN DO:
+            game:World:GainCard(2, INTEGER(CardKind:Province)).
+            game:World:GainCard(2, INTEGER(CardKind:Province)).
+            game:World:GainCard(3, INTEGER(CardKind:Duchy)).
+            game:World:GainCard(4, INTEGER(CardKind:Curse)).
+            game:World:GameOver = TRUE.
+        END.
         WHEN "late" THEN DO:
             DO i = 1 TO 6:
                 game:World:GainCard(2, INTEGER(CardKind:Province)).

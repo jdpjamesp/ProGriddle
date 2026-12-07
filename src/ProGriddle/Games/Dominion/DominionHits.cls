@@ -1,0 +1,174 @@
+/* What is under a pixel of the screen, from the same positions the painter draws at. TargetAt says what kind of thing it is and gives its
+   number: the DominionButton, the card of a supply pile, the place in the hand or in play, the seat of a plate (or of a row of the end
+   screen), or for the chips of the setup screen the number of opponents, seat * 10 + level, or the pace. Only what can be clicked or looked
+   at on the screen that is up is found. */
+USING Progress.Lang.*.
+USING ProGriddle.Core.*.
+USING ProGriddle.Games.Dominion.*.
+
+BLOCK-LEVEL ON ERROR UNDO, THROW.
+
+CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
+
+    METHOD PUBLIC STATIC DominionTarget TargetAt(INPUT poGame AS DominionGame, INPUT poUi AS DominionUi, INPUT piX AS INTEGER, INPUT piY AS INTEGER, OUTPUT piIndex AS INTEGER):
+        CASE poUi:Mode:
+            WHEN DominionMode:Table THEN RETURN OnTable(poGame, poUi, piX, piY, OUTPUT piIndex).
+            WHEN DominionMode:Setup THEN RETURN OnSetup(poUi, piX, piY, OUTPUT piIndex).
+            WHEN DominionMode:End THEN RETURN OnEnd(poGame, piX, piY, OUTPUT piIndex).
+            OTHERWISE RETURN OnPage(poUi:Mode, piX, piY, OUTPUT piIndex).
+        END CASE.
+    END METHOD.
+
+    /* The seat shown in a row (1 up) of the end screen: best first, and level players in seat order. */
+    METHOD PUBLIC STATIC INTEGER EndRowSeat(INPUT poWorld AS DominionWorld, INPUT piRow AS INTEGER):
+        VAR INTEGER place.
+        VAR INTEGER seat.
+        VAR INTEGER shown.
+        DO place = 1 TO poWorld:PlayerCount:
+            DO seat = 1 TO poWorld:PlayerCount:
+                IF Scoring:RankOf(poWorld, seat) = place THEN
+                DO:
+                    shown = shown + 1.
+                    IF shown = piRow THEN RETURN seat.
+                END.
+            END.
+        END.
+        RETURN ?.
+    END METHOD.
+
+    /* One of the buttons of a screen of its own. */
+    METHOD PRIVATE STATIC DominionTarget OnPage(INPUT poMode AS DominionMode, INPUT piX AS INTEGER, INPUT piY AS INTEGER, OUTPUT piIndex AS INTEGER):
+        VAR INTEGER i.
+        VAR DominionBox box.
+        DO i = INTEGER(DominionButton:Details) TO INTEGER(DominionButton:PageDown):
+            box = DominionPages:ButtonBox(poMode, DominionButton:GetEnum(i)).
+            IF VALID-OBJECT(box) THEN
+                IF box:Holds(piX, piY) THEN
+                DO:
+                    piIndex = i.
+                    RETURN DominionTarget:Button.
+                END.
+        END.
+        RETURN DominionTarget:Nothing.
+    END METHOD.
+
+    METHOD PRIVATE STATIC DominionTarget OnSetup(INPUT poUi AS DominionUi, INPUT piX AS INTEGER, INPUT piY AS INTEGER, OUTPUT piIndex AS INTEGER):
+        VAR INTEGER i.
+        VAR INTEGER seat.
+        DO i = 1 TO 3:
+            IF DominionPages:OpponentChip(i):Holds(piX, piY) THEN
+            DO:
+                piIndex = i.
+                RETURN DominionTarget:OpponentChip.
+            END.
+        END.
+        DO seat = 2 TO poUi:Choices:Opponents + 1:
+            DO i = 1 TO 3:
+                IF DominionPages:LevelChip(seat, i):Holds(piX, piY) THEN
+                DO:
+                    piIndex = seat * 10 + i.
+                    RETURN DominionTarget:LevelChip.
+                END.
+            END.
+        END.
+        DO i = 1 TO 4:
+            IF DominionPages:PaceChip(i):Holds(piX, piY) THEN
+            DO:
+                piIndex = i.
+                RETURN DominionTarget:PaceChip.
+            END.
+        END.
+        RETURN OnPage(DominionMode:Setup, piX, piY, OUTPUT piIndex).
+    END METHOD.
+
+    METHOD PRIVATE STATIC DominionTarget OnEnd(INPUT poGame AS DominionGame, INPUT piX AS INTEGER, INPUT piY AS INTEGER, OUTPUT piIndex AS INTEGER):
+        VAR INTEGER shown.
+        DO shown = 1 TO poGame:World:PlayerCount:
+            IF piX >= 128 AND piX < 672 AND piY >= 106 + 72 * (shown - 1) AND piY < 170 + 72 * (shown - 1) THEN
+            DO:
+                piIndex = EndRowSeat(poGame:World, shown).
+                RETURN DominionTarget:Plate.
+            END.
+        END.
+        RETURN OnPage(DominionMode:End, piX, piY, OUTPUT piIndex).
+    END METHOD.
+
+    METHOD PRIVATE STATIC LOGICAL Inside(INPUT piX AS INTEGER, INPUT piY AS INTEGER, INPUT piLeft AS INTEGER, INPUT piTop AS INTEGER, INPUT piWide AS INTEGER, INPUT piHigh AS INTEGER):
+        RETURN piX >= piLeft AND piX < piLeft + piWide AND piY >= piTop AND piY < piTop + piHigh.
+    END METHOD.
+
+    /* The card of the viewed human's hand under the pixel, the one drawn on top first, with the strip a raised card reaches into. */
+    METHOD PRIVATE STATIC INTEGER HandPlace(INPUT poGame AS DominionGame, INPUT poUi AS DominionUi, INPUT piX AS INTEGER, INPUT piY AS INTEGER):
+        VAR INTEGER i.
+        VAR INTEGER total.
+        IF NOT poGame:IsHuman(poUi:ViewedSeat) THEN RETURN 0.
+        total = poGame:World:PlayerAt(poUi:ViewedSeat):Hand:Total.
+        DO i = total TO 1 BY -1:
+            IF Inside(piX, piY, DominionLayout:HandCardX(i, total), DominionLayout:HandY() - 8, 56, 88) THEN RETURN i.
+        END.
+        RETURN 0.
+    END METHOD.
+
+    METHOD PRIVATE STATIC DominionTarget OnTable(INPUT poGame AS DominionGame, INPUT poUi AS DominionUi, INPUT piX AS INTEGER, INPUT piY AS INTEGER, OUTPUT piIndex AS INTEGER):
+        VAR DominionWorld world = poGame:World.
+        VAR DominionDialog dialog = DominionAsk:DialogOf(poGame).
+        VAR DominionBox box.
+        VAR INTEGER i.
+        VAR INTEGER card.
+        VAR INTEGER total.
+        IF world:PlayerCount = 0 THEN RETURN DominionTarget:Nothing.
+        IF dialog = DominionDialog:FromHand OR dialog = DominionDialog:React OR dialog = DominionDialog:Option THEN
+        DO:
+            DO i = INTEGER(DominionButton:Confirm) TO INTEGER(DominionButton:Undo):
+                box = DominionAsk:ButtonBox(dialog, DominionButton:GetEnum(i)).
+                IF VALID-OBJECT(box) THEN
+                    IF box:Holds(piX, piY) THEN
+                    DO:
+                        piIndex = i.
+                        RETURN DominionTarget:Button.
+                    END.
+            END.
+            IF dialog <> DominionDialog:FromHand THEN RETURN DominionTarget:Nothing.
+            piIndex = HandPlace(poGame, poUi, piX, piY).
+            RETURN (IF piIndex > 0 THEN DominionTarget:HandCard ELSE DominionTarget:Nothing).
+        END.
+        IF Inside(piX, piY, DominionLayout:SideButtonX(), DominionLayout:SupplyButtonY(), 112, 20) THEN piIndex = INTEGER(DominionButton:Details).
+        ELSE IF Inside(piX, piY, DominionLayout:SideButtonX(), DominionLayout:HelpButtonY(), 112, 20) THEN piIndex = INTEGER(DominionButton:Help).
+        ELSE IF dialog = DominionDialog:NoDialog AND Inside(piX, piY, DominionLayout:ButtonX(), DominionLayout:AutoPlayY(), 124, 18) THEN piIndex = INTEGER(DominionButton:AutoPlay).
+        ELSE IF Inside(piX, piY, DominionLayout:ButtonX(), DominionLayout:MainButtonY(), 124, 19) THEN piIndex = INTEGER(DominionButton:Main).
+        ELSE IF NOT poGame:IsHuman(poUi:ViewedSeat) AND Inside(piX, piY, 600, 438, 188, 24) THEN piIndex = INTEGER(DominionButton:BackToHand).
+        ELSE piIndex = ?.
+        IF piIndex <> ? THEN RETURN DominionTarget:Button.
+        DO i = 1 TO world:PlayerCount:
+            IF Inside(piX, piY, DominionLayout:PlateX(), DominionLayout:PlateY(i), DominionLayout:PlateWide(), DominionLayout:PlateHigh()) THEN
+            DO:
+                piIndex = i.
+                RETURN DominionTarget:Plate.
+            END.
+        END.
+        DO i = 1 TO world:SupplyTotal:
+            card = world:SupplyCardAt(i).
+            IF (IF CardInfo:IsKingdomCard(card) THEN Inside(piX, piY, DominionLayout:KingdomX(i - 7), DominionLayout:KingdomY(i - 7), 56, 80)
+                ELSE Inside(piX, piY, DominionLayout:FixedX(card), DominionLayout:FixedY(card), 56, 80)) THEN
+            DO:
+                piIndex = card.
+                RETURN DominionTarget:SupplyPile.
+            END.
+        END.
+        piIndex = 0.
+        IF Inside(piX, piY, DominionLayout:TrashX(), DominionLayout:TrashY(), 56, 80) THEN RETURN DominionTarget:Trash.
+        total = world:PlayerAt(poUi:ViewedSeat):Played:Total.
+        DO i = total TO 1 BY -1:
+            IF Inside(piX, piY, DominionLayout:InPlayCardX(i, total), DominionLayout:InPlayCardY(), 56, 80) THEN
+            DO:
+                piIndex = i.
+                RETURN DominionTarget:InPlayCard.
+            END.
+        END.
+        IF Inside(piX, piY, DominionLayout:DeckX(), DominionLayout:HandY(), 56, 80) THEN RETURN DominionTarget:DeckPile.
+        IF Inside(piX, piY, DominionLayout:DiscardX(), DominionLayout:HandY(), 56, 80) THEN RETURN DominionTarget:DiscardPile.
+        piIndex = HandPlace(poGame, poUi, piX, piY).
+        RETURN (IF piIndex > 0 THEN DominionTarget:HandCard ELSE DominionTarget:Nothing).
+    END METHOD.
+
+END CLASS.

@@ -43,6 +43,11 @@ CLASS ProGriddle.Games.Dominion.DominionGame FINAL IMPLEMENTS IRealTimeGame, IAn
     DEFINE PUBLIC PROPERTY Animating AS LOGICAL NO-UNDO INITIAL TRUE
         GET.
 
+    /* While true the computer players wait, but the clock runs on: another screen is over the table. */
+    DEFINE PUBLIC PROPERTY Held AS LOGICAL NO-UNDO
+        GET.
+        SET.
+
     /* The milliseconds between two moves of the computer players. */
     DEFINE PUBLIC PROPERTY PaceMs AS INTEGER NO-UNDO INITIAL 500
         GET.
@@ -102,6 +107,13 @@ CLASS ProGriddle.Games.Dominion.DominionGame FINAL IMPLEMENTS IRealTimeGame, IAn
         DominionSetup:Start(World, mKingdom).
     END METHOD.
 
+    /* Takes every player away, so that a game with other players can be set up and begun. */
+    METHOD PUBLIC VOID ClearSeats():
+        World = NEW DominionWorld(mDice).
+        mPlayers = 0.
+        mBegun = FALSE.
+    END METHOD.
+
     /* Releases the grid. */
     METHOD PUBLIC VOID Dispose():
         IF VALID-OBJECT(Grid) THEN Grid:Dispose().
@@ -155,10 +167,11 @@ CLASS ProGriddle.Games.Dominion.DominionGame FINAL IMPLEMENTS IRealTimeGame, IAn
         RETURN moves.
     END METHOD.
 
-    /* Moves time on by piElapsedMs milliseconds. Every PaceMs of them, while a computer player has to act, it makes one move (the human's own moves wait for the human, and the pace starts again from when the human has finished). Returns true when a move was made. Does nothing before Begin, while Paused or when the game is over. */
+    /* Moves time on by piElapsedMs milliseconds. Every PaceMs of them, while a computer player has to act, it makes one move (the human's own moves wait for the human, and the pace starts again from when the human has finished). Returns true when a move was made. Does nothing while Paused. The clock runs on before Begin, when the game is over and while Held, so the screens can animate, but no move is made then. */
     METHOD PUBLIC LOGICAL Tick(INPUT piElapsedMs AS INTEGER):
-        IF Paused OR NOT mBegun OR World:GameOver THEN RETURN FALSE.
+        IF Paused THEN RETURN FALSE.
         ClockMs = ClockMs + piElapsedMs.
+        IF Held OR NOT mBegun OR World:GameOver THEN RETURN FALSE.
         IF AwaitingHuman() THEN
         DO:
             mWaitMs = PaceMs.

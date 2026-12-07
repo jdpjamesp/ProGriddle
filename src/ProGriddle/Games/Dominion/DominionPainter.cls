@@ -1,6 +1,6 @@
 /* Draws a game of Dominion: the picture is made on a canvas of its own (800 x 480, one cell to a pixel) and handed to the window's renderer.
    Every frame starts from the canvas background (the desk, or under a dialog the desk with the dimmed table, baked once for each question),
-   then draws the screen the screen state is on (the table and its dialogs so far) in one batch, only when something it shows has changed since the last frame, with every picture a card, an icon or a piece of text is a stamp from the bank that is made once. The painter owns the
+   then draws the screen the screen state is on (the table and its dialogs, or one of the other screens) in one batch, only when something it shows has changed since the last frame, with every picture a card, an icon or a piece of text is a stamp from the bank that is made once. The painter owns the
    canvas and the bank, so its owner calls Dispose. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
@@ -20,10 +20,16 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
     VAR PRIVATE DominionWidgets mWidgets.
     VAR PRIVATE DominionTable mTable.
     VAR PRIVATE DominionDialogs mDialogs.
+    VAR PRIVATE DominionFrontScreens mFront.
+    VAR PRIVATE DominionInfoScreens mInfo.
+    /* the desk without mats, made the first time a screen needs it */
+    VAR PRIVATE Grid mPlainGrid.
+    VAR PRIVATE PixelCanvas mPlain.
     /* the desk, kept so that it can be put back after a dialog has been baked over it */
     VAR PRIVATE Grid mDeskGrid.
     VAR PRIVATE PixelCanvas mDesk.
-    /* the question whose dimmed table is in the background now, or unknown when the background is the plain desk */
+    /* what is in the background now: "desk", "plain", "paused", "viewer" or "ask", and for "ask" the question it was dimmed for */
+    VAR PRIVATE CHARACTER mBaked.
     VAR PRIVATE PendingChoice mBakedFor.
     VAR PRIVATE LOGICAL mInBatch.
     VAR PRIVATE LOGICAL mDisposed.
@@ -64,6 +70,9 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
         mWidgets = NEW DominionWidgets(mCanvas, mBank).
         mTable = NEW DominionTable(mCanvas, mBank, mWidgets, mGame, mUi).
         mDialogs = NEW DominionDialogs(mCanvas, mBank, mWidgets, mGame, mUi).
+        mFront = NEW DominionFrontScreens(mCanvas, mBank, mWidgets, mGame, mUi).
+        mInfo = NEW DominionInfoScreens(mCanvas, mBank, mWidgets, mGame, mUi).
+        mBaked = "desk".
         /* the desk goes into the background of the canvas once, so every frame can begin with one block copy */
         desk = DominionBackdrop:Build(TRUE).
         deskStamp = desk:ToStamp().
@@ -100,6 +109,7 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
     METHOD PUBLIC VOID Render(INPUT poGrid AS Grid, INPUT poGame AS IGame):
         IF NOT VALID-OBJECT(poGame) OR NOT TYPE-OF(poGame, DominionGame) THEN UNDO, THROW NEW GridException("A Dominion painter draws a Dominion game").
         mUi:NowMs = mGame:ClockMs.
+        mUi:Follow(mGame).
         IF Changed() THEN DrawPicture().
         mInner:Render(mGrid, poGame).
     END METHOD.
@@ -133,26 +143,86 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
         DO place = 1 TO world:SupplyTotal:
             stocked = stocked + world:PileCount(world:SupplyCardAt(place)).
         END.
-        RETURN made + SUBSTITUTE(" &1 &2 &3 &4 &5", world:TrashPile:Total, stocked, TRUNCATE(mUi:NowMs / 500, 0), mUi:ZoomShows(), mUi:HasHint()).
+        made = made + SUBSTITUTE(" &1 &2 &3 &4 &5", world:TrashPile:Total, stocked, mUi:ZoomShows(), mUi:HasHint(), mUi:Choices:Version).
+        CASE mUi:Mode:
+            WHEN DominionMode:Title THEN made = made + " " + STRING(mFront:PromptLit()).
+            WHEN DominionMode:Table THEN made = made + " " + STRING(TRUNCATE(mUi:NowMs / 500, 0)).
+        END CASE.
+        RETURN made.
     END METHOD.
 
-    /* Puts the right background under the picture: the plain desk, or, for a question with a panel, the table above the hand drawn once on the
-       desk and dimmed (the whole screen for a reaction or an option), so that the frames that follow do not draw it again. */
+    /* The background the screen needs now. The viewer of a finished game's decks has nothing but the desk behind it. */
+    METHOD PRIVATE CHARACTER WantedBackground(INPUT poDialog AS DominionDialog):
+        CASE mUi:Mode:
+            WHEN DominionMode:Table THEN
+                RETURN (IF poDialog = DominionDialog:NoDialog OR poDialog = DominionDialog:FromSupply THEN "desk" ELSE "ask").
+            WHEN DominionMode:Paused THEN RETURN "paused".
+            WHEN DominionMode:Viewer THEN RETURN (IF mGame:World:GameOver THEN "plain" ELSE "viewer").
+            OTHERWISE RETURN "plain".
+        END CASE.
+    END METHOD.
+
+    /* The desk without mats, made once. */
+    METHOD PRIVATE VOID MakePlain():
+        VAR PixelBuffer desk.
+        VAR PixelStamp deskStamp.
+        IF VALID-OBJECT(mPlain) THEN RETURN.
+        mPlainGrid = NEW Grid(NEW ArrayStore(DominionLook:Width(), DominionLook:Height(), "view,kind,back")).
+        mPlain = NEW PixelCanvas(mPlainGrid).
+        desk = DominionBackdrop:Build(FALSE).
+        deskStamp = desk:ToStamp().
+        desk:Dispose().
+        mPlain:BeginBatch().
+        deskStamp:DrawRunsTo(mPlain, 0, 0).
+        mPlain:EndBatch().
+        mPlain:BakeView().
+        deskStamp:Dispose().
+    END METHOD.
+
+    /* Puts the right background under the picture: the desk, the desk without mats, or the table drawn once on the desk and dimmed (the part
+       above the hand for a pick from the hand, else all of it), so that the frames that follow do not draw it again. */
     METHOD PRIVATE VOID PrepareBackground(INPUT poDialog AS DominionDialog):
-        VAR PendingChoice wanted.
-        IF poDialog = DominionDialog:FromHand OR poDialog = DominionDialog:React OR poDialog = DominionDialog:Option THEN wanted = mGame:World:Pending.
-        IF wanted = mBakedFor THEN RETURN.
-        IF VALID-OBJECT(mBakedFor) THEN mCanvas:LoadBack(mDesk).
-        mBakedFor = wanted.
-        IF NOT VALID-OBJECT(wanted) THEN RETURN.
+        VAR CHARACTER wanted = WantedBackground(poDialog).
+        VAR PendingChoice asked.
+        VAR LOGICAL upperOnly = (wanted = "ask" AND poDialog = DominionDialog:FromHand).
+        IF wanted = "ask" THEN asked = mGame:World:Pending.
+        IF wanted = mBaked AND asked = mBakedFor THEN RETURN.
+        mBaked = wanted.
+        mBakedFor = asked.
+        IF wanted = "plain" THEN
+        DO:
+            MakePlain().
+            mCanvas:LoadBack(mPlain).
+            RETURN.
+        END.
+        mCanvas:LoadBack(mDesk).
+        IF wanted = "desk" THEN RETURN.
         mCanvas:Restore().
         mCanvas:BeginBatch().
         mTable:DrawUpper().
-        IF poDialog <> DominionDialog:FromHand THEN mTable:DrawYourArea().
-        mCanvas:CheckerRect(0, 0, DominionLook:Width(), (IF poDialog = DominionDialog:FromHand THEN 380 ELSE DominionLook:Height()),
-                            DominionLook:Colour(DominionTint:DeskDark), 0).
+        IF NOT upperOnly THEN mTable:DrawYourArea().
+        mCanvas:CheckerRect(0, 0, DominionLook:Width(), (IF upperOnly THEN 380 ELSE DominionLook:Height()), DominionLook:Colour(DominionTint:DeskDark), 0).
         mCanvas:EndBatch().
         mCanvas:BakeView().
+    END METHOD.
+
+    /* Draws the screen the screen state is on, into the batch. */
+    METHOD PRIVATE VOID DrawScreen(INPUT poDialog AS DominionDialog):
+        CASE mUi:Mode:
+            WHEN DominionMode:Title OR WHEN DominionMode:Setup OR WHEN DominionMode:End THEN mFront:Draw().
+            WHEN DominionMode:Table THEN
+                CASE poDialog:
+                    WHEN DominionDialog:FromHand THEN
+                    DO:
+                        mDialogs:Draw().
+                        mTable:DrawYourArea().
+                        mTable:DrawZoom().
+                    END.
+                    WHEN DominionDialog:React OR WHEN DominionDialog:Option THEN mDialogs:Draw().
+                    OTHERWISE mTable:Draw().
+                END CASE.
+            OTHERWISE mInfo:Draw().
+        END CASE.
     END METHOD.
 
     METHOD PRIVATE VOID DrawPicture():
@@ -162,16 +232,7 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
         DO ON ERROR UNDO, THROW:
             mCanvas:BeginBatch().
             mInBatch = TRUE.
-            CASE dialog:
-                WHEN DominionDialog:FromHand THEN
-                DO:
-                    mDialogs:Draw().
-                    mTable:DrawYourArea().
-                    mTable:DrawZoom().
-                END.
-                WHEN DominionDialog:React OR WHEN DominionDialog:Option THEN mDialogs:Draw().
-                OTHERWISE mTable:Draw().
-            END CASE.
+            DrawScreen(dialog).
             FINALLY:
                 IF mInBatch THEN
                 DO:
@@ -192,6 +253,8 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
         IF VALID-OBJECT(mGrid) THEN mGrid:Dispose().
         IF VALID-OBJECT(mDesk) THEN mDesk:Dispose().
         IF VALID-OBJECT(mDeskGrid) THEN mDeskGrid:Dispose().
+        IF VALID-OBJECT(mPlain) THEN mPlain:Dispose().
+        IF VALID-OBJECT(mPlainGrid) THEN mPlainGrid:Dispose().
     END METHOD.
 
 END CLASS.

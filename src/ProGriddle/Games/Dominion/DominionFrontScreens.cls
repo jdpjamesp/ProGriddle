@@ -1,0 +1,199 @@
+/* The screens before and after a game (section 8.5 of the design): the title, the setup of a new game and the end with the scores. They draw
+   on the desk without mats, into a canvas that is in a batch. */
+USING Progress.Lang.*.
+USING ProGriddle.Core.*.
+USING ProGriddle.Engine.*.
+USING ProGriddle.Games.Dominion.*.
+
+BLOCK-LEVEL ON ERROR UNDO, THROW.
+
+CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
+
+    VAR PRIVATE PixelCanvas mCanvas.
+    VAR PRIVATE StampBank mBank.
+    VAR PRIVATE DominionWidgets mWidgets.
+    VAR PRIVATE DominionGame mGame.
+    VAR PRIVATE DominionUi mUi.
+
+    CONSTRUCTOR PUBLIC DominionFrontScreens(INPUT poCanvas AS PixelCanvas, INPUT poBank AS StampBank, INPUT poWidgets AS DominionWidgets, INPUT poGame AS DominionGame, INPUT poUi AS DominionUi):
+        mCanvas = poCanvas.
+        mBank = poBank.
+        mWidgets = poWidgets.
+        mGame = poGame.
+        mUi = poUi.
+    END CONSTRUCTOR.
+
+    /* Draws the title, setup or end screen, whichever the screen state is on. */
+    METHOD PUBLIC VOID Draw():
+        CASE mUi:Mode:
+            WHEN DominionMode:Title THEN DrawTitle().
+            WHEN DominionMode:Setup THEN DrawSetup().
+            WHEN DominionMode:End THEN DrawEnd().
+        END CASE.
+    END METHOD.
+
+    /* True while the "press space" line of the title is lit: 600 ms on, 400 ms off. */
+    METHOD PUBLIC LOGICAL PromptLit():
+        RETURN mUi:NowMs MODULO 1000 < 600.
+    END METHOD.
+
+    /* Why the game ended, in words. */
+    METHOD PUBLIC CHARACTER EndReason():
+        IF mGame:World:PileCount(INTEGER(CardKind:Province)) = 0 THEN RETURN "THE PROVINCES HAVE ALL BEEN TAKEN".
+        RETURN "THREE PILES OF THE SUPPLY ARE EMPTY".
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawPageButton(INPUT poButton AS DominionButton, INPUT pcLabel AS CHARACTER, INPUT plPrimary AS LOGICAL, INPUT piScale AS INTEGER):
+        VAR DominionBox box = DominionPages:ButtonBox(mUi:Mode, poButton).
+        VAR LOGICAL over = (mUi:HoverTarget = DominionTarget:Button AND mUi:HoverIndex = INTEGER(poButton)).
+        mWidgets:Button(box:X, box:Y, box:Wide, box:High, pcLabel, (IF over THEN "hover" ELSE "normal"), plPrimary, piScale).
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawChip(INPUT poBox AS DominionBox, INPUT pcLabel AS CHARACTER, INPUT plChosen AS LOGICAL):
+        mWidgets:Chip(poBox:X, poBox:Y, poBox:Wide, poBox:High, pcLabel, (IF plChosen THEN "lit" ELSE "unlit")).
+    END METHOD.
+
+    /* A seat's face in its frame. */
+    METHOD PRIVATE VOID DrawFace(INPUT poFace AS DominionFace, INPUT piSeat AS INTEGER, INPUT piX AS INTEGER, INPUT piY AS INTEGER):
+        mWidgets:Box(piX, piY, 26, 26, mWidgets:Hue(DominionTint:Ink)).
+        mWidgets:Box(piX + 1, piY + 1, 24, 24, mWidgets:Shade(DominionRow:GetEnum("Seat" + STRING(piSeat)), 5)).
+        mBank:SpriteStamp(DominionSprite:GetEnum("Face" + STRING(poFace)),
+                          DominionRow:GetEnum("Seat" + STRING(INTEGER(poFace) + 1))):DrawFastTo(mCanvas, piX + 1, piY + 1).
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawTitle():
+        VAR CHARACTER heading = "DOMINION".
+        VAR INTEGER wide = CardText:BigWidth(heading, 4).
+        VAR INTEGER x = 400 - INTEGER(TRUNCATE(wide / 2, 0)).
+        VAR INTEGER i.
+        VAR INTEGER dx.
+        VAR INTEGER dy.
+        VAR INTEGER cardX.
+        VAR INTEGER cardY.
+        VAR CHARACTER fan = "Estate,Village,Province,Market,Gold".
+        /* the madder ribbon, then the title with an Ink outline */
+        mWidgets:Box(x - 40, 84, wide + 80, 52, mWidgets:Hue(DominionTint:Ink)).
+        mWidgets:Box(x - 39, 85, wide + 78, 50, mWidgets:Shade(DominionRow:Victory, 4)).
+        mWidgets:Box(x - 39, 85, wide + 78, 2, mWidgets:Shade(DominionRow:Victory, 2)).
+        DO dx = -2 TO 2 BY 2:
+            DO dy = -2 TO 2 BY 2:
+                mBank:DrawText(mCanvas, TRUE, heading, x + dx, 96 + dy, mWidgets:Hue(DominionTint:Ink), 4).
+            END.
+        END.
+        mBank:DrawText(mCanvas, TRUE, heading, x, 96, mWidgets:Shade(DominionRow:Treasure, 2), 4).
+        mBank:DrawTextCentred(mCanvas, TRUE, "BUILD A DECK, CLAIM THE LAND", 0, 800, 148, mWidgets:Hue(DominionTint:Text), 1).
+        DO i = 0 TO 4:
+            cardX = 244 + 64 * i.
+            cardY = 200 + 6 * ABSOLUTE(i - 2).
+            mWidgets:Shadow(cardX, cardY, 56, 80).
+            mBank:TableStamp(INTEGER(CardKind:GetEnum(ENTRY(i + 1, fan)))):DrawFastTo(mCanvas, cardX, cardY).
+        END.
+        IF PromptLit() THEN mBank:DrawTextCentred(mCanvas, TRUE, "CLICK OR PRESS SPACE TO PLAY", 0, 800, 380, mWidgets:Hue(DominionTint:TextHi), 2).
+        mBank:DrawTextCentred(mCanvas, TRUE, "CLICK CARDS TO PLAY AND BUY, H FOR HELP", 0, 800, 420, mWidgets:Hue(DominionTint:TextDim), 1).
+        mBank:DrawTextCentred(mCanvas, FALSE, "PROGRIDDLE ARCADE", 0, 800, 466, mWidgets:Hue(DominionTint:TextDim), 1).
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawSetup():
+        VAR DominionChoices choices = mUi:Choices.
+        VAR INTEGER i.
+        VAR INTEGER seat.
+        VAR INTEGER y.
+        VAR INTEGER cardX.
+        VAR INTEGER cardY.
+        mBank:DrawTextCentred(mCanvas, TRUE, "NEW GAME", 0, 800, 12, mWidgets:Hue(DominionTint:TextHi), 2).
+        mWidgets:Panel(16, 40, 372, 300, "PLAYERS", 3).
+        mBank:DrawText(mCanvas, TRUE, "OPPONENTS", 28, 62, mWidgets:Hue(DominionTint:TextDim), 1).
+        DO i = 1 TO 3:
+            DrawChip(DominionPages:OpponentChip(i), STRING(i), choices:Opponents = i).
+        END.
+        DO seat = 1 TO choices:Opponents + 1:
+            y = 84 + 62 * (seat - 1).
+            mWidgets:Panel(24, y, 356, 54, "", 2).
+            mWidgets:Box(25, y + 1, 4, 52, mWidgets:Shade(DominionRow:GetEnum("Seat" + STRING(seat)), 3)).
+            IF seat = 1 THEN
+            DO:
+                DrawFace(DominionFace:You, seat, 36, y + 13).
+                mBank:DrawText(mCanvas, TRUE, "YOU", 74, y + 20, mWidgets:Hue(DominionTint:Text), 2).
+            END.
+            ELSE
+            DO:
+                DrawFace(choices:FaceOf(seat), seat, 36, y + 13).
+                mBank:DrawText(mCanvas, TRUE, CAPS(choices:NameOf(seat)), 74, y + 8, mWidgets:Hue(DominionTint:Text), 2).
+                DO i = 1 TO 3:
+                    DrawChip(DominionPages:LevelChip(seat, i), CAPS(STRING(DominionLevel:GetEnum(i))), INTEGER(choices:LevelOf(seat)) = i).
+                END.
+            END.
+        END.
+        mWidgets:Panel(400, 40, 384, 300, "THE KINGDOM", 3).
+        DO i = 0 TO CardInfo:LastKingdom() - CardInfo:FirstKingdom():
+            cardX = 414 + 72 * (i MODULO 5).
+            cardY = 86 + 100 * INTEGER(TRUNCATE(i / 5, 0)).
+            mWidgets:Shadow(cardX, cardY, 56, 80).
+            mBank:TableStamp(CardInfo:FirstKingdom() + i):DrawFastTo(mCanvas, cardX, cardY).
+        END.
+        DrawPageButton(DominionButton:Details, "CARDS IN SUPPLY", FALSE, 1).
+        mWidgets:Panel(16, 352, 768, 40, "", 3).
+        mBank:DrawText(mCanvas, TRUE, "COMPUTER PACE", 32, 369, mWidgets:Hue(DominionTint:TextDim), 1).
+        DO i = 1 TO 4:
+            DrawChip(DominionPages:PaceChip(i), CAPS(STRING(DominionPace:GetEnum(i))), INTEGER(choices:Pace) = i).
+        END.
+        DrawPageButton(DominionButton:Back, "BACK", FALSE, 1).
+        DrawPageButton(DominionButton:StartGame, "START GAME", TRUE, 2).
+    END METHOD.
+
+    /* A row of the end screen: the player, what they own and their points. */
+    METHOD PRIVATE VOID DrawScoreRow(INPUT piSeat AS INTEGER, INPUT piRank AS INTEGER, INPUT piY AS INTEGER):
+        VAR DominionPlayer who = mGame:World:PlayerAt(piSeat).
+        VAR INTEGER i.
+        VAR INTEGER[5] counted.
+        VAR INTEGER score = Scoring:ScoreOf(mGame:World, piSeat).
+        VAR CHARACTER places = "WINNER,SECOND,THIRD,FOURTH".
+        mWidgets:Panel(128, piY, 544, 64, "", (IF piRank = 1 THEN 2 ELSE 4)).
+        IF piRank = 1 THEN mWidgets:Ring(128, piY, 544, 64, mWidgets:Shade(DominionRow:Lit, 3), 0, FALSE).
+        mWidgets:Box(129, piY + 1, 4, 62, mWidgets:Shade(DominionRow:GetEnum("Seat" + STRING(piSeat)), 3)).
+        DrawFace(mUi:FaceOf(piSeat), piSeat, 142, piY + 28).
+        IF piRank = 1 THEN mBank:SpriteStamp(DominionSprite:Crown, DominionRow:Treasure):DrawFastTo(mCanvas, 143, piY + 3).
+        mBank:DrawText(mCanvas, TRUE, CAPS(SUBSTRING(who:PlayerName, 1, 12)), 176, piY + 16, mWidgets:Hue(DominionTint:Text), 2).
+        mBank:DrawText(mCanvas, TRUE, ENTRY(piRank, places), 176, piY + 40, mWidgets:Hue((IF piRank = 1 THEN DominionTint:TextHi ELSE DominionTint:TextDim)), 1).
+        counted[1] = who:OwnedCount(INTEGER(CardKind:Province)).
+        counted[2] = who:OwnedCount(INTEGER(CardKind:Duchy)).
+        counted[3] = who:OwnedCount(INTEGER(CardKind:Estate)).
+        counted[4] = who:OwnedCount(INTEGER(CardKind:Curse)).
+        counted[5] = who:Deck:Total + who:Hand:Total + who:Discard:Total + who:Played:Total - counted[1] - counted[2] - counted[3] - counted[4].
+        DO i = 1 TO 5:
+            mBank:DrawTextCentred(mCanvas, TRUE, STRING(counted[i]), 324 + 48 * (i - 1), 48, piY + 24, mWidgets:Hue(DominionTint:Text), 2).
+        END.
+        mBank:DrawTextRight(mCanvas, TRUE, STRING(score), 660, piY + 20, mWidgets:Hue((IF score < 0 THEN DominionTint:TextWarn ELSE DominionTint:TextHi)), 3).
+        mBank:SpriteStamp(DominionSprite:VictoryPoint, ?):DrawFastTo(mCanvas, 660 - CardText:BigWidth(STRING(score), 3) - 14, piY + 27).
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawEnd():
+        VAR DominionWorld world = mGame:World.
+        VAR INTEGER place.
+        VAR INTEGER seat.
+        VAR INTEGER shown.
+        VAR INTEGER i.
+        VAR CHARACTER heads = "PROVINCE,DUCHY,ESTATE,CURSE,OTHER".
+        mWidgets:Panel(120, 40, 560, 400, "", 3).
+        mBank:DrawTextCentred(mCanvas, TRUE, "THE GAME IS OVER", 120, 560, 52, mWidgets:Hue(DominionTint:TextHi), 2).
+        mBank:DrawTextCentred(mCanvas, TRUE, EndReason(), 120, 560, 74, mWidgets:Hue(DominionTint:TextDim), 1).
+        DO i = 0 TO 4:
+            mBank:DrawTextCentred(mCanvas, FALSE, ENTRY(i + 1, heads), 324 + 48 * i, 48, 96, mWidgets:Hue(DominionTint:TextDim), 1).
+        END.
+        mBank:DrawTextRight(mCanvas, FALSE, "POINTS", 660, 96, mWidgets:Hue(DominionTint:TextDim), 1).
+        /* best first: every seat of place 1, then of place 2, and so on */
+        DO place = 1 TO world:PlayerCount:
+            DO seat = 1 TO world:PlayerCount:
+                IF Scoring:RankOf(world, seat) = place THEN
+                DO:
+                    DrawScoreRow(seat, place, 106 + 72 * shown).
+                    shown = shown + 1.
+                END.
+            END.
+        END.
+        DrawPageButton(DominionButton:SeeDecks, "SEE DECKS", FALSE, 1).
+        DrawPageButton(DominionButton:PlayAgain, "PLAY AGAIN", TRUE, 1).
+        DrawPageButton(DominionButton:MainMenu, "MAIN MENU", FALSE, 1).
+    END METHOD.
+
+END CLASS.
