@@ -75,7 +75,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         VAR INTEGER count = world:PileCount(piCard).
         IF count = 0 THEN RETURN "empty".
         IF VALID-OBJECT(asked) AND asked:Kind = ChoiceKind:PickFromSupply AND mGame:IsHuman(asked:Seat) THEN
-            RETURN (IF CardInfo:Cost(piCard) <= asked:Allowance THEN "afford" ELSE "grey").
+            RETURN (IF CardInfo:Cost(piCard) <= asked:Allowance AND asked:Allows(piCard) THEN "afford" ELSE "grey").
         IF HumanPlays() AND world:Phase = TurnPhase:Buying THEN
         DO:
             IF world:Buys > 0 AND CardInfo:Cost(piCard) <= world:Coins THEN RETURN "afford".
@@ -279,7 +279,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         VAR INTEGER x = DominionLayout:StatusX().
         VAR INTEGER y = DominionLayout:StatusY().
         VAR INTEGER penX = x + 28.
-        VAR CHARACTER question = CAPS(CardInfo:Title(asked:Source)) + ": GAIN A CARD COSTING UP TO".
+        VAR CHARACTER question = CAPS(CardInfo:Title(asked:Source)) + ": GAIN A " + (IF asked:Filter = CardFilter:TreasureCards THEN "TREASURE" ELSE "CARD") + " COSTING UP TO".
         mWidgets:Panel(x, y, DominionLayout:StatusWide(), DominionLayout:StatusHigh(), "", 2).
         mBank:SpriteStamp(DominionSprite:IconScroll, CardInfo:FrameRow(asked:Source)):DrawFastTo(mCanvas, x + 8, y + 7).
         mBank:DrawText(mCanvas, TRUE, question, penX, y + 8, mWidgets:Hue(DominionTint:TextHi), 1).
@@ -415,9 +415,13 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
 
     /* The kind of a log line: "turn", "gain", "attack" or "plain". */
     METHOD PUBLIC CHARACTER LogKind(INPUT pcLine AS CHARACTER):
+        VAR INTEGER card.
         IF INDEX(pcLine, " starts turn ") > 0 OR INDEX(pcLine, " start turn ") > 0 THEN RETURN "turn".
         IF INDEX(pcLine, " buys ") > 0 OR INDEX(pcLine, " gains ") > 0 OR INDEX(pcLine, " buy ") > 0 OR INDEX(pcLine, " gain ") > 0 THEN RETURN "gain".
-        IF INDEX(pcLine, " plays Militia") > 0 OR INDEX(pcLine, " play Militia") > 0 THEN RETURN "attack".
+        DO card = CardInfo:FirstKingdom() TO CardInfo:LastKingdom():
+            IF CardInfo:IsAttack(card) THEN
+                IF INDEX(pcLine, " plays " + CardInfo:Title(card)) > 0 OR INDEX(pcLine, " play " + CardInfo:Title(card)) > 0 THEN RETURN "attack".
+        END.
         RETURN "plain".
     END METHOD.
 
@@ -484,6 +488,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         IF VALID-OBJECT(asked) AND mGame:IsHuman(asked:Seat) AND asked:Kind = ChoiceKind:PickFromHand THEN
         DO:
             IF LOOKUP(STRING(piPosition), mUi:Picks) > 0 THEN RETURN "selected".
+            IF NOT asked:Allows(card) THEN RETURN "grey".
             IF Picks:Entries(mUi:Picks) >= asked:MaxPicks THEN RETURN "grey".
             RETURN (IF mUi:HoverTarget = DominionTarget:HandCard AND mUi:HoverIndex = piPosition THEN "hover" ELSE "normal").
         END.

@@ -15,6 +15,7 @@ CLASS ProGriddle.Games.Dominion.DominionPages FINAL:
                     WHEN DominionButton:Back THEN found = NEW DominionBox(16, 420, 120, 28).
                     WHEN DominionButton:StartGame THEN found = NEW DominionBox(584, 412, 200, 40).
                     WHEN DominionButton:Details THEN found = NEW DominionBox(414, 306, 160, 24).
+                    WHEN DominionButton:Shuffle THEN found = NEW DominionBox(610, 306, 160, 24).
                 END CASE.
             WHEN DominionMode:Details THEN
                 CASE poButton:
@@ -55,6 +56,11 @@ CLASS ProGriddle.Games.Dominion.DominionPages FINAL:
     /* The chip for a level (1 to 3) of the opponent in a seat (2 to 4). */
     METHOD PUBLIC STATIC DominionBox LevelChip(INPUT piSeat AS INTEGER, INPUT piLevel AS INTEGER):
         RETURN NEW DominionBox(74 + 62 * (piLevel - 1), 84 + 62 * (piSeat - 1) + 30, 58, 18).
+    END METHOD.
+
+    /* The chip for a set of kingdom cards (1 to 4). */
+    METHOD PUBLIC STATIC DominionBox KingdomChip(INPUT piKingdom AS INTEGER):
+        RETURN NEW DominionBox(412 + 91 * (piKingdom - 1), 58, 87, 18).
     END METHOD.
 
     /* The chip for a pace (1 to 4). */

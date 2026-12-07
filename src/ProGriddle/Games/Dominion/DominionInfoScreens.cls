@@ -34,11 +34,11 @@ CLASS ProGriddle.Games.Dominion.DominionInfoScreens FINAL:
         END CASE.
     END METHOD.
 
-    /* The card at a place (1 to 10) of the details screen: the ten kingdom cards of the game (the ones in the catalogue before a game is dealt), or the seven basic cards. Unknown for a place with none. */
+    /* The card at a place (1 to 10) of the details screen: the ten kingdom cards of the game (or from the setup screen the ten that are chosen), or the seven basic cards. Unknown for a place with none. */
     METHOD PUBLIC INTEGER DetailsCard(INPUT piPlace AS INTEGER):
         IF mUi:ShowBasics THEN RETURN (IF piPlace <= 7 THEN INTEGER(CardKind:Copper) + piPlace - 1 ELSE ?).
-        IF mGame:World:SupplyTotal >= 17 THEN RETURN mGame:World:SupplyCardAt(7 + piPlace).
-        RETURN CardInfo:FirstKingdom() + piPlace - 1.
+        IF mUi:ReturnMode <> DominionMode:Setup AND mGame:World:SupplyTotal >= 17 THEN RETURN mGame:World:SupplyCardAt(7 + piPlace).
+        RETURN mUi:Choices:KingdomCard(piPlace).
     END METHOD.
 
     /* How many of a card the viewer's pile holds. */

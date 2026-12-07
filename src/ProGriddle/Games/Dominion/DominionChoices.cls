@@ -1,5 +1,5 @@
-/* What the setup screen has chosen for the next game: how many computer opponents (1 to 3), the level of each, how fast they move and
-   how much the screen animates.
+/* What the setup screen has chosen for the next game: how many computer opponents (1 to 3), the level of each, how fast they move,
+   how much the screen animates and which ten kingdom cards are dealt.
    Apply seats the players and deals. The opponents' names and faces follow from their level, and they are named here only. Each plays as a
    SkilledBrain: at 25, 55 or 90, or when Adaptive at the human's rating less 12, the rating, or the rating and 12.
    Version goes up with every change that is made. */
@@ -16,6 +16,8 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
     /* the strength each seat of the game dealt last plays at, and the game once it has been rated */
     VAR PRIVATE CHARACTER mSkills.
     VAR PRIVATE DominionWorld mRated.
+    /* the ten drawn for a random kingdom, as card names */
+    VAR PRIVATE CHARACTER mDrawn.
 
     DEFINE PUBLIC PROPERTY Version AS INTEGER NO-UNDO
         GET.
@@ -58,10 +60,16 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
             Version = Version + 1.
         END SET.
 
+    /* The set of kingdom cards chosen. A random one is drawn by ChooseKingdom. */
+    DEFINE PUBLIC PROPERTY Kingdom AS DominionKingdom NO-UNDO
+        GET.
+        PRIVATE SET.
+
     CONSTRUCTOR PUBLIC DominionChoices():
         Rating = NEW DominionRating(NEW MemorySettings()).
         Pace = DominionPace:Normal.
         Animation = DominionAnimation:Full.
+        Kingdom = DominionKingdom:FirstGame.
         mLevel[2] = DominionLevel:Easy.
         mLevel[3] = DominionLevel:Medium.
         mLevel[4] = DominionLevel:Hard.
@@ -156,7 +164,67 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         END CASE.
     END METHOD.
 
-    /* Seats the human and the chosen opponents, deals a new game and sets the screen to the table. pcKingdom is ten card names, or empty for a random kingdom. */
+    /* Chooses the set of kingdom cards. Choosing the random one draws ten afresh from the random source, so choosing it again shuffles. */
+    METHOD PUBLIC VOID ChooseKingdom(INPUT poKingdom AS DominionKingdom, INPUT poDice AS IRandom):
+        VAR INTEGER i.
+        VAR INTEGER j.
+        VAR INTEGER held.
+        VAR INTEGER[40] pool.
+        VAR INTEGER poolSize = CardInfo:LastKingdom() - CardInfo:FirstKingdom() + 1.
+        VAR CHARACTER drawn = "".
+        IF poKingdom = DominionKingdom:RandomTen THEN
+        DO:
+            IF NOT VALID-OBJECT(poDice) THEN UNDO, THROW NEW GridException("A random kingdom needs a random source").
+            DO i = 1 TO poolSize:
+                pool[i] = CardInfo:FirstKingdom() + i - 1.
+            END.
+            DO i = 1 TO DominionRules:KingdomSize():
+                j = i + poDice:NextInt(poolSize - i + 1).
+                held = pool[i].
+                pool[i] = pool[j].
+                pool[j] = held.
+                drawn = drawn + (IF i = 1 THEN "" ELSE ",") + STRING(CardKind:GetEnum(pool[i])).
+            END.
+            mDrawn = drawn.
+        END.
+        Kingdom = poKingdom.
+        Version = Version + 1.
+    END METHOD.
+
+    /* The ten cards of the chosen kingdom as a comma list of names. */
+    METHOD PUBLIC CHARACTER KingdomList():
+        CASE Kingdom:
+            WHEN DominionKingdom:FirstGame THEN RETURN "Cellar,Moat,Village,Woodcutter,Workshop,Militia,Remodel,Smithy,Market,Mine".
+            WHEN DominionKingdom:MarketDay THEN RETURN "Chapel,Village,Feast,Moneylender,ThroneRoom,CouncilRoom,Laboratory,Market,Mine,Adventurer".
+            WHEN DominionKingdom:HardTimes THEN RETURN "Chapel,Moat,Village,Bureaucrat,Militia,Spy,Thief,Gardens,Library,Witch".
+            OTHERWISE RETURN mDrawn.
+        END CASE.
+    END METHOD.
+
+    /* The card at a place (1 to 10) of the chosen kingdom, cheapest first, as it is laid out on the table. */
+    METHOD PUBLIC INTEGER KingdomCard(INPUT piPlace AS INTEGER):
+        VAR INTEGER i.
+        VAR INTEGER card.
+        VAR INTEGER cost.
+        VAR INTEGER seen.
+        VAR CHARACTER chosen = KingdomList().
+        IF piPlace < 1 OR piPlace > DominionRules:KingdomSize() THEN UNDO, THROW NEW GridException("A kingdom has places 1 to 10, not " + STRING(piPlace)).
+        DO cost = 0 TO 8:
+            DO card = CardInfo:FirstKingdom() TO CardInfo:LastKingdom():
+                IF CardInfo:Cost(card) <> cost THEN NEXT.
+                DO i = 1 TO NUM-ENTRIES(chosen):
+                    IF ENTRY(i, chosen) = STRING(CardKind:GetEnum(card)) THEN
+                    DO:
+                        seen = seen + 1.
+                        IF seen = piPlace THEN RETURN card.
+                    END.
+                END.
+            END.
+        END.
+        RETURN ?.
+    END METHOD.
+
+    /* Seats the human and the chosen opponents, deals a new game and sets the screen to the table. pcKingdom is ten card names, or empty for the chosen kingdom. */
     METHOD PUBLIC VOID Apply(INPUT poGame AS DominionGame, INPUT poUi AS DominionUi, INPUT pcKingdom AS CHARACTER):
         VAR INTEGER seat.
         poGame:ClearSeats().
@@ -169,7 +237,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
             poUi:SetFace(seat, FaceOf(seat)).
         END.
         poGame:PaceMs = PaceMs().
-        poGame:Begin(pcKingdom).
+        poGame:Begin((IF LENGTH(pcKingdom) > 0 THEN pcKingdom ELSE KingdomList())).
         poUi:ForgetGame().
         poUi:Mode = DominionMode:Table.
     END METHOD.

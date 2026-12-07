@@ -18,6 +18,7 @@ ENUM ProGriddle.Games.Dominion.DominionButton:
                 MainMenu
                 SeeDecks
                 StartGame
+                Shuffle
                 PageUp
                 PageDown.
 

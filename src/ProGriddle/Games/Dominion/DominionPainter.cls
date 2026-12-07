@@ -152,7 +152,7 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
         VAR CHARACTER made.
         made = SUBSTITUTE("&1 &2 &3 &4 &5 &6 &7 &8", mUi:Version, world:GameLog:Version, INTEGER(world:Phase), world:Actions,
                           world:Buys, world:Coins, world:ActiveSeat, world:GameOver).
-        IF VALID-OBJECT(asked) THEN made = made + SUBSTITUTE(" ask &1 &2 &3 &4", INTEGER(asked:Kind), asked:Seat, asked:Source, asked:Stage).
+        IF VALID-OBJECT(asked) THEN made = made + SUBSTITUTE(" ask &1 &2 &3 &4 &5 &6", INTEGER(asked:Kind), asked:Seat, asked:Source, asked:Stage, asked:Shown, asked:HintText).
         DO seat = 1 TO world:PlayerCount:
             who = world:PlayerAt(seat).
             made = made + SUBSTITUTE(" &1 &2 &3 &4", who:Hand:Total, who:Deck:Total, who:Discard:Total, who:Played:Total).
@@ -235,7 +235,7 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
                         mTable:DrawYourArea().
                         mTable:DrawZoom().
                     END.
-                    WHEN DominionDialog:React OR WHEN DominionDialog:Option THEN mDialogs:Draw().
+                    WHEN DominionDialog:React OR WHEN DominionDialog:Option OR WHEN DominionDialog:Reveal THEN mDialogs:Draw().
                     OTHERWISE mTable:Draw().
                 END CASE.
             OTHERWISE mInfo:Draw().

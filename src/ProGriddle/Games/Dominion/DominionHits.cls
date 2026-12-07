@@ -1,6 +1,6 @@
 /* What is under a pixel of the screen, from the same positions the painter draws at. TargetAt says what kind of thing it is and gives its
    number: the DominionButton, the card of a supply pile, the place in the hand or in play, the seat of a plate (or of a row of the end
-   screen), or for the chips of the setup screen the number of opponents, seat * 10 + level, or the pace. Only what can be clicked or looked
+   screen), or for the chips of the setup screen the number of opponents, seat * 10 + level, the pace, or the kingdom. Only what can be clicked or looked
    at on the screen that is up is found. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
@@ -72,6 +72,13 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
             END.
         END.
         DO i = 1 TO 4:
+            IF DominionPages:KingdomChip(i):Holds(piX, piY) THEN
+            DO:
+                piIndex = i.
+                RETURN DominionTarget:KingdomChip.
+            END.
+        END.
+        DO i = 1 TO 4:
             IF DominionPages:PaceChip(i):Holds(piX, piY) THEN
             DO:
                 piIndex = i.
@@ -129,7 +136,7 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
         VAR INTEGER card.
         VAR INTEGER total.
         IF world:PlayerCount = 0 THEN RETURN DominionTarget:Nothing.
-        IF dialog = DominionDialog:FromHand OR dialog = DominionDialog:React OR dialog = DominionDialog:Option THEN
+        IF dialog <> DominionDialog:NoDialog AND dialog <> DominionDialog:FromSupply THEN
         DO:
             DO i = INTEGER(DominionButton:Confirm) TO INTEGER(DominionButton:Undo):
                 box = DominionAsk:ButtonBox(dialog, DominionButton:GetEnum(i)).

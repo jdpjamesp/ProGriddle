@@ -119,6 +119,39 @@ DO ON ERROR UNDO, THROW:
             game:World:Ask(ChoiceKind:PickFromSupply, 1, INTEGER(CardKind:Workshop), 1, 1, 1, 4, "GAIN A CARD COSTING UP TO 4").
             ui:Hover(DominionTarget:SupplyPile, INTEGER(CardKind:Smithy)).
         END.
+        WHEN "later" OR WHEN "spy" OR WHEN "thief" OR WHEN "throne" OR WHEN "mine" THEN DO:
+            ui:Choices:ChooseKingdom(DominionKingdom:HardTimes, ?).
+            ui:Choices:Opponents = 3.
+            ui:Choices:Apply(game, ui, (IF scenario = "mine" OR scenario = "throne" THEN "Chapel,Village,Feast,Moneylender,ThroneRoom,CouncilRoom,Laboratory,Market,Mine,Adventurer" ELSE "")).
+            game:World:ActiveSeat = 1.
+            game:World:Phase = TurnPhase:Acting.
+            game:World:Actions = 1.
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Witch,Spy,Library,Copper,Estate").
+            CASE scenario:
+                WHEN "spy" THEN DO:
+                    game:World:Ask(ChoiceKind:PickOption, 1, INTEGER(CardKind:Spy), 2, 1, 1, 2, "DISCARD DOMINIQUE'S TOP CARD?").
+                    game:World:Pending:Shown = STRING(INTEGER(CardKind:Gardens)).
+                END.
+                WHEN "thief" THEN DO:
+                    game:World:Ask(ChoiceKind:PickOption, 1, INTEGER(CardKind:Thief), 1, 1, 1, 2, "WHICH TREASURE IS TRASHED?").
+                    game:World:Pending:Shown = STRING(INTEGER(CardKind:Gold)) + "," + STRING(INTEGER(CardKind:Silver)).
+                END.
+                WHEN "throne" THEN DO:
+                    RUN FillZone(game:World:PlayerAt(1):Hand, "ThroneRoom,Laboratory,Copper,Adventurer,Estate").
+                    Turn:PlayAction(game:World, 1).
+                    ui:Picks = "1".
+                END.
+                WHEN "mine" THEN DO:
+                    RUN FillZone(game:World:PlayerAt(1):Hand, "Mine,Silver,Copper,Estate").
+                    Turn:PlayAction(game:World, 1).
+                    Turn:Choose(game:World, "1").
+                END.
+            END CASE.
+        END.
+        WHEN "random" THEN DO:
+            ui:Mode = DominionMode:Setup.
+            ui:Choices:ChooseKingdom(DominionKingdom:RandomTen, NEW SeededRandom(11)).
+        END.
         WHEN "title" OR WHEN "setup" OR WHEN "details" OR WHEN "help" OR WHEN "paused" THEN DO:
             ui:Mode = DominionMode:GetEnum(scenario).
             ui:Choices:Opponents = 3.

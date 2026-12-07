@@ -172,13 +172,19 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         DrawChip(DominionPages:AdaptChip(), "ADAPT TO ME", choices:Adaptive).
         mBank:DrawText(mCanvas, TRUE, SUBSTITUTE("YOUR RATING &1 OF 100, GAMES &2", choices:Rating:Level, choices:Rating:Games), 28, 329, mWidgets:Hue(DominionTint:TextDim), 1).
         mWidgets:Panel(400, 40, 384, 300, "THE KINGDOM", 3).
-        DO i = 0 TO CardInfo:LastKingdom() - CardInfo:FirstKingdom():
+        DO i = 1 TO 4:
+            DrawChip(DominionPages:KingdomChip(i), ENTRY(i, "FIRST GAME,MARKET DAY,HARD TIMES,RANDOM"), INTEGER(choices:Kingdom) = i).
+        END.
+        DO i = 0 TO DominionRules:KingdomSize() - 1:
             cardX = 414 + 72 * (i MODULO 5).
             cardY = 86 + 100 * INTEGER(TRUNCATE(i / 5, 0)).
             mWidgets:Shadow(cardX, cardY, 56, 80).
-            mBank:TableStamp(CardInfo:FirstKingdom() + i):DrawFastTo(mCanvas, cardX, cardY).
+            mBank:TableStamp(choices:KingdomCard(i + 1)):DrawFastTo(mCanvas, cardX, cardY).
         END.
+        mBank:DrawTextCentred(mCanvas, TRUE, ENTRY(INTEGER(choices:Kingdom), "A GENTLE MIX TO LEARN WITH,MONEY AND CLEVER PLAYS,ATTACKS FROM ALL SIDES,TEN OF THE TWENTY FOUR CARDS"),
+                               400, 384, 282, mWidgets:Hue(DominionTint:TextDim), 1).
         DrawPageButton(DominionButton:Details, "CARDS IN SUPPLY", FALSE, 1).
+        IF choices:Kingdom = DominionKingdom:RandomTen THEN DrawPageButton(DominionButton:Shuffle, "SHUFFLE", FALSE, 1).
         mWidgets:Panel(16, 352, 768, 40, "", 3).
         mBank:DrawText(mCanvas, TRUE, "COMPUTER PACE", 32, 369, mWidgets:Hue(DominionTint:TextDim), 1).
         DO i = 1 TO 4:

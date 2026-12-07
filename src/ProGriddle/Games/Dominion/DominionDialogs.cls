@@ -1,6 +1,6 @@
 /* Draws the dialogs of section 8.4 of the design on top of the dimmed table: the pick from the hand (the asking card at full size, the
    question, how many are picked and the buttons; the hand itself stays bright under it and is drawn by the table), the reaction to an
-   attack, and the choice between two options. The words and button states come from DominionAsk. The canvas must be in a batch. */
+   attack, the choice between two options, and the choice about cards that are shown. The words and button states come from DominionAsk. The canvas must be in a batch. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
 USING ProGriddle.Engine.*.
@@ -30,6 +30,7 @@ CLASS ProGriddle.Games.Dominion.DominionDialogs FINAL:
             WHEN DominionDialog:FromHand THEN DrawFromHand().
             WHEN DominionDialog:React THEN DrawReact().
             WHEN DominionDialog:Option THEN DrawOption().
+            WHEN DominionDialog:Reveal THEN DrawReveal().
         END CASE.
     END METHOD.
 
@@ -86,6 +87,20 @@ CLASS ProGriddle.Games.Dominion.DominionDialogs FINAL:
         mBank:DrawTextCentred(mCanvas, TRUE, "TO BLOCK THE ATTACK?", 264, 272, 234, mWidgets:Hue(DominionTint:TextHi), 1).
         DrawButton(DominionButton:Confirm, DominionAsk:ConfirmLabel(mGame, mUi), TRUE, TRUE, 2).
         DrawButton(DominionButton:Skip, DominionAsk:SkipLabel(mGame), TRUE, FALSE, 2).
+    END METHOD.
+
+    /* One or two cards turned up, the question about them and its two answers. */
+    METHOD PRIVATE VOID DrawReveal():
+        VAR PendingChoice asked = mGame:World:Pending.
+        VAR INTEGER shown = NUM-ENTRIES(asked:Shown).
+        VAR INTEGER i.
+        mWidgets:Panel(200, 92, 400, 292, CAPS(CardInfo:Title(asked:Source)), 3).
+        mBank:DrawTextCentred(mCanvas, TRUE, asked:HintText, 200, 400, 120, mWidgets:Hue(DominionTint:TextHi), 1).
+        DO i = 1 TO shown:
+            DrawZoomCard(INTEGER(ENTRY(i, asked:Shown)), (IF shown = 1 THEN 336 ELSE 252 + 168 * (i - 1)), 140).
+        END.
+        DrawButton(DominionButton:Confirm, DominionAsk:ConfirmLabel(mGame, mUi), TRUE, TRUE, 1).
+        DrawButton(DominionButton:Skip, DominionAsk:SkipLabel(mGame), TRUE, FALSE, 1).
     END METHOD.
 
     METHOD PRIVATE VOID DrawOption():

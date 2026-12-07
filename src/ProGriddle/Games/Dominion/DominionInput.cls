@@ -104,6 +104,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
                 WHEN DominionTarget:OpponentChip THEN mUi:Choices:Opponents = found.
                 WHEN DominionTarget:LevelChip THEN mUi:Choices:SetLevel(INTEGER(TRUNCATE(found / 10, 0)), DominionLevel:GetEnum(found MODULO 10)).
                 WHEN DominionTarget:PaceChip THEN mUi:Choices:Pace = DominionPace:GetEnum(found).
+                WHEN DominionTarget:KingdomChip THEN mUi:Choices:ChooseKingdom(DominionKingdom:GetEnum(found), mGame:World:Dice).
                 WHEN DominionTarget:AdaptChip THEN mUi:Choices:Adaptive = NOT mUi:Choices:Adaptive.
                 WHEN DominionTarget:AnimationChip THEN mUi:Choices:Animation = DominionAnimation:GetEnum(found).
             END CASE.
@@ -175,9 +176,9 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
                 ELSE mUi:Mode = DominionMode:Paused.
             END.
             WHEN "D1" OR WHEN "NumPad1" THEN
-                IF dialog = DominionDialog:React OR dialog = DominionDialog:Option THEN Press(DominionButton:Confirm).
+                IF dialog = DominionDialog:React OR dialog = DominionDialog:Option OR dialog = DominionDialog:Reveal THEN Press(DominionButton:Confirm).
             WHEN "D2" OR WHEN "NumPad2" THEN
-                IF dialog = DominionDialog:React OR dialog = DominionDialog:Option THEN Press(DominionButton:Skip).
+                IF dialog = DominionDialog:React OR dialog = DominionDialog:Option OR dialog = DominionDialog:Reveal THEN Press(DominionButton:Skip).
             OTHERWISE RETURN FALSE.
         END CASE.
         RETURN TRUE.
@@ -259,6 +260,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
             END.
             mUi:Picks = kept.
         END.
+        ELSE IF NOT asked:Allows(mGame:World:PlayerAt(asked:Seat):Hand:CardAt(piPlace)) THEN Refuse("THAT CARD WILL NOT DO HERE").
         ELSE IF asked:MaxPicks = 1 THEN mUi:Picks = STRING(piPlace).
         ELSE IF Picks:Entries(chosen) >= asked:MaxPicks THEN Refuse("THAT IS AS MANY AS YOU MAY PICK").
         ELSE mUi:Picks = chosen + (IF LENGTH(chosen) = 0 THEN "" ELSE ",") + STRING(piPlace).
@@ -272,6 +274,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         DO:
             IF world:PileCount(piCard) < 1 THEN Refuse("THAT PILE IS EMPTY").
             ELSE IF CardInfo:Cost(piCard) > world:Pending:Allowance THEN Refuse(panelName + " COSTS TOO MUCH").
+            ELSE IF NOT world:Pending:Allows(piCard) THEN Refuse("ONLY A TREASURE WILL DO").
             ELSE Answer(STRING(piCard)).
             RETURN.
         END.
@@ -313,7 +316,8 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         CASE poButton:
             WHEN DominionButton:Confirm THEN
             DO:
-                IF NOT DominionAsk:ConfirmEnabled(mGame, mUi) THEN Refuse(DominionAsk:MoreWanted(mGame, mUi)).
+                IF NOT DominionAsk:ConfirmEnabled(mGame, mUi) THEN
+                    Refuse((IF LENGTH(DominionAsk:MoreWanted(mGame, mUi)) > 0 THEN DominionAsk:MoreWanted(mGame, mUi) ELSE "PICK A CARD, OR CHOOSE NONE")).
                 ELSE Answer((IF dialog = DominionDialog:FromHand THEN mUi:Picks ELSE "1")).
             END.
             WHEN DominionButton:Skip THEN
@@ -340,6 +344,8 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
             WHEN DominionButton:MainMenu THEN mUi:Mode = DominionMode:Title.
             WHEN DominionButton:SeeDecks THEN OpenViewer(DominionViewing:Owned, 1, 1).
             WHEN DominionButton:StartGame THEN mUi:Choices:Apply(mGame, mUi, "").
+            WHEN DominionButton:Shuffle THEN
+                IF mUi:Choices:Kingdom = DominionKingdom:RandomTen THEN mUi:Choices:ChooseKingdom(DominionKingdom:RandomTen, mGame:World:Dice).
             WHEN DominionButton:PlayAgain THEN
             DO:
                 /* adapting opponents are seated again, at the strength the last game left */
