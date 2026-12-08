@@ -73,6 +73,15 @@ CLASS ProGriddle.Games.Dominion.DominionAskTests:
     END METHOD.
 
     @Test.
+    METHOD PUBLIC VOID ChangeAndRiceBrokerSayThatTheyTrash():
+        Ask(ChoiceKind:PickFromHand, 1, CardKind:Change, 1, 1).
+        Assert:Equals("TRASH A CARD", DominionAsk:ConfirmLabel(mGame, mUi)).
+        Ask(ChoiceKind:PickFromHand, 1, CardKind:RiceBroker, 1, 1).
+        mUi:Picks = "3".
+        Assert:Equals("TRASH SILVER", DominionAsk:ConfirmLabel(mGame, mUi)).
+    END METHOD.
+
+    @Test.
     METHOD PUBLIC VOID AReactionIsShowOrNo():
         Ask(ChoiceKind:PickOption, 1, CardKind:Moat, 1, 1).
         Assert:Equals("SHOW MOAT", DominionAsk:ConfirmLabel(mGame, mUi)).
