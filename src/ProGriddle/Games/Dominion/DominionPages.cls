@@ -31,6 +31,7 @@ CLASS ProGriddle.Games.Dominion.DominionPages FINAL:
                     WHEN DominionButton:Details THEN found = NEW DominionBox(304, 228, 192, 24).
                     WHEN DominionButton:NewGame THEN found = NEW DominionBox(304, 262, 192, 24).
                     WHEN DominionButton:MainMenu THEN found = NEW DominionBox(304, 296, 192, 24).
+                    WHEN DominionButton:Sound THEN found = NEW DominionBox(304, 330, 192, 24).
                 END CASE.
             WHEN DominionMode:Viewer THEN
                 CASE poButton:

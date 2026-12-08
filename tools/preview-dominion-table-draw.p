@@ -159,6 +159,7 @@ DO ON ERROR UNDO, THROW:
         END.
         WHEN "title" OR WHEN "setup" OR WHEN "details" OR WHEN "help" OR WHEN "paused" THEN DO:
             ui:Mode = DominionMode:GetEnum(scenario).
+            ui:SoundOn = TRUE.
             ui:Choices:Opponents = 3.
         END.
         WHEN "adaptive" THEN DO:

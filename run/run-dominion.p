@@ -10,7 +10,8 @@
    which the window closes by itself (for scripted checks), and a seed for the game (for scripted checks).
 
    The window is always full screen. Settings keys: dominion.rating.* and dominion.adapt (your rating and whether the opponents
-   adapt to it), dominion.setup.* (the choices of the setup screen) and dominion.name (your name).
+   adapt to it), dominion.setup.* (the choices of the setup screen), dominion.name (your name), and sound.on and sound.volume (the M
+   key switches the sound).
 
    The picture is drawn by DominionPainter on a pixel canvas of 800 x 480, and the window is made the shape of it, up to 2 pixels to a pixel
    where the screen is big enough. The clock moves the computer players and the card under the pointer. The painter makes its card pictures
@@ -22,6 +23,7 @@ USING ProGriddle.Core.*.
 USING ProGriddle.Engine.*.
 USING ProGriddle.Games.Dominion.*.
 USING ProGriddle.UI.WinForms.*.
+USING ProGriddle.UI.Audio.*.
 
 VAR CHARACTER cSettingsFile = "default".
 VAR INTEGER iAutoClose.
@@ -34,6 +36,9 @@ VAR DominionPainter oPainter.
 VAR WinFormsClock oClock.
 VAR RealTimeController oController.
 VAR GameWindow oWindow.
+VAR SoundBank oBank.
+VAR WaveOutPlayer oPlayer.
+VAR SoundRenderer oSound.
 
 IF NUM-ENTRIES(SESSION:PARAMETER) >= 2 THEN cSettingsFile = ENTRY(2, SESSION:PARAMETER).
 IF NUM-ENTRIES(SESSION:PARAMETER) >= 3 THEN iAutoClose = INTEGER(ENTRY(3, SESSION:PARAMETER)).
@@ -64,9 +69,15 @@ DO ON ERROR UNDO, THROW:
     oView:CrispScale = TRUE.
     oView:BackColor = Color:FromArgb(22, 15, 17).
     oPainter = NEW DominionPainter(NEW WinFormsGridRenderer(oView, "view"), oGame, oUi).
-    oController = NEW RealTimeController(oGame, oPainter, oClock).
+    /* the player opens its voices for the format of the sounds, so the bank is filled first */
+    oBank = NEW SoundBank().
+    DominionSounds:Fill(oBank).
+    oPlayer = NEW WaveOutPlayer(oBank).
+    SoundSettings:Apply(oPlayer, oSettings).
+    oSound = NEW SoundRenderer(oPainter, NEW DominionCues(oUi), oPlayer).
+    oController = NEW RealTimeController(oGame, oSound, oClock).
 
-    oWindow = NEW GameWindow("ProGriddle Dominion", oController, oView, NEW DominionInput(oGame, oUi), oClock, oSettings, "dominion").
+    oWindow = NEW GameWindow("ProGriddle Dominion", oController, oView, NEW DominionInput(oGame, oUi, oPlayer, oSettings), oClock, oSettings, "dominion").
     oWindow:FullScreen = TRUE.
     IF iAutoClose > 0 THEN oWindow:AutoCloseSeconds = iAutoClose.
 
@@ -81,6 +92,9 @@ DO ON ERROR UNDO, THROW:
         IF VALID-OBJECT(oController) THEN oController:Dispose().
         IF VALID-OBJECT(oPainter) THEN oPainter:Dispose().
         IF VALID-OBJECT(oGame) THEN oGame:Dispose().
+        /* the player before the bank: it plays from the bank's memory */
+        IF VALID-OBJECT(oPlayer) THEN oPlayer:Dispose().
+        IF VALID-OBJECT(oBank) THEN oBank:Dispose().
         IF VALID-OBJECT(oClock) THEN oClock:Dispose().
     END FINALLY.
 END.

@@ -46,6 +46,7 @@ The game ends after a turn in which the last Province was taken or a third suppl
 | P | pause |
 | Escape | take back picks, pause, or go back |
 | 1, 2 | answer a question with two answers |
+| M | sound on or off |
 
 The window's own New game button (R or F2) deals again with the same players.
 
@@ -78,9 +79,14 @@ The strengths are measured with `tools/brain-arena.p` (two players): each step o
 
 Cards slide into play, fly from the deck to your hand, and from the supply to a discard pile with a sparkle. A shuffle riffles, a trashed card crumbles, an emptied pile flashes, a refused click shakes, and a banner says whose turn it is. When you end your turn your new hand is dealt before the view moves on. The title deals its cards and the winner gets confetti. The setup screen has Full, Short (twice as fast) and Off.
 
+## Sound
+
+Effects only, with no background music: cards played, drawn, discarded, shuffled and torn up, coins for treasures and a buy, drums for an attack, a clang for a Moat, a sour pair of notes for a curse, a bell for an empty pile and for your turn, knocks for a refused click, and a short flourish for winning or losing. They are timed to the animations, and the computers' draws and shuffles are left out unless you are looking at them. M, or the button of the pause menu, switches sound off, and `sound.on` and `sound.volume` are shared with the other games.
+
+The sounds are 16 bit, 44.1 kHz WAV files in `src/ProGriddle/Games/Dominion/Sounds`, made by `python tools/gen-dominion-sounds.py`: change the script and run it. `DominionCue` names them, `DominionCues` says when they play and `DominionSounds` loads them.
+
 ## Not built yet
 
-- Sound (effects only, no music).
 - The computer players use many of the later cards simply: they do not build around a Chapel, Throne Room or Gardens.
 - A few small movements of the design: the curse puff, the rolling coin count, the hand closing up, the zoom card appearing and the glint on the title.
 

@@ -4,7 +4,8 @@
    The keys: Space or Return goes on (start, end the phase, confirm), E ends the phase, T plays the treasures, D shows the cards, H the help,
    P or Escape pauses or goes back, 1 and 2 answer a question with two answers.
    While a name is being typed on the setup screen every key goes to the name: Return keeps it, Escape does not, and a click elsewhere keeps
-   it if it will do. A letter that starts a word is a capital, and so is one typed with Shift (it implements IModifierKeys for that). */
+   it if it will do. A letter that starts a word is a capital, and so is one typed with Shift (it implements IModifierKeys for that).
+   Sound (M, and a button of the pause menu) switches the sound on or off, when there is a sound device, and saves the choice as sound.on. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
 USING ProGriddle.Engine.*.
@@ -16,6 +17,9 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
 
     VAR PRIVATE DominionGame mGame.
     VAR PRIVATE DominionUi mUi.
+    VAR PRIVATE ISoundPlayer mPlayer.
+    VAR PRIVATE ISettings mSettings.
+    VAR PRIVATE CHARACTER mNotice.
     /* what the click being handled was on, so a refusal can shake it */
     VAR PRIVATE DominionTarget mClicked.
     VAR PRIVATE INTEGER mClickedIndex.
@@ -44,7 +48,9 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         END SET.
 
     DEFINE PUBLIC PROPERTY CommandNames AS CHARACTER NO-UNDO
-        GET.
+        GET():
+            RETURN (IF mPlayer:Working THEN "Sound:M" ELSE "").
+        END GET.
 
     /* The painter draws every word itself. */
     DEFINE PUBLIC PROPERTY BannerText AS CHARACTER NO-UNDO
@@ -56,22 +62,37 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
     DEFINE PUBLIC PROPERTY InfoText AS CHARACTER NO-UNDO
         GET.
 
+    /* With no sound. */
     CONSTRUCTOR PUBLIC DominionInput(INPUT poGame AS DominionGame, INPUT poUi AS DominionUi):
+        THIS-OBJECT(poGame, poUi, NEW NullSoundPlayer(), NEW MemorySettings()).
+    END CONSTRUCTOR.
+
+    /* With the sound played by poPlayer, whose switch is saved in poSettings. */
+    CONSTRUCTOR PUBLIC DominionInput(INPUT poGame AS DominionGame, INPUT poUi AS DominionUi, INPUT poPlayer AS ISoundPlayer, INPUT poSettings AS ISettings):
         IF NOT VALID-OBJECT(poGame) THEN UNDO, THROW NEW GridException("The Dominion input needs a game").
         IF NOT VALID-OBJECT(poUi) THEN UNDO, THROW NEW GridException("The Dominion input needs the screen state").
+        IF NOT VALID-OBJECT(poPlayer) OR NOT VALID-OBJECT(poSettings) THEN UNDO, THROW NEW GridException("The Dominion input needs a player and settings").
         mGame = poGame.
         mUi = poUi.
+        mPlayer = poPlayer.
+        mSettings = poSettings.
+        mUi:SoundOn = (IF mPlayer:Working THEN NOT mPlayer:Muted ELSE ?).
     END CONSTRUCTOR.
 
     METHOD PUBLIC CHARACTER TakeNotice():
-        RETURN "".
+        VAR CHARACTER notice = mNotice.
+        mNotice = "".
+        RETURN notice.
     END METHOD.
 
     METHOD PUBLIC VOID ReleaseKey(INPUT pcKey AS CHARACTER):
     END METHOD.
 
     METHOD PUBLIC VOID Perform(INPUT pcCommand AS CHARACTER):
-        UNDO, THROW NEW GridException("Dominion has no command " + pcCommand).
+        IF pcCommand <> "Sound" THEN UNDO, THROW NEW GridException("Dominion has no command " + pcCommand).
+        mNotice = SoundSettings:Toggle(mPlayer, mSettings).
+        mSettings:Save().
+        IF mPlayer:Working THEN mUi:SoundOn = NOT mPlayer:Muted.
     END METHOD.
 
     METHOD PUBLIC VOID TertiaryAction(INPUT piX AS INTEGER, INPUT piY AS INTEGER):
@@ -102,8 +123,17 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
             IF LENGTH(mUi:Choices:NameRefusal(mUi:NameDraft)) = 0 THEN mUi:Choices:SetPlayerName(mUi:NameDraft).
             mUi:EditingName = FALSE.
         END.
-        IF mUi:Mode = DominionMode:Title THEN mUi:Mode = DominionMode:Setup.
+        IF mUi:Mode = DominionMode:Title THEN
+        DO:
+            mUi:Click().
+            mUi:Mode = DominionMode:Setup.
+        END.
         ELSE
+        DO:
+            CASE target:
+                WHEN DominionTarget:OpponentChip OR WHEN DominionTarget:LevelChip OR WHEN DominionTarget:PaceChip OR WHEN DominionTarget:KingdomChip
+                OR WHEN DominionTarget:AdaptChip OR WHEN DominionTarget:AnimationChip OR WHEN DominionTarget:NameBox OR WHEN DominionTarget:Plate THEN mUi:Click().
+            END CASE.
             CASE target:
                 WHEN DominionTarget:Button THEN Press(DominionButton:GetEnum(found)).
                 WHEN DominionTarget:HandCard THEN ClickHand(found).
@@ -120,6 +150,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
                 WHEN DominionTarget:AnimationChip THEN mUi:Choices:Animation = DominionAnimation:GetEnum(found).
                 WHEN DominionTarget:NameBox THEN EditName().
             END CASE.
+        END.
         mUi:Follow(mGame).
     END METHOD.
 
@@ -135,7 +166,11 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         CASE mUi:Mode:
             WHEN DominionMode:Title THEN
                 CASE pcKey:
-                    WHEN "Space" OR WHEN "Return" OR WHEN "Enter" THEN mUi:Mode = DominionMode:Setup.
+                    WHEN "Space" OR WHEN "Return" OR WHEN "Enter" THEN
+                    DO:
+                        mUi:Click().
+                        mUi:Mode = DominionMode:Setup.
+                    END.
                     WHEN "H" THEN OpenPage(DominionMode:Help).
                     OTHERWISE used = FALSE.
                 END CASE.
@@ -252,6 +287,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
 
     /* Opens the help or the card details, to come back to the screen that is up now. */
     METHOD PRIVATE VOID OpenPage(INPUT poPage AS DominionMode):
+        mUi:Click().
         mUi:ReturnMode = mUi:Mode.
         mUi:ShowBasics = FALSE.
         mUi:Mode = poPage.
@@ -263,6 +299,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
             Refuse("THERE IS NOTHING THERE YET").
             RETURN.
         END.
+        mUi:Click().
         mUi:Viewing = poViewing.
         mUi:ViewerSeat = piSeat.
         mUi:ViewerPage = 1.
@@ -316,15 +353,19 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         VAR CHARACTER kept.
         IF pickedAt > 0 THEN
         DO:
+            mUi:Click().
             DO i = 1 TO NUM-ENTRIES(chosen):
                 IF i <> pickedAt THEN kept = kept + (IF LENGTH(kept) = 0 THEN "" ELSE ",") + ENTRY(i, chosen).
             END.
             mUi:Picks = kept.
         END.
         ELSE IF NOT asked:Allows(mGame:World:PlayerAt(asked:Seat):Hand:CardAt(piPlace)) THEN Refuse("THAT CARD WILL NOT DO HERE").
-        ELSE IF asked:MaxPicks = 1 THEN mUi:Picks = STRING(piPlace).
-        ELSE IF Picks:Entries(chosen) >= asked:MaxPicks THEN Refuse("THAT IS AS MANY AS YOU MAY PICK").
-        ELSE mUi:Picks = chosen + (IF LENGTH(chosen) = 0 THEN "" ELSE ",") + STRING(piPlace).
+        ELSE IF asked:MaxPicks > 1 AND Picks:Entries(chosen) >= asked:MaxPicks THEN Refuse("THAT IS AS MANY AS YOU MAY PICK").
+        ELSE
+        DO:
+            mUi:Click().
+            mUi:Picks = (IF asked:MaxPicks = 1 OR LENGTH(chosen) = 0 THEN "" ELSE chosen + ",") + STRING(piPlace).
+        END.
     END METHOD.
 
     METHOD PRIVATE VOID ClickPile(INPUT piCard AS INTEGER):
@@ -388,7 +429,18 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
     END METHOD.
 
     METHOD PRIVATE VOID Press(INPUT poButton AS DominionButton):
+        /* the buttons that only change the screen click; a move of the game has its own sound, and Details, Help and the viewer click as they open */
         CASE poButton:
+            WHEN DominionButton:Undo OR WHEN DominionButton:Back OR WHEN DominionButton:Basics OR WHEN DominionButton:Close OR WHEN DominionButton:PageUp
+            OR WHEN DominionButton:PageDown OR WHEN DominionButton:Resume OR WHEN DominionButton:NewGame OR WHEN DominionButton:MainMenu
+            OR WHEN DominionButton:StartGame OR WHEN DominionButton:Shuffle OR WHEN DominionButton:PlayAgain OR WHEN DominionButton:BackToHand THEN mUi:Click().
+        END CASE.
+        CASE poButton:
+            WHEN DominionButton:Sound THEN
+            DO:
+                Perform("Sound").
+                mUi:Click().
+            END.
             WHEN DominionButton:Confirm OR WHEN DominionButton:Skip OR WHEN DominionButton:Undo THEN PressDialog(poButton).
             WHEN DominionButton:Main THEN PressMain().
             WHEN DominionButton:AutoPlay THEN PressAutoPlay().

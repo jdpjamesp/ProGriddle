@@ -24,6 +24,7 @@ CLASS ProGriddle.Games.Dominion.SpyEffect FINAL IMPLEMENTS ICardEffect, IAttackE
         DO:
             card = owner:Deck:TakeTop().
             owner:Discard:AddCard(card).
+            poWorld:Events:Add(DominionDeed:Discarded, seat, card, 0).
             poWorld:Say(owner:PlayerName + " discards " + CardInfo:Title(card)).
         END.
         IF poAsked:Stage = 1 THEN AttackFlow:Start(poWorld, INTEGER(CardKind:Spy)).

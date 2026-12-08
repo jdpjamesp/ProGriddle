@@ -39,6 +39,7 @@ CLASS ProGriddle.Games.Dominion.AttackFlow FINAL:
         IF Picks:PickAt(pcPicks, 1) = 1 THEN
         DO:
             poWorld:Say(poWorld:PlayerAt(poAsked:Seat):PlayerName + " reveals Moat").
+            poWorld:Events:Add(DominionDeed:Blocked, poAsked:Seat, INTEGER(CardKind:Moat), 0).
             Proceed(poWorld).
         END.
         ELSE IF NOT HitSeat(poWorld, poAsked:Seat) THEN Proceed(poWorld).

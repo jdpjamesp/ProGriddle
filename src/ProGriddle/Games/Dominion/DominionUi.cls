@@ -27,6 +27,23 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
         GET.
         PRIVATE SET.
 
+    /* True when the sound is on, false when it is switched off, and unknown when there is no sound to switch. */
+    DEFINE PUBLIC PROPERTY SoundOn AS LOGICAL NO-UNDO INITIAL ?
+        GET.
+        SET(INPUT plSound AS LOGICAL):
+            SoundOn = plSound.
+            Version = Version + 1.
+        END SET.
+
+    /* How many messages Say has shown, and how many presses Click has counted, for whoever makes a sound of them. */
+    DEFINE PUBLIC PROPERTY Hints AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    DEFINE PUBLIC PROPERTY Clicks AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
+
     /* True while the human is typing a name on the setup screen. */
     DEFINE PUBLIC PROPERTY EditingName AS LOGICAL NO-UNDO
         GET.
@@ -247,9 +264,15 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
 
     /* Shows a message in the hint line for piMs milliseconds from now. */
     METHOD PUBLIC VOID Say(INPUT pcText AS CHARACTER, INPUT piMs AS INTEGER):
+        Hints = Hints + 1.
         HintText = pcText.
         HintUntil = NowMs + piMs.
         Version = Version + 1.
+    END METHOD.
+
+    /* Something that only changes the screen was pressed: a chip, a page's button, a pick. */
+    METHOD PUBLIC VOID Click():
+        Clicks = Clicks + 1.
     END METHOD.
 
     /* Shows the zoom card of what the pointer is over without waiting (a right click). */

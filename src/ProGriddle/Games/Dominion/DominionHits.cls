@@ -11,11 +11,17 @@ BLOCK-LEVEL ON ERROR UNDO, THROW.
 CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
 
     METHOD PUBLIC STATIC DominionTarget TargetAt(INPUT poGame AS DominionGame, INPUT poUi AS DominionUi, INPUT piX AS INTEGER, INPUT piY AS INTEGER, OUTPUT piIndex AS INTEGER):
+        VAR DominionTarget found.
         CASE poUi:Mode:
             WHEN DominionMode:Table THEN RETURN OnTable(poGame, poUi, piX, piY, OUTPUT piIndex).
             WHEN DominionMode:Setup THEN RETURN OnSetup(poUi, piX, piY, OUTPUT piIndex).
             WHEN DominionMode:End THEN RETURN OnEnd(poGame, piX, piY, OUTPUT piIndex).
-            OTHERWISE RETURN OnPage(poUi:Mode, piX, piY, OUTPUT piIndex).
+            OTHERWISE DO:
+                found = OnPage(poUi:Mode, piX, piY, OUTPUT piIndex).
+                /* with no sound device there is no Sound button to press */
+                IF found = DominionTarget:Button AND piIndex = INTEGER(DominionButton:Sound) AND poUi:SoundOn = ? THEN RETURN DominionTarget:Nothing.
+                RETURN found.
+            END.
         END CASE.
     END METHOD.
 
@@ -40,7 +46,7 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
     METHOD PRIVATE STATIC DominionTarget OnPage(INPUT poMode AS DominionMode, INPUT piX AS INTEGER, INPUT piY AS INTEGER, OUTPUT piIndex AS INTEGER):
         VAR INTEGER i.
         VAR DominionBox box.
-        DO i = INTEGER(DominionButton:Details) TO INTEGER(DominionButton:PageDown):
+        DO i = INTEGER(DominionButton:Details) TO INTEGER(DominionButton:Sound):
             box = DominionPages:ButtonBox(poMode, DominionButton:GetEnum(i)).
             IF VALID-OBJECT(box) THEN
                 IF box:Holds(piX, piY) THEN

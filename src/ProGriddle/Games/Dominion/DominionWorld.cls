@@ -284,6 +284,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         VAR DominionPlayer who = PlayerAt(piSeat).
         VAR INTEGER card = who:Hand:TakeAt(piPosition).
         who:Discard:AddCard(card).
+        Events:Add(DominionDeed:Discarded, piSeat, card, piPosition).
         RETURN card.
     END METHOD.
 

@@ -113,13 +113,14 @@ CLASS ProGriddle.Games.Dominion.DominionInfoScreens FINAL:
     END METHOD.
 
     METHOD PRIVATE VOID DrawPaused():
-        mWidgets:Panel(280, 120, 240, 224, "", 3).
+        mWidgets:Panel(280, 120, 240, (IF mUi:SoundOn = ? THEN 224 ELSE 258), "", 3).
         mBank:DrawTextCentred(mCanvas, TRUE, "PAUSED", 280, 240, 132, mWidgets:Hue(DominionTint:TextHi), 2).
         DrawPageButton(DominionButton:Resume, "RESUME", TRUE).
         DrawPageButton(DominionButton:Help, "HELP AND RULES", FALSE).
         DrawPageButton(DominionButton:Details, "CARDS IN SUPPLY", FALSE).
         DrawPageButton(DominionButton:NewGame, "NEW GAME", FALSE).
         DrawPageButton(DominionButton:MainMenu, "MAIN MENU", FALSE).
+        IF mUi:SoundOn <> ? THEN DrawPageButton(DominionButton:Sound, (IF mUi:SoundOn THEN "SOUND: ON (M)" ELSE "SOUND: OFF (M)"), FALSE).
     END METHOD.
 
     METHOD PRIVATE CHARACTER ViewerTitle():

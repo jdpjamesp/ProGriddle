@@ -20,6 +20,7 @@ ENUM ProGriddle.Games.Dominion.DominionButton:
                 StartGame
                 Shuffle
                 PageUp
-                PageDown.
+                PageDown
+                Sound.
 
 END ENUM.

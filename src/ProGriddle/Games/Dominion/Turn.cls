@@ -112,6 +112,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
             UNDO, THROW NEW GridException(CardInfo:Title(piCard) + " costs " + STRING(CardInfo:Cost(piCard)) + " and there are " + STRING(poWorld:Coins) + " coins").
         poWorld:Phase = TurnPhase:Buying.
         poWorld:GainCard(poWorld:ActiveSeat, piCard).
+        poWorld:Events:Add(DominionDeed:Bought, poWorld:ActiveSeat, piCard, 0).
         poWorld:Buys = poWorld:Buys - 1.
         poWorld:Coins = poWorld:Coins - CardInfo:Cost(piCard).
         poWorld:Say(who:PlayerName + " buys " + CardInfo:Title(piCard)).
@@ -127,6 +128,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
     METHOD PUBLIC STATIC VOID EndTurn(INPUT poWorld AS DominionWorld):
         VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
         Guard(poWorld).
+        IF who:Hand:Total + who:Played:Total > 0 THEN poWorld:Events:Add(DominionDeed:Discarded, poWorld:ActiveSeat, 0, 0).
         who:Hand:MoveAllTo(who:Discard).
         who:Played:MoveAllTo(who:Discard).
         poWorld:DrawCards(poWorld:ActiveSeat, DominionRules:HandSize()).
