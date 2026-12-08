@@ -160,7 +160,7 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
         DO place = 1 TO world:SupplyTotal:
             stocked = stocked + world:PileCount(world:SupplyCardAt(place)).
         END.
-        made = made + SUBSTITUTE(" &1 &2 &3 &4 &5", world:TrashPile:Total, stocked, mUi:ZoomShows(), mUi:HasHint(), mUi:Choices:Version).
+        made = made + SUBSTITUTE(" &1 &2 &3 &4 &5", world:TrashPile:Total, stocked, mUi:ZoomShows(), mUi:HasHint(), mUi:Choices:Version) + " " + STRING(mUi:HasNotice()).
         CASE mUi:Mode:
             WHEN DominionMode:Title THEN made = made + " " + STRING(mFront:PromptLit()).
             WHEN DominionMode:Table THEN made = made + " " + STRING(TRUNCATE(mUi:NowMs / 500, 0)).
@@ -274,6 +274,7 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
                 mTable:DrawZoom().
             END.
             ELSE DrawScreen(dialog).
+            IF mUi:Mode = DominionMode:Table AND mUi:HasNotice() THEN DrawNotice().
             FINALLY:
                 IF mInBatch THEN
                 DO:
@@ -283,6 +284,15 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
             END FINALLY.
         END.
         FramesDrawn = FramesDrawn + 1.
+    END METHOD.
+
+    /* The notice, over the table and anything on it. */
+    METHOD PRIVATE VOID DrawNotice():
+        VAR INTEGER wide = CardText:BigWidth(mUi:NoticeText, 1) + 32.
+        VAR INTEGER x = 400 - INTEGER(TRUNCATE(wide / 2, 0)).
+        mWidgets:Box(x, 66, wide, 22, mWidgets:Hue(DominionTint:Ink)).
+        mWidgets:Box(x + 1, 67, wide - 2, 20, mWidgets:Shade(DominionRow:Reaction, 3)).
+        mBank:DrawTextCentred(mCanvas, TRUE, mUi:NoticeText, x, wide, 73, mWidgets:Hue(DominionTint:Ink), 1).
     END METHOD.
 
     /* Frees the canvas, the grid and the bank. Safe to call more than once. */

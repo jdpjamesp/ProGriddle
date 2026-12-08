@@ -95,12 +95,31 @@ CLASS ProGriddle.Games.Dominion.DominionDialogs FINAL:
         VAR INTEGER shown = NUM-ENTRIES(asked:Shown).
         VAR INTEGER i.
         mWidgets:Panel(200, 92, 400, 292, CAPS(CardInfo:Title(asked:Source)), 3).
-        mBank:DrawTextCentred(mCanvas, TRUE, asked:HintText, 200, 400, 120, mWidgets:Hue(DominionTint:TextHi), 1).
+        /* a card of another player's is named in large letters, so that it is not taken for one's own */
+        IF LENGTH(Whose()) > 0 THEN
+        DO:
+            mBank:DrawTextCentred(mCanvas, TRUE, Whose(), 200, 400, 108, mWidgets:Hue(DominionTint:TextHi), 2).
+            mBank:DrawTextCentred(mCanvas, TRUE, (IF asked:Source = INTEGER(CardKind:Spy) THEN "DISCARD IT, OR PUT IT BACK?" ELSE asked:HintText), 200, 400, 129, mWidgets:Hue(DominionTint:Text), 1).
+        END.
+        ELSE mBank:DrawTextCentred(mCanvas, TRUE, asked:HintText, 200, 400, 120, mWidgets:Hue(DominionTint:TextHi), 1).
         DO i = 1 TO shown:
             DrawZoomCard(INTEGER(ENTRY(i, asked:Shown)), (IF shown = 1 THEN 336 ELSE 252 + 168 * (i - 1)), 140).
         END.
         DrawButton(DominionButton:Confirm, DominionAsk:ConfirmLabel(mGame, mUi), TRUE, TRUE, 1).
         DrawButton(DominionButton:Skip, DominionAsk:SkipLabel(mGame), TRUE, FALSE, 1).
+    END METHOD.
+
+    /* Whose cards a Spy or a Thief is showing, or empty for any other question. */
+    METHOD PUBLIC CHARACTER Whose():
+        VAR DominionWorld world = mGame:World.
+        VAR PendingChoice asked = world:Pending.
+        VAR CHARACTER victim.
+        IF NOT VALID-OBJECT(asked) THEN RETURN "".
+        IF asked:Source <> INTEGER(CardKind:Spy) AND asked:Source <> INTEGER(CardKind:Thief) THEN RETURN "".
+        IF asked:Source = INTEGER(CardKind:Spy) AND asked:Stage = 1 THEN RETURN "YOUR TOP CARD".
+        victim = CAPS(world:PlayerAt(AttackFlow:VictimSeat(world)):PlayerName).
+        IF asked:Source = INTEGER(CardKind:Spy) THEN RETURN victim + "'S TOP CARD".
+        RETURN (IF asked:Stage = 1 THEN victim + "'S CARDS" ELSE "TAKEN FROM " + victim).
     END METHOD.
 
     METHOD PRIVATE VOID DrawOption():

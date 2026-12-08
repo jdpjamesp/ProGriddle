@@ -1,7 +1,10 @@
 /* What the screen remembers that is not part of the game: which screen it is on, whose cards are on show (the viewed seat), what the pointer is
    over and since when, the cards picked so far for a question, the little message of the hint line (why a click was refused), each player's face,
    and the clock the animations run on. The input changes it, the painter reads it. Version goes up with every change that shows, so a painter
-   knows when to draw again. */
+   knows when to draw again.
+
+   It also keeps two things that guard against a question going by unseen: a question that follows one just answered takes no answer for
+   400 ms (so the tail of a double click does not answer it), and a Moat that another player shows is said in a notice for 3 seconds. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
 USING ProGriddle.Games.Dominion.*.
@@ -14,6 +17,13 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
     /* what Follow saw last, so that it moves the view only when the turn or the question changes */
     VAR PRIVATE INTEGER mFollowed.
     VAR PRIVATE PendingChoice mAsked.
+    /* when the human last answered a question, and the time the question on show takes an answer from */
+    VAR PRIVATE INTEGER mAnsweredAt = -100000.
+    VAR PRIVATE INTEGER mReadyAt.
+    /* the events already looked through for the notice, and the names in it */
+    VAR PRIVATE DominionWorld mNoticed.
+    VAR PRIVATE INTEGER mNoticedUpTo.
+    VAR PRIVATE CHARACTER mShowed.
     /* the view stays where it is until this time */
     VAR PRIVATE INTEGER mHeldUntil.
 
@@ -174,6 +184,15 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
         GET.
         PRIVATE SET.
 
+    /* What the notice says, until NoticeUntil. */
+    DEFINE PUBLIC PROPERTY NoticeText AS CHARACTER NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    DEFINE PUBLIC PROPERTY NoticeUntil AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
+
     CONSTRUCTOR PUBLIC DominionUi():
         Mode = DominionMode:Table.
         ReturnMode = DominionMode:Table.
@@ -191,6 +210,9 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
         mFollowed = 0.
         mAsked = ?.
         mHeldUntil = 0.
+        mAnsweredAt = -100000.
+        mReadyAt = 0.
+        NoticeUntil = 0.
         Picks = "".
         HiddenCards = "".
         ViewedSeat = 1.
@@ -208,7 +230,9 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
         DO:
             mAsked = world:Pending.
             Picks = "".
+            IF VALID-OBJECT(mAsked) AND NowMs - mAnsweredAt < 5000 THEN mReadyAt = NowMs + 400.
         END.
+        NoteMoats(poGame).
         IF world:PlayerCount > 0 AND world:ActiveSeat > 0 AND NowMs >= mHeldUntil THEN
         DO:
             seat = world:ActiveSeat.
@@ -225,6 +249,44 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
         IF Mode = DominionMode:Table AND world:GameOver THEN Mode = DominionMode:End.
         ELSE IF Mode = DominionMode:End AND NOT world:GameOver THEN Mode = DominionMode:Table.
         poGame:Held = (Mode <> DominionMode:Table OR NowMs < mHeldUntil).
+    END METHOD.
+
+    /* The human has answered a question. */
+    METHOD PUBLIC VOID Answered():
+        mAnsweredAt = NowMs.
+    END METHOD.
+
+    /* False for the moment after a question that followed another has come up. A clock that has gone back (a new game) ends the wait. */
+    METHOD PUBLIC LOGICAL AskReady():
+        RETURN NowMs >= mReadyAt OR mReadyAt - NowMs > 400.
+    END METHOD.
+
+    /* True while the notice is on show. */
+    METHOD PUBLIC LOGICAL HasNotice():
+        RETURN NoticeText > "" AND NowMs < NoticeUntil.
+    END METHOD.
+
+    /* Says who among the others has just shown a Moat. */
+    METHOD PRIVATE VOID NoteMoats(INPUT poGame AS DominionGame):
+        VAR DominionEvents events = poGame:World:Events.
+        VAR INTEGER number.
+        VAR CHARACTER who.
+        IF poGame:World <> mNoticed THEN
+        DO:
+            mNoticed = poGame:World.
+            mNoticedUpTo = events:Latest.
+        END.
+        DO number = MAXIMUM(mNoticedUpTo + 1, events:Oldest) TO events:Latest:
+            IF events:DeedOf(number) <> DominionDeed:Blocked THEN NEXT.
+            IF poGame:IsHuman(events:SeatOf(number)) THEN NEXT.
+            who = CAPS(poGame:World:PlayerAt(events:SeatOf(number)):PlayerName).
+            IF NOT HasNotice() THEN mShowed = "".
+            IF LOOKUP(who, mShowed) = 0 THEN mShowed = mShowed + (IF LENGTH(mShowed) = 0 THEN "" ELSE ",") + who.
+            NoticeText = REPLACE(mShowed, ",", " AND ") + (IF NUM-ENTRIES(mShowed) > 1 THEN " SHOWED MOATS" ELSE " SHOWED A MOAT").
+            NoticeUntil = NowMs + 3000.
+            Version = Version + 1.
+        END.
+        mNoticedUpTo = events:Latest.
     END METHOD.
 
     /* Keeps the view on a seat until a clock time, for the cards that are being dealt to it. */

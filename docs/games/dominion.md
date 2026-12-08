@@ -63,6 +63,10 @@ Seven basic cards (Copper, Silver, Gold, Estate, Duchy, Province, Curse) and ten
 
 What every card does is in `docs/design/dominion-rules.md`, and in the game on the CARDS IN SUPPLY screen (D). The computer pace (slow, normal, fast, instant) is also chosen on the setup screen.
 
+## Questions and attacks
+
+When a Spy or a Thief turns up a card, the question says in large letters whose it is. A question that follows one you have just answered takes no answer for a moment, so a double click cannot answer it unseen. When another player shows a Moat, a notice says so for a few seconds; they are then skipped, which is why a Spy may show you only your own card.
+
 ## The window
 
 Dominion always runs full screen (maximised, without the toolbar and status bar; close or minimise it from the title bar). The picture is 800 x 480 drawn at a whole multiple, 2x on a 1920 x 1080 screen, and the program tells Windows not to stretch it on a scaled display, so the lettering stays sharp.

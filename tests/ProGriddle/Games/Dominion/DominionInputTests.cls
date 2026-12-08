@@ -128,6 +128,10 @@ CLASS ProGriddle.Games.Dominion.DominionInputTests:
         Assert:Equals("3", mUi:Picks).
         mInput:HandleKey("Return").
         Assert:IsTrue(mGame:World:Pending:Kind = ChoiceKind:PickFromSupply).
+        /* the question that follows takes no answer at once, so that a double click does not pick a pile */
+        ClickSilver().
+        Assert:IsTrue(VALID-OBJECT(mGame:World:Pending)).
+        mUi:NowMs = mUi:NowMs + 400.
         ClickSilver().
         Assert:IsFalse(VALID-OBJECT(mGame:World:Pending)).
         Assert:Equals(1, mGame:World:PlayerAt(1):Discard:CountOf(INTEGER(CardKind:Silver))).

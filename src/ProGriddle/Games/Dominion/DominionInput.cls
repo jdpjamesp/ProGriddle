@@ -374,6 +374,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         VAR CHARACTER panelName = CAPS(CardInfo:Title(piCard)).
         IF DominionAsk:DialogOf(mGame) = DominionDialog:FromSupply THEN
         DO:
+            IF NOT mUi:AskReady() THEN RETURN.
             IF world:PileCount(piCard) < 1 THEN Refuse("THAT PILE IS EMPTY").
             ELSE IF CardInfo:Cost(piCard) > world:Pending:Allowance THEN Refuse(panelName + " COSTS TOO MUCH").
             ELSE IF NOT world:Pending:Allows(piCard) THEN Refuse("ONLY A TREASURE WILL DO").
@@ -390,6 +391,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
     END METHOD.
 
     METHOD PRIVATE VOID Answer(INPUT pcPicks AS CHARACTER):
+        mUi:Answered().
         Turn:Choose(mGame:World, pcPicks).
         mUi:Picks = "".
     END METHOD.
@@ -415,6 +417,8 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
     METHOD PRIVATE VOID PressDialog(INPUT poButton AS DominionButton):
         VAR DominionDialog dialog = DominionAsk:DialogOf(mGame).
         IF dialog = DominionDialog:NoDialog OR dialog = DominionDialog:FromSupply THEN RETURN.
+        /* the question has only just come up: this press was meant for the one before it */
+        IF NOT mUi:AskReady() THEN RETURN.
         CASE poButton:
             WHEN DominionButton:Confirm THEN
             DO:

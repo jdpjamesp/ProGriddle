@@ -130,10 +130,15 @@ DO ON ERROR UNDO, THROW:
             RUN FillZone(game:World:PlayerAt(1):Hand, "Witch,Spy,Library,Copper,Estate").
             CASE scenario:
                 WHEN "spy" THEN DO:
+                    /* the second of three has shown a Moat, and the first one's card is up */
+                    game:World:AttackCursor = 1.
+                    ui:Follow(game).
+                    game:World:Events:Add(DominionDeed:Blocked, 3, INTEGER(CardKind:Moat), 0).
                     game:World:Ask(ChoiceKind:PickOption, 1, INTEGER(CardKind:Spy), 2, 1, 1, 2, "DISCARD DOMINIQUE'S TOP CARD?").
                     game:World:Pending:Shown = STRING(INTEGER(CardKind:Gardens)).
                 END.
                 WHEN "thief" THEN DO:
+                    game:World:AttackCursor = 1.
                     game:World:Ask(ChoiceKind:PickOption, 1, INTEGER(CardKind:Thief), 1, 1, 1, 2, "WHICH TREASURE IS TRASHED?").
                     game:World:Pending:Shown = STRING(INTEGER(CardKind:Gold)) + "," + STRING(INTEGER(CardKind:Silver)).
                 END.
