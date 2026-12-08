@@ -29,8 +29,14 @@ CLASS ProGriddle.Games.Dominion.LaterBrainTests:
     END METHOD.
 
     @Test.
-    METHOD PUBLIC VOID AThroneRoomGetsTheDearestAction():
+    METHOD PUBLIC VOID AThroneRoomDoublesTheStrongestAction():
         Assert:Equals("2", AnswerAfter("ThroneRoom,Village,Witch,Gold")).
+    END METHOD.
+
+    /* not the dearest: two Smithies beat two Mines */
+    @Test.
+    METHOD PUBLIC VOID AThroneRoomPrefersCardsToPrice():
+        Assert:Equals("2", AnswerAfter("ThroneRoom,Mine,Smithy")).
     END METHOD.
 
     @Test.
@@ -44,6 +50,20 @@ CLASS ProGriddle.Games.Dominion.LaterBrainTests:
     METHOD PUBLIC VOID AChapelTakesTheClutter():
         DominionScene:Fill(mWorld:PlayerAt(1):Deck, "Gold,Gold,Gold").
         Assert:Equals("1,2,4", AnswerAfter("Chapel,Curse,Estate,Gold,Copper")).
+    END METHOD.
+
+    /* the 5 coins in hand can still buy something good, so they stay */
+    @Test.
+    METHOD PUBLIC VOID AChapelKeepsFiveCoinsInHand():
+        DominionScene:Fill(mWorld:PlayerAt(1):Deck, "Gold,Gold,Gold").
+        Assert:Equals("", AnswerAfter("Chapel,Copper,Copper,Silver,Copper")).
+        Assert:Equals("", mBrain:ChapelPicks(mWorld, 1, 4)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID AChapelTakesThreeCoppersAndAnEstate():
+        DominionScene:Fill(mWorld:PlayerAt(1):Deck, "Gold,Gold,Gold").
+        Assert:Equals("4,1,2,3", AnswerAfter("Chapel,Copper,Copper,Copper,Estate")).
     END METHOD.
 
     @Test.

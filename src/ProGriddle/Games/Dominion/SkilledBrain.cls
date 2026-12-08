@@ -1,5 +1,6 @@
 /* A computer player (an IBrain) with a strength from 0 to 100. At 100 it plays a sound game: money first, a few drawing and attacking cards in
-   proportion to the size of its deck, victory cards at the right time, and never ending the game while it is behind. Below that it slips, the
+   proportion to the size of its deck, victory cards at the right time, and never ending the game while it is behind. Where there is no Militia or
+   Smithy to open with it takes one Chapel and thins its deck, and late in the game a big deck makes it buy Gardens. Below that it slips, the
    more often the lower it is: instead of the sound buy it takes any card it can pay for (or nothing), and now and then it plays whatever
    action comes first in its hand. At 0 that is about two buys in three. Its answers to cards' questions are those of BigMoneyBrain. The slips
    come from the random source given; at 100 it uses none. It reads the world and never changes it. */
@@ -45,6 +46,9 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
             IF CardInfo:IsAction(hand:CardAt(i)) THEN
             DO:
                 rank = PlayRank(hand, hand:CardAt(i)).
+                /* a Chapel goes before the lesser actions when it would trash two cards or more, and after everything when not */
+                IF hand:CardAt(i) = INTEGER(CardKind:Chapel) THEN
+                    rank = (IF NUM-ENTRIES(mAnswers:ChapelPicks(poWorld, poWorld:ActiveSeat, 4)) >= 2 THEN 7 ELSE 25).
                 IF rank < bestRank THEN
                     ASSIGN bestRank = rank
                            bestAt = i.
@@ -105,6 +109,8 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
         /* a few cards that use up the action: one, and one more for every 18 cards owned */
         VAR LOGICAL roomForMore.
         roomForMore = Terminals(who) < 1 + TRUNCATE(who:OwnedTotal() / 18, 0).
+        IF OpensWithChapel(poWorld) THEN RETURN INTEGER(CardKind:Chapel).
+        IF TakesGardens(poWorld) THEN RETURN INTEGER(CardKind:Gardens).
         IF coins >= 8 THEN
         DO:
             /* a Province too early, with nothing but Copper to pay for the next one, clogs the deck */
@@ -138,6 +144,22 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
         RETURN ?.
     END METHOD.
 
+    /* One Chapel in the first three turns, unless a Militia or a Smithy is there to open with: the Chapel would get in its way. */
+    METHOD PRIVATE LOGICAL OpensWithChapel(INPUT poWorld AS DominionWorld):
+        VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
+        RETURN poWorld:Coins >= 2 AND poWorld:Coins <= 4 AND who:Turns <= 3 AND InStock(poWorld, "Chapel")
+               AND who:OwnedCount(INTEGER(CardKind:Chapel)) = 0
+               AND poWorld:PileCount(INTEGER(CardKind:Militia)) = 0 AND poWorld:PileCount(INTEGER(CardKind:Smithy)) = 0.
+    END METHOD.
+
+    /* Gardens below the price of a Province: with 4 or 5 coins once they are worth having, and with more only at the very end, when the deck is
+       so big that they match a Duchy. */
+    METHOD PRIVATE LOGICAL TakesGardens(INPUT poWorld AS DominionWorld):
+        IF poWorld:Coins < 4 OR poWorld:Coins >= 8 OR NOT mAnswers:WantsGardens(poWorld, poWorld:ActiveSeat) THEN RETURN FALSE.
+        IF poWorld:Coins < 6 THEN RETURN TRUE.
+        RETURN poWorld:PileCount(INTEGER(CardKind:Province)) <= 4 AND poWorld:PlayerAt(poWorld:ActiveSeat):OwnedTotal() >= 30.
+    END METHOD.
+
     METHOD PRIVATE LOGICAL InStock(INPUT poWorld AS DominionWorld, INPUT pcCard AS CHARACTER):
         RETURN poWorld:PileCount(INTEGER(CardKind:GetEnum(pcCard))) > 0.
     END METHOD.
@@ -162,7 +184,7 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
         RETURN found.
     END METHOD.
 
-    /* The cards owned that use up the one action and give none back. */
+    /* The cards owned that use up the one action and give none back. A Chapel is left out: there is only ever one, bought to thin the deck. */
     METHOD PRIVATE INTEGER Terminals(INPUT poPlayer AS DominionPlayer):
         RETURN poPlayer:OwnedCount(INTEGER(CardKind:Smithy)) + poPlayer:OwnedCount(INTEGER(CardKind:Militia))
              + poPlayer:OwnedCount(INTEGER(CardKind:CouncilRoom)) + poPlayer:OwnedCount(INTEGER(CardKind:Moat))
@@ -170,7 +192,7 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
              + poPlayer:OwnedCount(INTEGER(CardKind:Remodel)) + poPlayer:OwnedCount(INTEGER(CardKind:Witch))
              + poPlayer:OwnedCount(INTEGER(CardKind:Bureaucrat)) + poPlayer:OwnedCount(INTEGER(CardKind:Thief))
              + poPlayer:OwnedCount(INTEGER(CardKind:Moneylender)) + poPlayer:OwnedCount(INTEGER(CardKind:Mine))
-             + poPlayer:OwnedCount(INTEGER(CardKind:Library)) + poPlayer:OwnedCount(INTEGER(CardKind:Chapel))
+             + poPlayer:OwnedCount(INTEGER(CardKind:Library))
              + poPlayer:OwnedCount(INTEGER(CardKind:Feast)) + poPlayer:OwnedCount(INTEGER(CardKind:Adventurer)).
     END METHOD.
 

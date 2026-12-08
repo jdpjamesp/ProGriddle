@@ -79,7 +79,9 @@ Dominique (Easy), Valdomiro (Medium) and Radomir (Hard) all know the same game: 
 
 **Adapt to me** (a switch on the setup screen, off at first) sets their strength from your rating instead. Dominique plays 12 below it (Gentle), Valdomiro at it (Even) and Radomir 12 above it (Stretch). Your rating starts at 40 and is updated after every game you finish, whether adapting or not: beating a strong opponent raises it more than beating a weak one, in big steps at first and small ones later. A game you leave early does not count. It is kept in the settings.
 
-The strengths are measured with `tools/brain-arena.p` (two players): each step of 20 wins 74 to 82 games in 100 against the step below, in the first ten cards and in random kingdoms alike, and 100 wins about 82 against plain Big Money.
+The strengths are measured with `tools/brain-arena.p` (two players): each step of 20 wins 73 to 82 games in 100 against the step below, in the first ten cards, Market day, Hard times and random kingdoms alike, and 100 wins about 82 against plain Big Money.
+
+A strong opponent takes one Chapel in its first turns when there is no Militia or Smithy to open with, and thins its deck without leaving itself short of money. Late in a game a deck of 20 cards or more makes it buy Gardens. It does not seek out Throne Rooms: no rule for buying them beat leaving them alone. When it has one, it doubles the card that does most when played twice.
 
 ## Animations
 
@@ -93,7 +95,7 @@ The sounds are 16 bit, 44.1 kHz WAV files in `src/ProGriddle/Games/Dominion/Soun
 
 ## Not built yet
 
-- The computer players use many of the later cards simply: they do not build around a Chapel, Throne Room or Gardens.
+- The computer players are money players with a few good actions: they do not build chains of actions around a Throne Room or Village, or rush Gardens with Workshops.
 - A few small movements of the design: the curse puff, the rolling coin count, the hand closing up, the zoom card appearing and the glint on the title.
 
 ## How it is put together
