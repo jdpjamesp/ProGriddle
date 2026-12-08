@@ -1,5 +1,5 @@
 /* The screens before and after a game (section 8.5 of the design): the title, the setup of a new game and the end with the scores. They draw
-   on the desk without mats, into a canvas that is in a batch. The title deals its five cards onto the table and the end screen rains
+   on the desk without mats, into a canvas that is in a batch. The title deals its five cards onto the table and then a glint crosses its name every 4 seconds, and the end screen rains
    confetti while the crown drops on the winner. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
@@ -36,10 +36,38 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
     /* True while something on the title or the end screen is still moving. */
     METHOD PUBLIC LOGICAL Animating():
         CASE mUi:Mode:
-            WHEN DominionMode:Title THEN RETURN Elapsed() < 680.
+            WHEN DominionMode:Title THEN RETURN Elapsed() < 680 OR GlintAt() >= 0.
             WHEN DominionMode:End THEN RETURN Elapsed() < 3000.
             OTHERWISE RETURN FALSE.
         END CASE.
+    END METHOD.
+
+    /* How far into a glint the title is, from 0 to 399 ms, or -1 when there is none. One starts every 4 seconds. */
+    METHOD PUBLIC INTEGER GlintAt():
+        VAR INTEGER shownFor = mUi:NowMs - mUi:ModeSince.
+        IF mUi:Choices:Animation = DominionAnimation:Off OR shownFor < 4000 OR shownFor MODULO 4000 >= 400 THEN RETURN -1.
+        RETURN shownFor MODULO 4000.
+    END METHOD.
+
+    /* A slanting line of light, 2 cells wide, on the letters of the title only, from their left to past their right. */
+    METHOD PRIVATE VOID DrawGlint(INPUT pcHeading AS CHARACTER, INPUT piX AS INTEGER, INPUT piY AS INTEGER):
+        VAR INTEGER glintMs = GlintAt().
+        VAR INTEGER colour = mWidgets:Shade(DominionRow:Lit, 1).
+        VAR PixelStamp letters.
+        VAR INTEGER lineX.
+        VAR INTEGER cellAt.
+        VAR INTEGER rowAt.
+        VAR INTEGER thick.
+        IF glintMs < 0 THEN RETURN.
+        letters = mBank:TextStamp(TRUE, pcHeading, colour, 4).
+        lineX = INTEGER(TRUNCATE((letters:Width + letters:Height) * glintMs / 400, 0)) - letters:Height.
+        DO rowAt = 0 TO letters:Height - 1:
+            DO thick = 0 TO 1:
+                cellAt = lineX + letters:Height - 1 - rowAt + thick.
+                IF cellAt >= 0 AND cellAt < letters:Width THEN
+                    IF letters:ColourAt(cellAt, rowAt) >= 0 THEN mCanvas:Plot(piX + cellAt, piY + rowAt, 0, colour).
+            END.
+        END.
     END METHOD.
 
     /* The time since the screen came up, in the time of the design: twice as fast when short, and long over when off. */
@@ -117,6 +145,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
             END.
         END.
         mBank:DrawText(mCanvas, TRUE, heading, x, 96, mWidgets:Shade(DominionRow:Treasure, 2), 4).
+        DrawGlint(heading, x, 96).
         mBank:DrawTextCentred(mCanvas, TRUE, "BUILD A DECK, CLAIM THE LAND", 0, 800, 148, mWidgets:Hue(DominionTint:Text), 1).
         DO i = 0 TO 4:
             cardX = 244 + 64 * i.

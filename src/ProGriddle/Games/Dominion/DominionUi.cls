@@ -348,6 +348,11 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
         RETURN HintText > "" AND NowMs < HintUntil.
     END METHOD.
 
+    /* True for the first 50 ms of a zoom card, while it comes in as a chessboard. Never with the animations off. */
+    METHOD PUBLIC LOGICAL ZoomFading():
+        RETURN Choices:Animation <> DominionAnimation:Off AND ZoomShows() AND NowMs - HoverSince < 300.
+    END METHOD.
+
     /* True when the pointer has rested on a card long enough (250 ms) for its zoom card to show. */
     METHOD PUBLIC LOGICAL ZoomShows():
         RETURN (HoverTarget = DominionTarget:HandCard OR HoverTarget = DominionTarget:SupplyPile OR HoverTarget = DominionTarget:InPlayCard

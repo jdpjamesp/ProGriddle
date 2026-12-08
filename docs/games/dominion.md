@@ -85,7 +85,7 @@ A strong opponent takes one Chapel in its first turns when there is no Militia o
 
 ## Animations
 
-Cards slide into play, fly from the deck to your hand, and from the supply to a discard pile with a sparkle. A shuffle riffles, a trashed card crumbles, an emptied pile flashes, a refused click shakes, and a banner says whose turn it is. When you end your turn your new hand is dealt before the view moves on. The title deals its cards and the winner gets confetti. The setup screen has Full, Short (twice as fast) and Off.
+Cards slide into play, fly from the deck to your hand, and from the supply to a discard pile with a sparkle. A shuffle riffles, a trashed card crumbles, an emptied pile flashes, a refused click shakes, a Curse arrives in a grey puff, the counters roll to their new numbers, the hand closes up after a card leaves it, the card under the pointer comes in over two frames, and a banner says whose turn it is. When you end your turn your new hand is dealt before the view moves on. The title deals its cards and then a glint crosses its name every few seconds, and the winner gets confetti. The setup screen has Full, Short (twice as fast) and Off.
 
 ## Sound
 
@@ -96,7 +96,6 @@ The sounds are 16 bit, 44.1 kHz WAV files in `src/ProGriddle/Games/Dominion/Soun
 ## Not built yet
 
 - The computer players are money players with a few good actions: they do not build chains of actions around a Throne Room or Village, or rush Gardens with Workshops.
-- A few small movements of the design: the curse puff, the rolling coin count, the hand closing up, the zoom card appearing and the glint on the title.
 
 ## How it is put together
 

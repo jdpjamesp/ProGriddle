@@ -11,7 +11,6 @@ VAR DominionGame game.
 VAR DominionUi ui.
 VAR DominionPainter painter.
 VAR DominionRecordingRenderer renderer.
-VAR CardZone zone.
 VAR MEMPTR bmp.
 VAR INTEGER wide.
 VAR INTEGER high.
@@ -19,7 +18,6 @@ VAR INTEGER x.
 VAR INTEGER y.
 VAR INTEGER pos.
 VAR INTEGER colour.
-VAR INTEGER seat.
 VAR INTEGER i.
 
 PROCEDURE FillZone:
@@ -82,6 +80,29 @@ DO ON ERROR UNDO, THROW:
             IF scenario = "dealing" THEN ui:Mode = DominionMode:Title.
             painter:Render(renderer:LastGrid, game).
             game:Tick(300).
+        END.
+        WHEN "puff" OR WHEN "rolling" OR WHEN "closing" THEN DO:
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Estate,Militia,Market,Copper,Copper,Silver,Gold").
+            game:World:Phase = TurnPhase:Acting.
+            game:World:Actions = 1.
+            ui:Choices:Animation = DominionAnimation:Full.
+            painter:Render(renderer:LastGrid, game).
+            game:Tick(2000).
+            painter:Render(renderer:LastGrid, game).
+            CASE scenario:
+                WHEN "puff" THEN game:World:GainCard(1, INTEGER(CardKind:Curse)).
+                WHEN "rolling" THEN ASSIGN game:World:Actions = 2
+                                           game:World:Coins = 3.
+                WHEN "closing" THEN game:World:TrashFromHand(1, 1).
+            END CASE.
+            painter:Render(renderer:LastGrid, game).
+            game:Tick((IF scenario = "puff" THEN 200 ELSE 50)).
+        END.
+        WHEN "glint" THEN DO:
+            ui:Choices:Animation = DominionAnimation:Full.
+            ui:Mode = DominionMode:Title.
+            painter:Render(renderer:LastGrid, game).
+            game:Tick(4200).
         END.
         WHEN "buy" THEN DO:
             RUN FillZone(game:World:PlayerAt(1):Hand, "Copper,Copper,Silver,Estate,Gold,Copper").

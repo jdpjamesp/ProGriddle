@@ -3,6 +3,9 @@
    can ask for any moment of it. While a card is on its way it is named in the screen state's hidden cards, so the table does not show it where
    it is going until it gets there. Draw puts the moves of this moment on a canvas that is in a batch, over the table.
 
+   Two moves come from comparing with the last look instead of from what the rules recorded: a counter of the status bar that has changed rolls
+   to its new number, and cards of the viewed human's hand that are now somewhere else slide there.
+
    When a human ends the turn and draws a new hand, the view stays on them while the cards arrive before it moves to the next player. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
@@ -32,6 +35,12 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
     VAR PRIVATE DominionWidgets mWidgets.
     VAR PRIVATE DominionGame mGame.
     VAR PRIVATE DominionUi mUi.
+    VAR PRIVATE DominionTable mTable.
+    /* the hand and the counters at the last look, and whose they were */
+    VAR PRIVATE CHARACTER mHand.
+    VAR PRIVATE INTEGER mHandSeat.
+    VAR PRIVATE INTEGER[3] mCounted.
+    VAR PRIVATE INTEGER mCountedSeat.
     /* what has been seen */
     VAR PRIVATE DominionWorld mWorld.
     VAR PRIVATE INTEGER mSeen.
@@ -39,10 +48,11 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
     VAR PRIVATE INTEGER mViewed.
     VAR PRIVATE INTEGER mMoves.
 
-    CONSTRUCTOR PUBLIC DominionEffects(INPUT poCanvas AS PixelCanvas, INPUT poBank AS StampBank, INPUT poWidgets AS DominionWidgets, INPUT poGame AS DominionGame, INPUT poUi AS DominionUi):
+    CONSTRUCTOR PUBLIC DominionEffects(INPUT poCanvas AS PixelCanvas, INPUT poBank AS StampBank, INPUT poWidgets AS DominionWidgets, INPUT poTable AS DominionTable, INPUT poGame AS DominionGame, INPUT poUi AS DominionUi):
         mCanvas = poCanvas.
         mBank = poBank.
         mWidgets = poWidgets.
+        mTable = poTable.
         mGame = poGame.
         mUi = poUi.
         mViewed = 1.
@@ -55,10 +65,13 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
         VAR INTEGER drawn.
         VAR INTEGER played.
         VAR INTEGER holder.
+        VAR CHARACTER dealtTo.
         IF world <> mWorld THEN
         DO:
             mWorld = world.
             mSeen = 0.
+            mHandSeat = 0.
+            mCountedSeat = 0.
             mViewed = mUi:ViewedSeat.
             EMPTY TEMP-TABLE ttMove.
         END.
@@ -73,6 +86,9 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
                 WHEN DominionDeed:TurnBegan THEN AddBanner(world:Events:SeatOf(number), world:Events:CardOf(number)).
                 WHEN DominionDeed:Drew THEN
                 DO:
+                    /* a card that is drawn comes from the deck, so it does not slide along the hand */
+                    IF world:Events:SeatOf(number) = mUi:ViewedSeat THEN
+                        dealtTo = dealtTo + (IF LENGTH(dealtTo) = 0 THEN "" ELSE ",") + STRING(world:Events:PlaceOf(number)).
                     IF Watched(world:Events:SeatOf(number)) AND mGame:IsHuman(world:Events:SeatOf(number)) THEN
                     DO:
                         holder = world:Events:SeatOf(number).
@@ -88,7 +104,9 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
                         played = played + 1.
                     END.
                 END.
-                WHEN DominionDeed:Gained THEN AddGain(world:Events:SeatOf(number), world:Events:CardOf(number)).
+                WHEN DominionDeed:Gained THEN
+                    IF world:Events:CardOf(number) = INTEGER(CardKind:Curse) THEN AddPuff(world:Events:SeatOf(number)).
+                    ELSE AddGain(world:Events:SeatOf(number), world:Events:CardOf(number)).
                 WHEN DominionDeed:Trashed THEN AddCrumble(world:Events:CardOf(number), world:Events:PlaceOf(number)).
                 WHEN DominionDeed:Shuffled THEN
                     IF Watched(world:Events:SeatOf(number)) THEN
@@ -98,6 +116,8 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
             END CASE.
         END.
         mSeen = world:Events:Latest.
+        CloseUpHand(dealtTo).
+        RollCounters().
         IF mUi:Refusals <> mRefusals THEN
         DO:
             mRefusals = mUi:Refusals.
@@ -146,6 +166,9 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
                 WHEN DominionEffect:Crumble THEN DrawCrumble(elapsed).
                 WHEN DominionEffect:PileOut THEN DrawPileOut(elapsed).
                 WHEN DominionEffect:Shake THEN DrawShake(elapsed).
+                WHEN DominionEffect:CursePuff THEN DrawPuff(elapsed).
+                WHEN DominionEffect:CounterRoll THEN DrawRoll(elapsed).
+                WHEN DominionEffect:CloseUp THEN DrawCloseUp(elapsed).
             END CASE.
         END.
     END METHOD.
@@ -196,6 +219,81 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
         fromX = DominionLayout:HandCardX(MINIMUM(piPlace, 10), 10).
         AddMove(DominionEffect:Slide, piSeat, piCard, fromX, DominionLayout:HandY(),
                 DominionLayout:InPlayCardX(piPlace, total), DominionLayout:InPlayCardY(), 40 * piBefore, 150, "p" + STRING(piPlace)).
+    END METHOD.
+
+    /* The Curse appears on its pile in a puff, then flies like any gained card. */
+    METHOD PRIVATE VOID AddPuff(INPUT piSeat AS INTEGER):
+        VAR LOGICAL viewed = (piSeat = mUi:ViewedSeat).
+        VAR INTEGER card = INTEGER(CardKind:Curse).
+        AddMove(DominionEffect:CursePuff, piSeat, card, PileX(card), PileY(card),
+                (IF viewed THEN DominionLayout:DiscardX() ELSE DominionLayout:PlateX() + 40),
+                (IF viewed THEN DominionLayout:HandY() ELSE DominionLayout:PlateY(piSeat)), 0, 440, "").
+    END METHOD.
+
+    /* Moves the cards of the viewed human's hand that are somewhere else than at the last look. The cards are matched in order, so those after
+       one that has left each take a step to the left. pcDealt is the places filled by drawing, which are left to the draw. */
+    METHOD PRIVATE VOID CloseUpHand(INPUT pcDealt AS CHARACTER):
+        VAR INTEGER seat = mUi:ViewedSeat.
+        VAR CHARACTER held.
+        VAR INTEGER total.
+        VAR INTEGER before.
+        VAR INTEGER place.
+        VAR INTEGER earlier.
+        VAR INTEGER fromPlace.
+        VAR CardZone hand.
+        IF seat > mGame:World:PlayerCount OR NOT mGame:IsHuman(seat) THEN
+        DO:
+            mHandSeat = 0.
+            RETURN.
+        END.
+        hand = mGame:World:PlayerAt(seat):Hand.
+        total = hand:Total.
+        DO place = 1 TO total:
+            held = held + (IF place = 1 THEN "" ELSE ",") + STRING(hand:CardAt(place)).
+        END.
+        IF seat = mHandSeat AND held <> mHand THEN
+        DO:
+            FOR EACH ttMove WHERE ttMove.moveKind = INTEGER(DominionEffect:CloseUp):
+                DELETE ttMove.
+            END.
+            before = (IF LENGTH(mHand) = 0 THEN 0 ELSE NUM-ENTRIES(mHand)).
+            fromPlace = 1.
+            DO place = 1 TO total:
+                IF LOOKUP(STRING(place), pcDealt) > 0 THEN NEXT.
+                DO earlier = fromPlace TO before:
+                    IF ENTRY(earlier, mHand) <> ENTRY(place, held) THEN NEXT.
+                    fromPlace = earlier + 1.
+                    IF DominionLayout:HandCardX(earlier, before) <> DominionLayout:HandCardX(place, total) THEN
+                        AddMove(DominionEffect:CloseUp, seat, hand:CardAt(place), DominionLayout:HandCardX(earlier, before), DominionLayout:HandY(),
+                                DominionLayout:HandCardX(place, total), DominionLayout:HandY(), 0, 120, "h" + STRING(place)).
+                    LEAVE.
+                END.
+            END.
+        END.
+        mHandSeat = seat.
+        mHand = held.
+    END METHOD.
+
+    /* Starts a roll for every counter that has changed during the same turn. While a card is being gained the status bar shows the question
+       instead, so there is nothing to roll. */
+    METHOD PRIVATE VOID RollCounters():
+        VAR DominionWorld world = mGame:World.
+        VAR INTEGER counter.
+        VAR INTEGER amount.
+        VAR LOGICAL shown = (DominionAsk:DialogOf(mGame) <> DominionDialog:FromSupply AND mCountedSeat = world:ActiveSeat).
+        DO counter = 1 TO 3:
+            amount = (IF counter = 1 THEN world:Actions ELSE (IF counter = 2 THEN world:Buys ELSE world:Coins)).
+            IF shown AND amount <> mCounted[counter] THEN
+            DO:
+                FOR EACH ttMove WHERE ttMove.moveKind = INTEGER(DominionEffect:CounterRoll) AND ttMove.cardNumber = counter:
+                    DELETE ttMove.
+                END.
+                /* a roll keeps the counter in cardNumber and the old and new numbers in fromX and toX */
+                AddMove(DominionEffect:CounterRoll, world:ActiveSeat, counter, mCounted[counter], 0, amount, 0, 0, 400, "").
+            END.
+            mCounted[counter] = amount.
+        END.
+        mCountedSeat = world:ActiveSeat.
     END METHOD.
 
     /* A gained card sparkles on its pile and flies to the discard pile of the viewed seat, or to the plate of another. */
@@ -344,6 +442,85 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
         END.
         e = Eased(piElapsed - sparkle, ttMove.lengthMs - sparkle).
         DrawCard(ttMove.cardNumber, Along(ttMove.fromX, ttMove.toX, e), Along(ttMove.fromY, ttMove.toY, e)).
+    END METHOD.
+
+    /* The cosine of a whole number of tens of degrees, in thousandths. */
+    METHOD PRIVATE INTEGER Cosine(INPUT piDegrees AS INTEGER):
+        VAR CHARACTER quarter = "1000,985,940,866,766,643,500,342,174,0".
+        VAR INTEGER turn = piDegrees MODULO 360.
+        IF turn > 180 THEN turn = 360 - turn.
+        IF turn <= 90 THEN RETURN INTEGER(ENTRY(INTEGER(TRUNCATE(turn / 10, 0)) + 1, quarter)).
+        RETURN - INTEGER(ENTRY(INTEGER(TRUNCATE((180 - turn) / 10, 0)) + 1, quarter)).
+    END METHOD.
+
+    /* A ring of 12 grey puffs widens round the pile in three steps, turning as it goes, with the Curse inside it at the last. Then the card
+       flies off. */
+    METHOD PRIVATE VOID DrawPuff(INPUT piElapsed AS INTEGER):
+        VAR INTEGER puffing = INTEGER(TRUNCATE(ttMove.lengthMs * 240 / 440, 0)).
+        VAR INTEGER pose.
+        VAR INTEGER reach.
+        VAR INTEGER i.
+        VAR INTEGER angle.
+        VAR INTEGER x.
+        VAR INTEGER y.
+        VAR INTEGER colour.
+        VAR INTEGER e.
+        IF piElapsed >= puffing THEN
+        DO:
+            e = Eased(piElapsed - puffing, ttMove.lengthMs - puffing).
+            DrawCard(ttMove.cardNumber, Along(ttMove.fromX, ttMove.toX, e), Along(ttMove.fromY, ttMove.toY, e)).
+            RETURN.
+        END.
+        pose = INTEGER(TRUNCATE(piElapsed * 3 / puffing, 0)).
+        reach = (IF pose = 0 THEN 8 ELSE (IF pose = 1 THEN 18 ELSE 26)).
+        IF pose = 2 THEN DrawCard(ttMove.cardNumber, ttMove.fromX, ttMove.fromY).
+        DO i = 0 TO 11:
+            angle = 30 * i + 10 * pose.
+            x = ttMove.fromX + 28 + INTEGER(TRUNCATE(reach * Cosine(angle) / 1000, 0)).
+            y = ttMove.fromY + 28 + INTEGER(TRUNCATE(reach * Cosine(angle + 270) / 1000, 0)).
+            colour = mWidgets:Hue((IF i MODULO 2 = 0 THEN DominionTint:PicStone ELSE DominionTint:PicStoneLight)).
+            mWidgets:Box(x - 2, y - 1, 5, 3, colour).
+            mWidgets:Box(x - 1, y - 2, 3, 5, colour).
+        END.
+    END METHOD.
+
+    /* A stamp of which only the rows from piTop rowAt to 14 below it are shown. */
+    METHOD PRIVATE VOID DrawClipped(INPUT poStamp AS PixelStamp, INPUT piX AS INTEGER, INPUT piY AS INTEGER, INPUT piTop AS INTEGER, INPUT piColour AS INTEGER):
+        VAR INTEGER cellAt.
+        VAR INTEGER rowAt.
+        DO rowAt = MAXIMUM(piTop - piY, 0) TO MINIMUM(poStamp:Height, piTop + 14 - piY) - 1:
+            DO cellAt = 0 TO poStamp:Width - 1:
+                IF poStamp:ColourAt(cellAt, rowAt) >= 0 THEN mCanvas:Plot(piX + cellAt, piY + rowAt, 0, piColour).
+            END.
+        END.
+    END METHOD.
+
+    /* The counter's icon is lit for the whole move. In its first 120 ms the old number slides up out of its place and the new one in from
+       below, in three steps. */
+    METHOD PRIVATE VOID DrawRoll(INPUT piElapsed AS INTEGER):
+        VAR INTEGER counter = ttMove.cardNumber.
+        VAR INTEGER x = mTable:CounterX(counter).
+        VAR INTEGER y = DominionLayout:StatusY() + 4.
+        VAR INTEGER rolling = INTEGER(TRUNCATE(ttMove.lengthMs * 120 / 400, 0)).
+        VAR INTEGER shift.
+        VAR INTEGER colour = mWidgets:Hue((IF counter = 3 THEN DominionTint:TextHi ELSE DominionTint:Text)).
+        VAR CHARACTER oldDigits = STRING(ttMove.fromX).
+        VAR CHARACTER newDigits = STRING(ttMove.toX).
+        VAR DominionSprite lit = (IF counter = 1 THEN DominionSprite:CntAction2 ELSE (IF counter = 2 THEN DominionSprite:CntBuy2 ELSE DominionSprite:CntCoin2)).
+        IF DominionAsk:DialogOf(mGame) = DominionDialog:FromSupply THEN RETURN.
+        mBank:SpriteStamp(lit, DominionRow:Treasure):DrawFastTo(mCanvas, x - 16, y + 1).
+        IF piElapsed >= rolling THEN RETURN.
+        shift = INTEGER(TRUNCATE(14 * (1 + INTEGER(TRUNCATE(piElapsed * 3 / rolling, 0))) / 4, 0)).
+        mWidgets:Box(x, y, CardText:BigWidth(newDigits, 2), 14, mWidgets:Shade(DominionRow:Panel, 3)).
+        DrawClipped(mBank:TextStamp(TRUE, oldDigits, colour, 2), x, y - shift, y, colour).
+        DrawClipped(mBank:TextStamp(TRUE, newDigits, colour, 2), x, y + 14 - shift, y, colour).
+    END METHOD.
+
+    /* A card of the hand on its way to its new place. */
+    METHOD PRIVATE VOID DrawCloseUp(INPUT piElapsed AS INTEGER):
+        VAR INTEGER place = INTEGER(SUBSTRING(ttMove.hideTag, 2)).
+        IF ttMove.seatNumber <> mUi:ViewedSeat OR place > mGame:World:PlayerAt(mUi:ViewedSeat):Hand:Total THEN RETURN.
+        mTable:DrawHandCard(place, Along(ttMove.fromX, ttMove.toX, Eased(piElapsed, ttMove.lengthMs))).
     END METHOD.
 
     /* Four backs split into two halves and square up again, twice. */

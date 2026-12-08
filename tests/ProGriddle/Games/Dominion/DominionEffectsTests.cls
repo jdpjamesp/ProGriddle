@@ -101,6 +101,8 @@ CLASS ProGriddle.Games.Dominion.DominionEffectsTests:
         After(1000).
         DominionScene:Fill(mGame:World:PlayerAt(1):Hand, "Estate,Copper").
         mGame:World:Phase = TurnPhase:Buying.
+        /* the hand just put there slides into place first */
+        Settle().
         clicks:PrimaryAction(DominionLayout:HandCardX(1, 2) + 20, DominionLayout:HandY() + 40).
         Assert:Equals(2, mUi:Refusals).
         mPainter:Render(mRenderer:LastGrid, mGame).

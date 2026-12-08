@@ -83,7 +83,7 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
         mDialogs = NEW DominionDialogs(mCanvas, mBank, mWidgets, mGame, mUi).
         mFront = NEW DominionFrontScreens(mCanvas, mBank, mWidgets, mGame, mUi).
         mInfo = NEW DominionInfoScreens(mCanvas, mBank, mWidgets, mGame, mUi).
-        mEffects = NEW DominionEffects(mCanvas, mBank, mWidgets, mGame, mUi).
+        mEffects = NEW DominionEffects(mCanvas, mBank, mWidgets, mTable, mGame, mUi).
         mBaked = "desk".
         /* the desk goes into the background of the canvas once, so every frame can begin with one block copy */
         desk = DominionBackdrop:Build(TRUE).
@@ -160,7 +160,8 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
         DO place = 1 TO world:SupplyTotal:
             stocked = stocked + world:PileCount(world:SupplyCardAt(place)).
         END.
-        made = made + SUBSTITUTE(" &1 &2 &3 &4 &5", world:TrashPile:Total, stocked, mUi:ZoomShows(), mUi:HasHint(), mUi:Choices:Version) + " " + STRING(mUi:HasNotice()).
+        made = made + SUBSTITUTE(" &1 &2 &3 &4 &5", world:TrashPile:Total, stocked, mUi:ZoomShows(), mUi:HasHint(), mUi:Choices:Version)
+               + SUBSTITUTE(" &1 &2", mUi:HasNotice(), mUi:ZoomFading()).
         CASE mUi:Mode:
             WHEN DominionMode:Title THEN made = made + " " + STRING(mFront:PromptLit()).
             WHEN DominionMode:Table THEN made = made + " " + STRING(TRUNCATE(mUi:NowMs / 500, 0)).

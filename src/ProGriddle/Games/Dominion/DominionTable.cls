@@ -301,6 +301,25 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         RETURN mUi:HoverIndex.
     END METHOD.
 
+    /* Where the number of a counter (1 actions, 2 buys, 3 coins) starts on the status bar. Its icon is 16 to the left of it. */
+    METHOD PUBLIC INTEGER CounterX(INPUT piCounter AS INTEGER):
+        VAR DominionWorld world = mGame:World.
+        VAR INTEGER penX = DominionLayout:StatusX() + 24.
+        VAR INTEGER counter.
+        VAR INTEGER amount.
+        IF NOT mGame:IsHuman(world:ActiveSeat) THEN penX = penX + CardText:BigWidth(CAPS(world:PlayerAt(world:ActiveSeat):PlayerName), 1) + 8.
+        DO counter = 1 TO piCounter - 1:
+            amount = (IF counter = 1 THEN world:Actions ELSE world:Buys).
+            penX = penX + CardText:BigWidth(STRING(amount), 2) + 4 + CardText:BigWidth(CounterWord(counter, amount), 1) + 8 + 9 + 16.
+        END.
+        RETURN penX.
+    END METHOD.
+
+    METHOD PRIVATE CHARACTER CounterWord(INPUT piCounter AS INTEGER, INPUT piAmount AS INTEGER):
+        IF piCounter = 1 THEN RETURN (IF piAmount = 1 THEN "ACTION" ELSE "ACTIONS").
+        RETURN (IF piAmount = 1 THEN "BUY" ELSE "BUYS").
+    END METHOD.
+
     METHOD PRIVATE VOID DrawCounters():
         VAR DominionWorld world = mGame:World.
         VAR INTEGER x = DominionLayout:StatusX().
@@ -333,7 +352,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
             penX = penX + CardText:BigWidth(digits, 2) + 4.
             IF counter < 3 THEN
             DO:
-                word = (IF counter = 1 THEN (IF amount = 1 THEN "ACTION" ELSE "ACTIONS") ELSE (IF amount = 1 THEN "BUY" ELSE "BUYS")).
+                word = CounterWord(counter, amount).
                 mBank:DrawText(mCanvas, TRUE, word, penX, y + 11, mWidgets:Hue(DominionTint:TextDim), 1).
                 penX = penX + CardText:BigWidth(word, 1) + 8.
                 mWidgets:Box(penX, y + 6, 1, 11, mWidgets:Shade(DominionRow:Panel, 1)).
@@ -516,39 +535,49 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         RETURN dialog = DominionDialog:NoDialog OR dialog = DominionDialog:FromSupply.
     END METHOD.
 
+    /* How far a card of the hand is raised in a state. */
+    METHOD PRIVATE INTEGER Lift(INPUT pcState AS CHARACTER):
+        CASE pcState:
+            WHEN "playable" THEN RETURN 4.
+            WHEN "selected" THEN RETURN 8.
+            WHEN "hover" THEN RETURN 2.
+            OTHERWISE RETURN 0.
+        END CASE.
+    END METHOD.
+
     METHOD PRIVATE VOID DrawHand(INPUT poHand AS CardZone):
         VAR INTEGER pass.
         VAR INTEGER i.
-        VAR INTEGER x.
         VAR INTEGER lift.
-        VAR INTEGER y.
-        VAR CHARACTER state.
-        VAR INTEGER card.
         /* the cards that stay down are drawn first and the raised ones after them, so a raised card is never hidden by its neighbour */
         DO pass = 1 TO 2:
             DO i = 1 TO poHand:Total:
-                state = HandState(i).
-                lift = (IF state = "playable" THEN 4 ELSE (IF state = "selected" THEN 8 ELSE (IF state = "hover" THEN 2 ELSE 0))).
+                lift = Lift(HandState(i)).
                 IF (pass = 1 AND lift > 0) OR (pass = 2 AND lift = 0) OR OnItsWay("h" + STRING(i)) THEN NEXT.
-                card = poHand:CardAt(i).
-                x = DominionLayout:HandCardX(i, poHand:Total).
-                y = DominionLayout:HandY() - lift.
-                mWidgets:Shadow(x, y + INTEGER(TRUNCATE(lift / 2, 0)), 56, 80).
-                mBank:TableStamp(card):DrawFastTo(mCanvas, x, y).
-                CASE state:
-                    WHEN "playable" THEN mWidgets:GlowRing(x, y, 56, 80).
-                    WHEN "selected" THEN
-                    DO:
-                        mWidgets:Ring(x, y, 56, 80, mWidgets:Hue(DominionTint:Select), 1, FALSE).
-                        mWidgets:Ring(x, y, 56, 80, mWidgets:Hue(DominionTint:Glow), 2, FALSE).
-                        mBank:SpriteStamp(DominionSprite:Tick, ?):DrawFastTo(mCanvas, x + 44, y + 3).
-                    END.
-                    WHEN "hover" THEN mWidgets:Ring(x, y, 56, 80, mWidgets:Hue(DominionTint:Hover), 1, FALSE).
-                    WHEN "unplayable" THEN mWidgets:Dim(x + 4, y + 14, 48, 28).
-                    WHEN "grey" THEN mWidgets:Dim(x, y, 56, 80).
-                END CASE.
+                DrawHandCard(i, DominionLayout:HandCardX(i, poHand:Total)).
             END.
         END.
+    END METHOD.
+
+    /* One card of the viewed hand as it is shown now, with its left at piX: where it belongs, or on the way there. */
+    METHOD PUBLIC VOID DrawHandCard(INPUT piPosition AS INTEGER, INPUT piX AS INTEGER):
+        VAR CHARACTER state = HandState(piPosition).
+        VAR INTEGER lift = Lift(state).
+        VAR INTEGER y = DominionLayout:HandY() - lift.
+        mWidgets:Shadow(piX, y + INTEGER(TRUNCATE(lift / 2, 0)), 56, 80).
+        mBank:TableStamp(mGame:World:PlayerAt(mUi:ViewedSeat):Hand:CardAt(piPosition)):DrawFastTo(mCanvas, piX, y).
+        CASE state:
+            WHEN "playable" THEN mWidgets:GlowRing(piX, y, 56, 80).
+            WHEN "selected" THEN
+            DO:
+                mWidgets:Ring(piX, y, 56, 80, mWidgets:Hue(DominionTint:Select), 1, FALSE).
+                mWidgets:Ring(piX, y, 56, 80, mWidgets:Hue(DominionTint:Glow), 2, FALSE).
+                mBank:SpriteStamp(DominionSprite:Tick, ?):DrawFastTo(mCanvas, piX + 44, y + 3).
+            END.
+            WHEN "hover" THEN mWidgets:Ring(piX, y, 56, 80, mWidgets:Hue(DominionTint:Hover), 1, FALSE).
+            WHEN "unplayable" THEN mWidgets:Dim(piX + 4, y + 14, 48, 28).
+            WHEN "grey" THEN mWidgets:Dim(piX, y, 56, 80).
+        END CASE.
     END METHOD.
 
     /* The hand of another player is never shown: their cards face down in their seat colour, a ribbon that says whose area it is, and the way back to your own hand. */
@@ -607,6 +636,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         /* the shadow of a floating card: a chessboard of Desk Dark, 4 cells right and down */
         mCanvas:CheckerRect(x + 4, y + 4, 128, 176, mWidgets:Hue(DominionTint:DeskDark), 0).
         mBank:ZoomStamp(card):DrawFastTo(mCanvas, x, y).
+        IF mUi:ZoomFading() THEN mCanvas:CheckerRect(x, y, 128, 176, mWidgets:Hue(DominionTint:DeskDark), 1).
     END METHOD.
 
 END CLASS.
