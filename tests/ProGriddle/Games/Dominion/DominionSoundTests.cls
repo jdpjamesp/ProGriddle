@@ -222,6 +222,20 @@ CLASS ProGriddle.Games.Dominion.DominionSoundTests:
     END METHOD.
 
     @Test.
+    METHOD PUBLIC VOID TheTableHasASoundButtonToo():
+        VAR RecordingSoundPlayer player = NEW RecordingSoundPlayer().
+        VAR DominionInput controls = NEW DominionInput(mGame, mUi, player, NEW MemorySettings()).
+        VAR INTEGER x = DominionLayout:SideButtonX() + 2.
+        VAR INTEGER y = DominionLayout:SoundButtonY() + 2.
+        mUi:Mode = DominionMode:Table.
+        controls:PrimaryAction(x, y).
+        Assert:IsTrue(player:Muted).
+        Assert:IsFalse(mUi:SoundOn).
+        controls:PrimaryAction(x, y).
+        Assert:IsFalse(player:Muted).
+    END METHOD.
+
+    @Test.
     METHOD PUBLIC VOID WithNoSoundDeviceThereIsNoSwitch():
         VAR DominionInput controls = NEW DominionInput(mGame, mUi).
         VAR INTEGER found.
@@ -230,6 +244,8 @@ CLASS ProGriddle.Games.Dominion.DominionSoundTests:
         Assert:IsTrue(mUi:SoundOn = ?).
         mUi:Mode = DominionMode:Paused.
         Assert:IsTrue(DominionHits:TargetAt(mGame, mUi, box:X + 2, box:Y + 2, OUTPUT found) = DominionTarget:Nothing).
+        mUi:Mode = DominionMode:Table.
+        Assert:IsTrue(DominionHits:TargetAt(mGame, mUi, DominionLayout:SideButtonX() + 2, DominionLayout:SoundButtonY() + 2, OUTPUT found) = DominionTarget:Nothing).
     END METHOD.
 
 END CLASS.

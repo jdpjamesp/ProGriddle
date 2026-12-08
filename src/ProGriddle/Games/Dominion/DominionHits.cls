@@ -164,6 +164,7 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
         END.
         IF Inside(piX, piY, DominionLayout:SideButtonX(), DominionLayout:SupplyButtonY(), 112, 20) THEN piIndex = INTEGER(DominionButton:Details).
         ELSE IF Inside(piX, piY, DominionLayout:SideButtonX(), DominionLayout:HelpButtonY(), 112, 20) THEN piIndex = INTEGER(DominionButton:Help).
+        ELSE IF poUi:SoundOn <> ? AND Inside(piX, piY, DominionLayout:SideButtonX(), DominionLayout:SoundButtonY(), 112, 20) THEN piIndex = INTEGER(DominionButton:Sound).
         ELSE IF dialog = DominionDialog:NoDialog AND Inside(piX, piY, DominionLayout:ButtonX(), DominionLayout:AutoPlayY(), 124, 18) THEN piIndex = INTEGER(DominionButton:AutoPlay).
         ELSE IF Inside(piX, piY, DominionLayout:ButtonX(), DominionLayout:MainButtonY(), 124, 19) THEN piIndex = INTEGER(DominionButton:Main).
         ELSE IF NOT poGame:IsHuman(poUi:ViewedSeat) AND Inside(piX, piY, 600, 438, 188, 24) THEN piIndex = INTEGER(DominionButton:BackToHand).

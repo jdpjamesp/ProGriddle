@@ -46,6 +46,7 @@ DO ON ERROR UNDO, THROW:
     game:Begin("Cellar,Moat,Village,Woodcutter,Workshop,Smithy,Militia,Remodel,Market,CouncilRoom").
     game:StepUntilHuman(2000).
     ui = NEW DominionUi().
+    ui:SoundOn = TRUE.
     ui:SetFace(2, DominionFace:Cautious).
     ui:SetFace(3, DominionFace:Greedy).
     ui:SetFace(4, DominionFace:Scheming).
@@ -159,7 +160,6 @@ DO ON ERROR UNDO, THROW:
         END.
         WHEN "title" OR WHEN "setup" OR WHEN "details" OR WHEN "help" OR WHEN "paused" THEN DO:
             ui:Mode = DominionMode:GetEnum(scenario).
-            ui:SoundOn = TRUE.
             ui:Choices:Opponents = 3.
         END.
         WHEN "adaptive" THEN DO:

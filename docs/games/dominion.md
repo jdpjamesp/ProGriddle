@@ -81,7 +81,7 @@ Cards slide into play, fly from the deck to your hand, and from the supply to a 
 
 ## Sound
 
-Effects only, with no background music: cards played, drawn, discarded, shuffled and torn up, coins for treasures and a buy, drums for an attack, a clang for a Moat, a sour pair of notes for a curse, a bell for an empty pile and for your turn, knocks for a refused click, and a short flourish for winning or losing. They are timed to the animations, and the computers' draws and shuffles are left out unless you are looking at them. M, or the button of the pause menu, switches sound off, and `sound.on` and `sound.volume` are shared with the other games.
+Effects only, with no background music: cards played, drawn, discarded, shuffled and torn up, coins for treasures and a buy, drums for an attack, a clang for a Moat, a sour pair of notes for a curse, a bell for an empty pile and for your turn, knocks for a refused click, and a short flourish for winning or losing. They are timed to the animations, and the computers' draws and shuffles are left out unless you are looking at them. The SOUND button on the table (under HELP AND RULES), the one in the pause menu, or M switches sound off, and `sound.on` and `sound.volume` are shared with the other games.
 
 The sounds are 16 bit, 44.1 kHz WAV files in `src/ProGriddle/Games/Dominion/Sounds`, made by `python tools/gen-dominion-sounds.py`: change the script and run it. `DominionCue` names them, `DominionCues` says when they play and `DominionSounds` loads them.
 

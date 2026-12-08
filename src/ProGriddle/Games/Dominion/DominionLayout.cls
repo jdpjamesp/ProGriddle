@@ -94,6 +94,11 @@ CLASS ProGriddle.Games.Dominion.DominionLayout FINAL:
         RETURN 146.
     END METHOD.
 
+    /* The sound switch under the two buttons, there only when there is sound to switch. */
+    METHOD PUBLIC STATIC INTEGER SoundButtonY():
+        RETURN 172.
+    END METHOD.
+
     METHOD PUBLIC STATIC INTEGER SideButtonX():
         RETURN 680.
     END METHOD.

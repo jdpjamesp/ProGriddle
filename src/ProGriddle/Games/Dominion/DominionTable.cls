@@ -163,6 +163,8 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         mBank:DrawText(mCanvas, FALSE, "TRASH", DominionLayout:TrashX() + 19, DominionLayout:TrashY() + 88, mWidgets:Hue(DominionTint:TextDim), 1).
         mWidgets:Button(DominionLayout:SideButtonX(), DominionLayout:SupplyButtonY(), 112, 20, "CARDS IN SUPPLY", ButtonState(DominionButton:Details, TRUE), FALSE, 1).
         mWidgets:Button(DominionLayout:SideButtonX(), DominionLayout:HelpButtonY(), 112, 20, "HELP AND RULES", ButtonState(DominionButton:Help, TRUE), FALSE, 1).
+        IF mUi:SoundOn <> ? THEN
+            mWidgets:Button(DominionLayout:SideButtonX(), DominionLayout:SoundButtonY(), 112, 20, (IF mUi:SoundOn THEN "SOUND: ON" ELSE "SOUND: OFF"), ButtonState(DominionButton:Sound, TRUE), FALSE, 1).
     END METHOD.
 
     /* A button's state: "disabled" when it cannot be used, else "hover" while the pointer is on it, else "normal". */
