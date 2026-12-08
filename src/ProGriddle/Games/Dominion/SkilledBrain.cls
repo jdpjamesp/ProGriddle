@@ -116,6 +116,9 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
         /* an Artist costs only Debt: it is taken when the coins in hand pay most of it */
         IF coins >= 5 AND coins < 8 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:Artist)) < 2 AND InStock(poWorld, "Artist") THEN
             RETURN INTEGER(CardKind:Artist).
+        /* a Mountain Shrine costs only Debt too */
+        IF coins >= 4 AND coins < 6 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:MountainShrine)) < 1 AND InStock(poWorld, "MountainShrine") THEN
+            RETURN INTEGER(CardKind:MountainShrine).
         IF coins = 7 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:Rice)) < 2 AND InStock(poWorld, "Rice") THEN
             RETURN INTEGER(CardKind:Rice).
         IF coins >= 8 THEN
@@ -132,6 +135,8 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
         IF coins = 5 THEN
         DO:
             IF provincesLeft <= 4 THEN RETURN FirstOf(poWorld, "Duchy,Silver").
+            IF who:OwnedCount(INTEGER(CardKind:Kitsune)) < 2 AND InStock(poWorld, "Kitsune") THEN RETURN INTEGER(CardKind:Kitsune).
+            IF who:OwnedCount(INTEGER(CardKind:TeaHouse)) < 4 AND InStock(poWorld, "TeaHouse") THEN RETURN INTEGER(CardKind:TeaHouse).
             IF who:OwnedCount(INTEGER(CardKind:Laboratory)) < 6 AND InStock(poWorld, "Laboratory") THEN RETURN INTEGER(CardKind:Laboratory).
             IF who:OwnedCount(INTEGER(CardKind:Market)) < 6 AND InStock(poWorld, "Market") THEN RETURN INTEGER(CardKind:Market).
             IF roomForMore AND InStock(poWorld, "CouncilRoom") THEN RETURN INTEGER(CardKind:CouncilRoom).
@@ -150,6 +155,9 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
                 IF who:OwnedCount(INTEGER(CardKind:Ninja)) < 1 AND InStock(poWorld, "Ninja") THEN RETURN INTEGER(CardKind:Ninja).
                 IF who:OwnedCount(INTEGER(CardKind:Smithy)) < 2 AND InStock(poWorld, "Smithy") THEN RETURN INTEGER(CardKind:Smithy).
             END.
+            IF who:OwnedCount(INTEGER(CardKind:Poet)) < 3 AND InStock(poWorld, "Poet") THEN RETURN INTEGER(CardKind:Poet).
+            IF who:OwnedCount(INTEGER(CardKind:RiverShrine)) < 1 AND provincesLeft > 5 AND InStock(poWorld, "RiverShrine") THEN RETURN INTEGER(CardKind:RiverShrine).
+            IF who:OwnedCount(INTEGER(CardKind:RusticVillage)) < 2 AND InStock(poWorld, "RusticVillage") THEN RETURN INTEGER(CardKind:RusticVillage).
             IF who:OwnedCount(INTEGER(CardKind:Alley)) < 2 AND InStock(poWorld, "Alley") THEN RETURN INTEGER(CardKind:Alley).
             RETURN FirstOf(poWorld, "Silver").
         END.
@@ -215,7 +223,8 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
              + poPlayer:OwnedCount(INTEGER(CardKind:Feast)) + poPlayer:OwnedCount(INTEGER(CardKind:Adventurer))
              + poPlayer:OwnedCount(INTEGER(CardKind:ImperialEnvoy)) + poPlayer:OwnedCount(INTEGER(CardKind:Craftsman))
              + poPlayer:OwnedCount(INTEGER(CardKind:Change)) + poPlayer:OwnedCount(INTEGER(CardKind:Ninja))
-             + poPlayer:OwnedCount(INTEGER(CardKind:Ronin)) + poPlayer:OwnedCount(INTEGER(CardKind:Tanuki)).
+             + poPlayer:OwnedCount(INTEGER(CardKind:Ronin)) + poPlayer:OwnedCount(INTEGER(CardKind:Tanuki))
+             + poPlayer:OwnedCount(INTEGER(CardKind:RiverShrine)) + poPlayer:OwnedCount(INTEGER(CardKind:MountainShrine)).
     END METHOD.
 
     /* True when buying the card would end the game with another player ahead. */
@@ -241,7 +250,10 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
             WHEN CardKind:RiceBroker OR WHEN CardKind:Aristocrat THEN RETURN 3.
             WHEN CardKind:Artist THEN RETURN 4.
             WHEN CardKind:ImperialEnvoy OR WHEN CardKind:Ronin THEN RETURN 8.
-            WHEN CardKind:Alley OR WHEN CardKind:SnakeWitch THEN RETURN 2.
+            WHEN CardKind:RusticVillage THEN RETURN 1.
+            WHEN CardKind:Alley OR WHEN CardKind:SnakeWitch OR WHEN CardKind:TeaHouse OR WHEN CardKind:Poet THEN RETURN 2.
+            WHEN CardKind:Kitsune THEN RETURN 5.
+            WHEN CardKind:RiverShrine OR WHEN CardKind:MountainShrine THEN RETURN 12.
             WHEN CardKind:Ninja THEN RETURN 6.
             WHEN CardKind:Tanuki THEN RETURN 15.
             WHEN CardKind:Fishmonger THEN RETURN 14.

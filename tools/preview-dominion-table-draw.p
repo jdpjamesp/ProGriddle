@@ -204,6 +204,34 @@ DO ON ERROR UNDO, THROW:
             ui:Hover(DominionTarget:HandCard, 7).
             ui:ZoomNow().
         END.
+        WHEN "prophecy" OR WHEN "kitsune" THEN DO:
+            ui:Choices:Opponents = 3.
+            ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).
+            ui:Choices:Apply(game, ui, "TeaHouse,RusticVillage,Poet,RiverShrine,MountainShrine,Kitsune,Ninja,Alley,Rice,Artist").
+            game:World:ActiveSeat = 1.
+            game:World:Phase = TurnPhase:Acting.
+            game:World:Actions = 1.
+            game:World:UseProphecy(ProphecyKind:ApproachingArmy, 5).
+            IF game:World:KingdomTotal() = 10 THEN DominionSetup:ArmyArrives(game:World).
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Kitsune,Copper,Copper,Estate,Silver").
+            IF scenario = "kitsune" THEN DO:
+                Turn:PlayAction(game:World, 1).
+                ui:Follow(game).
+                ui:Picks = "3".
+            END.
+        END.
+        WHEN "sickness" THEN DO:
+            ui:Choices:Opponents = 3.
+            ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).
+            ui:Choices:Apply(game, ui, "TeaHouse,RusticVillage,Poet,RiverShrine,MountainShrine,Kitsune,Ninja,Alley,Rice,Artist").
+            game:World:ActiveSeat = 1.
+            game:World:Phase = TurnPhase:Acting.
+            game:World:UseProphecy(ProphecyKind:Sickness, 0).
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Kitsune,Copper,Copper,Estate,Silver").
+            SicknessEffect:Offer(game:World).
+            Turn:Choose(game:World, "2").
+            ui:Follow(game).
+        END.
         WHEN "naming" THEN DO:
             ui:Mode = DominionMode:Setup.
             ui:EditingName = TRUE.

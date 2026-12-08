@@ -48,6 +48,14 @@ CLASS ProGriddle.Games.Dominion.CardCatalog FINAL:
             WHEN CardKind:Ninja THEN RETURN NEW NinjaEffect().
             WHEN CardKind:Ronin THEN RETURN NEW RoninEffect().
             WHEN CardKind:Tanuki THEN RETURN NEW RemodelEffect(piCard).
+            WHEN CardKind:TeaHouse THEN RETURN NEW TeaHouseEffect().
+            WHEN CardKind:RusticVillage THEN RETURN NEW RusticVillageEffect().
+            WHEN CardKind:Poet THEN RETURN NEW PoetEffect().
+            WHEN CardKind:RiverShrine THEN RETURN NEW RiverShrineEffect().
+            WHEN CardKind:MountainShrine THEN RETURN NEW MountainShrineEffect().
+            WHEN CardKind:Kitsune THEN RETURN NEW KitsuneEffect().
+            WHEN CardKind:KindEmperorAsk THEN RETURN NEW KindEmperorEffect().
+            WHEN CardKind:SicknessAsk THEN RETURN NEW SicknessEffect().
             WHEN CardKind:SnakeWitch THEN RETURN NEW SnakeWitchEffect().
             OTHERWISE UNDO, THROW NEW GridException(CardInfo:Title(piCard) + " has no effect to play").
         END CASE.
@@ -63,6 +71,7 @@ CLASS ProGriddle.Games.Dominion.CardCatalog FINAL:
             WHEN CardKind:Spy THEN RETURN NEW SpyEffect().
             WHEN CardKind:Ninja THEN RETURN NEW NinjaEffect().
             WHEN CardKind:SnakeWitch THEN RETURN NEW SnakeWitchEffect().
+            WHEN CardKind:Kitsune THEN RETURN NEW KitsuneEffect().
             OTHERWISE UNDO, THROW NEW GridException(CardInfo:Title(piCard) + " is not an attack").
         END CASE.
     END METHOD.

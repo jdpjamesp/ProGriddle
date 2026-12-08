@@ -18,11 +18,23 @@ Optional entries after the program name: a settings file (`default` for `%APPDAT
 
 The setup screen has a **Variant** switch: Classic is the game described here, Rising Sun adds the expansion. Each variant remembers the kingdom last chosen for it. Rising Sun offers two kingdoms, both drawn at random: **Random** (ten Rising Sun cards, the default) and **Mixed** (ten drawn from Rising Sun and the classic cards together).
 
-The expansion is being built in stages. So far it has Debt, Shadow cards and sixteen kingdom cards: Litter, Root Cellar, Imperial Envoy, Craftsman, Gold Mine, Change, Artist, Rice, Rice Broker, Aristocrat, Alley, Fishmonger, Ninja, Ronin, Tanuki and Snake Witch. Their pictures are stand-ins until the art is drawn. Omens, Prophecies and Events are not in yet.
+The expansion is being built in stages. So far it has Debt, Shadow cards, Omens with seven of the Prophecies, and twenty-two kingdom cards: Litter, Root Cellar, Imperial Envoy, Craftsman, Gold Mine, Change, Artist, Rice, Rice Broker, Aristocrat, Alley, Fishmonger, Ninja, Ronin, Tanuki, Snake Witch, Tea House, Rustic Village, Poet, River Shrine, Mountain Shrine and Kitsune. Their pictures are stand-ins until the art is drawn. Events and the other eight Prophecies are not in yet.
 
 **Debt**: some cards give you Debt, and a card may cost Debt instead of coins (Artist costs 8 Debt, so it can be bought with no coins at all). While you owe any Debt you cannot buy. Pay it off at any point in your turn, one coin each, with the PAY DEBT button or B. A card that gains "a card costing up to" some number can never gain one that costs Debt. What each player owes is shown as a red token on their plate.
 
 **Shadow cards** (Alley, Fishmonger, Ninja, Ronin, Tanuki) go to the bottom of your deck whenever it is shuffled, and can be played from anywhere in your deck as though they were in your hand. Yours are shown to the right of your hand, framed and marked IN DECK; click one to play it. They are not in your hand, so they cannot be discarded or trashed from there. A Throne Room can play one.
+
+**Omens and the Prophecy**: a kingdom with an Omen card (Tea House, Rustic Village, Poet, River Shrine, Mountain Shrine, Kitsune) is dealt one Prophecy, with 5, 8 or 10 Sun tokens on it for 2, 3 or 4 players. Each time an Omen is played, one Sun comes off before the card does anything else. The Prophecy does nothing until the last Sun has gone, and from then on it applies to everybody for the rest of the game. It is shown above the log, dim while it waits and bright once it is in force.
+
+| Prophecy | Once in force |
+|---|---|
+| Approaching Army | +1 Coin after you play an Attack. An eleventh kingdom pile, an Attack, is dealt at the start |
+| Bureaucracy | gaining a card that does not cost 0 also gains a Copper |
+| Good Harvest | the first time you play each differently named Treasure in a turn, first +1 Buy and +1 Coin |
+| Great Leader | +1 Action after each Action card you play |
+| Kind Emperor | at the start of your turn, and when the last Sun goes, gain an Action into your hand |
+| Progress | cards you gain go onto your deck |
+| Sickness | at the start of your turn, gain a Curse onto your deck or discard 3 cards |
 
 ## Your name and your choices
 
@@ -59,6 +71,7 @@ The game ends after a turn in which the last Province was taken or a third suppl
 | P | pause |
 | Escape | take back picks, pause, or go back |
 | 1, 2 | answer a question with two answers |
+| 1 to 4 | choose from a Kitsune's four, then Space or Return |
 | M | sound on or off |
 
 The window's own New game button (R or F2) deals again with the same players.

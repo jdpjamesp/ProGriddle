@@ -93,16 +93,8 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         VAR INTEGER pileY.
         DO place = 1 TO world:SupplyTotal:
             card = world:SupplyCardAt(place).
-            IF CardInfo:IsKingdomCard(card) THEN
-            DO:
-                pileX = DominionLayout:KingdomX(world:KingdomPlaceOf(card)).
-                pileY = DominionLayout:KingdomY(world:KingdomPlaceOf(card)).
-            END.
-            ELSE
-            DO:
-                pileX = DominionLayout:FixedX(card).
-                pileY = DominionLayout:FixedY(card).
-            END.
+            pileX = DominionLayout:PileX(world, card).
+            pileY = DominionLayout:PileY(world, card).
             DrawPile(card, pileX, pileY, world:PileCount(card), PileState(card)).
         END.
     END METHOD.
@@ -282,14 +274,21 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         VAR INTEGER x = DominionLayout:StatusX().
         VAR INTEGER y = DominionLayout:StatusY().
         VAR INTEGER penX = x + 28.
+        VAR LOGICAL anyPrice = (asked:Allowance >= DominionRules:AnyCost()).
         VAR CHARACTER question = CAPS(CardInfo:Title(asked:Source)) + ": GAIN A " + (IF asked:Filter = CardFilter:TreasureCards THEN "TREASURE" ELSE "CARD") + (IF asked:MinCost > 0 THEN " COSTING AT LEAST" ELSE " COSTING UP TO").
         mWidgets:Panel(x, y, DominionLayout:StatusWide(), DominionLayout:StatusHigh(), "", 2).
         mBank:SpriteStamp(DominionSprite:IconScroll, CardInfo:FrameRow(asked:Source)):DrawFastTo(mCanvas, x + 8, y + 7).
         mBank:DrawText(mCanvas, TRUE, question, penX, y + 8, mWidgets:Hue(DominionTint:TextHi), 1).
+        IF anyPrice THEN question = CAPS(CardInfo:Title(asked:Source)) + ": GAIN AN ACTION".
         penX = penX + CardText:BigWidth(question, 1) + 8.
+        IF anyPrice THEN
+            mBank:DrawText(mCanvas, TRUE, question, x + 28, y + 8, mWidgets:Hue(DominionTint:TextHi), 1).
+        ELSE
+        DO:
         mBank:SpriteStamp(DominionSprite:CntCoin1, DominionRow:Treasure):DrawFastTo(mCanvas, penX, y + 5).
         mBank:DrawText(mCanvas, TRUE, STRING((IF asked:MinCost > 0 THEN asked:MinCost ELSE asked:Allowance)), penX + 16, y + 4, mWidgets:Hue(DominionTint:TextHi), 2).
         IF asked:MaxDebt > 0 THEN DebtBadge(penX + 40, y + 5, asked:MaxDebt).
+        END.
         mBank:DrawText(mCanvas, TRUE, (IF mUi:HasHint() THEN mUi:HintText ELSE "CLICK ONE OF THE LIT PILES"), x + 28, y + 31,
                        mWidgets:Hue((IF mUi:HasHint() THEN DominionTint:TextWarn ELSE DominionTint:TextDim)), 1).
         mWidgets:Button(DominionLayout:ButtonX(), DominionLayout:MainButtonY(), 124, 19, MainLabel(), ButtonState(DominionButton:Main, HoveredGain() <> ?), TRUE, 1).
@@ -479,21 +478,49 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         RETURN 0.
     END METHOD.
 
+    /* The Prophecy of the game: what it will do (dim, with a token for every Sun still on it) or does (bright, once they are all gone). */
+    METHOD PRIVATE VOID DrawProphecy():
+        VAR DominionWorld world = mGame:World.
+        VAR CHARACTER rules = ProphecyInfo:RulesText(ProphecyKind:GetEnum(world:Prophecy)).
+        VAR INTEGER x = DominionLayout:LogX() + 6.
+        VAR INTEGER y = DominionLayout:LogY() + 17.
+        VAR INTEGER i.
+        DO i = 1 TO NUM-ENTRIES(rules, "|"):
+            mBank:DrawText(mCanvas, TRUE, CAPS(ENTRY(i, rules, "|")), x, y + 10 * (i - 1),
+                           mWidgets:Hue((IF world:Suns = 0 THEN DominionTint:TextHi ELSE DominionTint:TextDim)), 1).
+        END.
+        y = y + 32.
+        IF world:Suns = 0 THEN mBank:DrawText(mCanvas, TRUE, "IN FORCE", x, y + 4, mWidgets:Hue(DominionTint:TextWarn), 1).
+        ELSE
+        DO:
+            mBank:DrawText(mCanvas, TRUE, "SUNS", x, y + 4, mWidgets:Hue(DominionTint:TextDim), 1).
+            DO i = 1 TO world:Suns:
+                mWidgets:Box(x + 28 + 10 * (i - 1), y + 3, 8, 8, mWidgets:Hue(DominionTint:Ink)).
+                mWidgets:Box(x + 29 + 10 * (i - 1), y + 4, 6, 6, mWidgets:Shade(DominionRow:Treasure, 2)).
+            END.
+        END.
+        mWidgets:Box(x, DominionLayout:LogY() + 65, 212, 1, mWidgets:Shade(DominionRow:Brass, 3)).
+    END METHOD.
+
     METHOD PRIVATE VOID DrawLog():
         VAR DominionLog gameLog = mGame:World:GameLog.
-        VAR INTEGER shown = MINIMUM(gameLog:Total, 8).
+        VAR LOGICAL foretold = (mGame:World:Prophecy <> ?).
+        VAR INTEGER shown = MINIMUM(gameLog:Total, (IF foretold THEN 4 ELSE 8)).
+        VAR INTEGER top = DominionLayout:LogY() + (IF foretold THEN 68 ELSE 18).
         VAR INTEGER i.
         VAR INTEGER y.
         VAR INTEGER seat.
         VAR INTEGER colour.
         VAR CHARACTER logLine.
         VAR CHARACTER lineKind.
-        mWidgets:Panel(DominionLayout:LogX(), DominionLayout:LogY(), 224, 120, "LOG", 3).
+        mWidgets:Panel(DominionLayout:LogX(), DominionLayout:LogY(), 224, 120,
+                       (IF foretold THEN CAPS(ProphecyInfo:Title(ProphecyKind:GetEnum(mGame:World:Prophecy))) ELSE "LOG"), 3).
+        IF foretold THEN DrawProphecy().
         DO i = 1 TO shown:
             logLine = gameLog:LineAt(shown - i + 1).
             lineKind = LogKind(logLine).
             seat = LogSeat(logLine).
-            y = DominionLayout:LogY() + 18 + 12 * (i - 1).
+            y = top + 12 * (i - 1).
             IF seat > 0 THEN
             DO:
                 mWidgets:Box(DominionLayout:LogX() + 6, y + 1, 5, 5, mWidgets:Hue(DominionTint:Ink)).

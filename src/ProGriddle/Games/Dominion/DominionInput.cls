@@ -274,10 +274,16 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
                 IF pcKey = "Escape" AND LENGTH(mUi:Picks) > 0 THEN mUi:Picks = "".
                 ELSE mUi:Mode = DominionMode:Paused.
             END.
+            WHEN "D3" OR WHEN "NumPad3" THEN
+                IF dialog = DominionDialog:Several THEN Press(DominionButton:Option3).
+            WHEN "D4" OR WHEN "NumPad4" THEN
+                IF dialog = DominionDialog:Several THEN Press(DominionButton:Option4).
             WHEN "D1" OR WHEN "NumPad1" THEN
-                IF dialog = DominionDialog:React OR dialog = DominionDialog:Option OR dialog = DominionDialog:Reveal THEN Press(DominionButton:Confirm).
+                IF dialog = DominionDialog:Several THEN Press(DominionButton:Option1).
+                ELSE IF dialog = DominionDialog:React OR dialog = DominionDialog:Option OR dialog = DominionDialog:Reveal THEN Press(DominionButton:Confirm).
             WHEN "D2" OR WHEN "NumPad2" THEN
-                IF dialog = DominionDialog:React OR dialog = DominionDialog:Option OR dialog = DominionDialog:Reveal THEN Press(DominionButton:Skip).
+                IF dialog = DominionDialog:Several THEN Press(DominionButton:Option2).
+                ELSE IF dialog = DominionDialog:React OR dialog = DominionDialog:Option OR dialog = DominionDialog:Reveal THEN Press(DominionButton:Skip).
             OTHERWISE RETURN FALSE.
         END CASE.
         RETURN TRUE.
@@ -372,6 +378,27 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         END.
     END METHOD.
 
+    /* Picks an option of a list, or takes it back. */
+    METHOD PRIVATE VOID ToggleOption(INPUT piOption AS INTEGER):
+        VAR CHARACTER chosen = mUi:Picks.
+        VAR CHARACTER kept = "".
+        VAR INTEGER i.
+        IF LOOKUP(STRING(piOption), chosen) > 0 THEN
+        DO:
+            DO i = 1 TO NUM-ENTRIES(chosen):
+                IF ENTRY(i, chosen) <> STRING(piOption) THEN kept = kept + (IF LENGTH(kept) = 0 THEN "" ELSE ",") + ENTRY(i, chosen).
+            END.
+        END.
+        ELSE IF Picks:Entries(chosen) >= mGame:World:Pending:MaxPicks THEN
+        DO:
+            Refuse("THAT IS AS MANY AS YOU MAY PICK").
+            RETURN.
+        END.
+        ELSE kept = (IF LENGTH(chosen) = 0 THEN "" ELSE chosen + ",") + STRING(piOption).
+        mUi:Click().
+        mUi:Picks = kept.
+    END METHOD.
+
     METHOD PRIVATE VOID ClickPile(INPUT piCard AS INTEGER):
         VAR DominionWorld world = mGame:World.
         VAR CHARACTER reason.
@@ -442,11 +469,13 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
             DO:
                 IF NOT DominionAsk:ConfirmEnabled(mGame, mUi) THEN
                     Refuse((IF LENGTH(DominionAsk:MoreWanted(mGame, mUi)) > 0 THEN DominionAsk:MoreWanted(mGame, mUi) ELSE "PICK A CARD, OR CHOOSE NONE")).
-                ELSE Answer((IF dialog = DominionDialog:FromHand THEN mUi:Picks ELSE "1")).
+                ELSE Answer((IF dialog = DominionDialog:FromHand OR dialog = DominionDialog:Several THEN mUi:Picks ELSE "1")).
             END.
             WHEN DominionButton:Skip THEN
                 IF LENGTH(DominionAsk:SkipLabel(mGame)) > 0 THEN Answer((IF dialog = DominionDialog:FromHand THEN "" ELSE "2")).
             WHEN DominionButton:Undo THEN mUi:Picks = "".
+            WHEN DominionButton:Option1 OR WHEN DominionButton:Option2 OR WHEN DominionButton:Option3 OR WHEN DominionButton:Option4 THEN
+                IF dialog = DominionDialog:Several THEN ToggleOption(INTEGER(poButton) - INTEGER(DominionButton:Option1) + 1).
         END CASE.
     END METHOD.
 
@@ -463,7 +492,8 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
                 Perform("Sound").
                 mUi:Click().
             END.
-            WHEN DominionButton:Confirm OR WHEN DominionButton:Skip OR WHEN DominionButton:Undo THEN PressDialog(poButton).
+            WHEN DominionButton:Confirm OR WHEN DominionButton:Skip OR WHEN DominionButton:Undo OR WHEN DominionButton:Option1
+            OR WHEN DominionButton:Option2 OR WHEN DominionButton:Option3 OR WHEN DominionButton:Option4 THEN PressDialog(poButton).
             WHEN DominionButton:Main THEN PressMain().
             WHEN DominionButton:AutoPlay THEN PressAutoPlay().
             WHEN DominionButton:PayDebt THEN PressPayDebt().

@@ -333,17 +333,12 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
     END METHOD.
 
     /* The kingdom place of a card in the supply, 1 for a card that has no pile (so that a move still has somewhere to start). */
-    METHOD PRIVATE INTEGER KingdomPlace(INPUT piCard AS INTEGER):
-        VAR INTEGER place = mGame:World:KingdomPlaceOf(piCard).
-        RETURN (IF place > 0 THEN place ELSE 1).
-    END METHOD.
-
     METHOD PRIVATE INTEGER PileX(INPUT piCard AS INTEGER):
-        RETURN (IF CardInfo:IsKingdomCard(piCard) THEN DominionLayout:KingdomX(KingdomPlace(piCard)) ELSE DominionLayout:FixedX(piCard)).
+        RETURN DominionLayout:PileX(mGame:World, piCard).
     END METHOD.
 
     METHOD PRIVATE INTEGER PileY(INPUT piCard AS INTEGER):
-        RETURN (IF CardInfo:IsKingdomCard(piCard) THEN DominionLayout:KingdomY(KingdomPlace(piCard)) ELSE DominionLayout:FixedY(piCard)).
+        RETURN DominionLayout:PileY(mGame:World, piCard).
     END METHOD.
 
     /* ---------------------------------------------------------------- drawing them */

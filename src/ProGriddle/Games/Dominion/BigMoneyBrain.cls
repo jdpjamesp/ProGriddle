@@ -54,7 +54,11 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
     METHOD PUBLIC CHARACTER Answer(INPUT poWorld AS DominionWorld):
         VAR PendingChoice asked = poWorld:Pending.
         CASE asked:Kind:
-            WHEN ChoiceKind:PickOption THEN RETURN YesOrNo(poWorld, asked).
+            WHEN ChoiceKind:PickOption THEN
+            DO:
+                IF asked:Source = INTEGER(CardKind:Kitsune) THEN RETURN KitsunePicks(poWorld).
+                RETURN YesOrNo(poWorld, asked).
+            END.
             WHEN ChoiceKind:PickFromSupply THEN RETURN STRING(BestGain(poWorld, asked)).
             OTHERWISE RETURN FromHand(poWorld, asked).
         END CASE.
@@ -68,6 +72,8 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
             WHEN CardKind:Moneylender THEN RETURN FirstAllowed(poWorld, poAsked).
             WHEN CardKind:Chapel THEN RETURN ChapelPicks(poWorld, poAsked:Seat, poAsked:MaxPicks).
             WHEN CardKind:RiceBroker THEN RETURN BrokerPick(poWorld, poAsked).
+            WHEN CardKind:RiverShrine OR WHEN CardKind:MountainShrine THEN RETURN ChapelPicks(poWorld, poAsked:Seat, poAsked:MaxPicks).
+            WHEN CardKind:RusticVillage THEN RETURN TwoDeadCards(poWorld, poAsked:Seat).
             OTHERWISE RETURN WorstCards(poWorld, poAsked).
         END CASE.
     END METHOD.
@@ -90,6 +96,8 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
                     RETURN (IF CardInfo:Cost(INTEGER(ENTRY(1, poAsked:Shown))) >= CardInfo:Cost(INTEGER(ENTRY(2, poAsked:Shown))) THEN "1" ELSE "2").
                 RETURN (IF INTEGER(poAsked:Shown) = INTEGER(CardKind:Copper) THEN "2" ELSE "1").
             END.
+            /* three cards are better lost than a Curse gained, while there are Curses */
+            WHEN CardKind:SicknessAsk THEN RETURN (IF poWorld:PileCount(INTEGER(CardKind:Curse)) > 0 THEN "2" ELSE "1").
             WHEN CardKind:SnakeWitch THEN RETURN (IF poWorld:PileCount(INTEGER(CardKind:Curse)) > 0 THEN "1" ELSE "2").
             /* a Gold early on is worth the Debt, but not on top of Debt already owed */
             WHEN CardKind:GoldMine THEN
@@ -97,6 +105,30 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
                            AND poWorld:PlayerAt(poAsked:Seat):OwnedCount(INTEGER(CardKind:Gold)) < 3 THEN "1" ELSE "2").
             OTHERWISE RETURN "1".
         END CASE.
+    END METHOD.
+
+    /* For a Kitsune: the Curse while there are any, with Actions when there are cards waiting for them and Coins when not. */
+    METHOD PRIVATE CHARACTER KitsunePicks(INPUT poWorld AS DominionWorld):
+        VAR INTEGER i.
+        VAR INTEGER waiting.
+        VAR CardZone hand = poWorld:PlayerAt(poWorld:ActiveSeat):Hand.
+        DO i = 1 TO hand:Total:
+            IF CardInfo:IsAction(hand:CardAt(i)) THEN waiting = waiting + 1.
+        END.
+        IF waiting > poWorld:Actions THEN RETURN (IF poWorld:PileCount(INTEGER(CardKind:Curse)) > 0 THEN "1,3" ELSE "1,2").
+        RETURN (IF poWorld:PileCount(INTEGER(CardKind:Curse)) > 0 THEN "2,3" ELSE "2,4").
+    END METHOD.
+
+    /* Two cards that are no use in hand, for a Rustic Village to swap, or empty. */
+    METHOD PRIVATE CHARACTER TwoDeadCards(INPUT poWorld AS DominionWorld, INPUT piSeat AS INTEGER):
+        VAR INTEGER i.
+        VAR CHARACTER picks = "".
+        VAR CardZone hand = poWorld:PlayerAt(piSeat):Hand.
+        DO i = 1 TO hand:Total:
+            IF Worth(hand:CardAt(i)) <= 1 THEN picks = picks + (IF picks = "" THEN "" ELSE ",") + STRING(i).
+            IF NUM-ENTRIES(picks) = 2 THEN RETURN picks.
+        END.
+        RETURN "".
     END METHOD.
 
     /* For a Rice Broker: an Action that will not get played (+5 cards), else a Copper (+2), else the worst card. */
@@ -236,7 +268,8 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
             WHEN CardKind:Cellar THEN RETURN 3.
             WHEN CardKind:Festival OR WHEN CardKind:Laboratory OR WHEN CardKind:Spy THEN RETURN 2.
             WHEN CardKind:Litter THEN RETURN 1.
-            WHEN CardKind:Alley OR WHEN CardKind:SnakeWitch THEN RETURN 2.
+            WHEN CardKind:RusticVillage THEN RETURN 1.
+            WHEN CardKind:Alley OR WHEN CardKind:SnakeWitch OR WHEN CardKind:TeaHouse OR WHEN CardKind:Poet THEN RETURN 2.
             WHEN CardKind:Artist OR WHEN CardKind:Aristocrat OR WHEN CardKind:GoldMine OR WHEN CardKind:RootCellar OR WHEN CardKind:RiceBroker THEN RETURN 2.
             WHEN CardKind:ThroneRoom THEN RETURN 3.
             OTHERWISE RETURN 4.

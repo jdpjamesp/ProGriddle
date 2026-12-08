@@ -47,6 +47,14 @@ ENUM ProGriddle.Games.Dominion.CardKind:
                 Ninja
                 Ronin
                 Tanuki
-                SnakeWitch.
+                SnakeWitch
+                TeaHouse
+                RusticVillage
+                Poet
+                RiverShrine
+                MountainShrine
+                Kitsune
+                KindEmperorAsk = 80
+                SicknessAsk.
 
 END ENUM.

@@ -14,9 +14,12 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         poWorld:Buys = 1.
         poWorld:Coins = 0.
         poWorld:Phase = TurnPhase:Acting.
+        poWorld:ShrinePlays = 0.
+        poWorld:GainedInBuy = FALSE.
         who:Turns = who:Turns + 1.
         poWorld:Say(who:PlayerName + " starts turn " + STRING(who:Turns)).
         poWorld:Events:Add(DominionDeed:TurnBegan, poWorld:ActiveSeat, who:Turns, 0).
+        Prophecies:TurnBegins(poWorld).
         Settle(poWorld).
     END METHOD.
 
@@ -29,10 +32,13 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         RETURN FALSE.
     END METHOD.
 
-    /* Plays again whatever a Throne Room is owed, as far as a question allows, then moves the action phase on to the buy phase when there is nothing left to do in it (no action left or no action card to play). Does nothing while a question is waiting. */
+    /* Finishes what is owed, as far as a question allows: an Omen's own text, a Throne Room's second play, the steps of Clean-up. Then moves the action phase on to the buy phase when there is nothing left to do in it (no action left or no action card to play). Does nothing while a question is waiting. */
     METHOD PUBLIC STATIC VOID Settle(INPUT poWorld AS DominionWorld):
-        DO WHILE poWorld:Replays:Total > 0 AND NOT VALID-OBJECT(poWorld:Pending) AND NOT poWorld:GameOver:
-            Perform(poWorld, poWorld:Replays:TakeTop()).
+        DO WHILE NOT VALID-OBJECT(poWorld:Pending) AND NOT poWorld:GameOver:
+            IF poWorld:Deferred:Total > 0 THEN Follow(poWorld, poWorld:Deferred:TakeTop()).
+            ELSE IF poWorld:Replays:Total > 0 THEN Perform(poWorld, poWorld:Replays:TakeTop()).
+            ELSE IF poWorld:Cleaning THEN CleanUp(poWorld).
+            ELSE LEAVE.
         END.
         IF poWorld:GameOver OR VALID-OBJECT(poWorld:Pending) THEN RETURN.
         IF poWorld:Phase = TurnPhase:Acting AND (poWorld:Actions < 1 OR NOT HasActionToPlay(poWorld)) THEN
@@ -60,8 +66,15 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
     /* Does what a card says, for the active player. Every play of a card comes through here (from the hand, again for a Throne Room, or by
        a card that plays another), so that a rule about playing cards has one place to be. The card is already where it is played to. */
     METHOD PUBLIC STATIC VOID Perform(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
+        IF CardInfo:IsOmen(piCard) THEN Prophecies:TakeSun(poWorld).
+        IF VALID-OBJECT(poWorld:Pending) THEN poWorld:Deferred:AddCard(piCard).
+        ELSE Follow(poWorld, piCard).
+    END METHOD.
+
+    METHOD PRIVATE STATIC VOID Follow(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
         IF CardInfo:IsTreasure(piCard) THEN poWorld:Coins = poWorld:Coins + CardInfo:Coins(piCard).
         IF CardInfo:HasInstructions(piCard) THEN CardCatalog:EffectFor(piCard):Play(poWorld).
+        Prophecies:AfterPlay(poWorld, piCard).
     END METHOD.
 
     /* Gives up the rest of the action phase and goes to the buy phase. */
@@ -81,6 +94,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         who:Hand:TakeAt(piPosition).
         who:Played:AddCard(card).
         poWorld:Events:Add(DominionDeed:Played, poWorld:ActiveSeat, card, who:Played:Total).
+        Prophecies:BeforeTreasure(poWorld, card).
         Perform(poWorld, card).
     END METHOD.
 
@@ -146,10 +160,29 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         RETURN poWorld:EmptyPiles() >= DominionRules:EmptyPilesToEnd().
     END METHOD.
 
-    /* Ends the turn: the hand and the played cards go to the discard pile, five new cards are drawn, and the next player starts, unless the game has ended. */
+    /* Ends the turn: what acts at the start of Clean-up does so, then the hand and the played cards go to the discard pile, five new cards
+       are drawn, and the next player starts, unless the game has ended. */
     METHOD PUBLIC STATIC VOID EndTurn(INPUT poWorld AS DominionWorld):
-        VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
         Guard(poWorld).
+        poWorld:Cleaning = TRUE.
+        Settle(poWorld).
+    END METHOD.
+
+    /* One step of Clean-up: the next River Shrine, or the clearing away. */
+    METHOD PRIVATE STATIC VOID CleanUp(INPUT poWorld AS DominionWorld):
+        IF poWorld:ShrinePlays > 0 THEN
+        DO:
+            poWorld:ShrinePlays = poWorld:ShrinePlays - 1.
+            IF NOT poWorld:GainedInBuy AND poWorld:AnyGainable(4) THEN
+                poWorld:Ask(ChoiceKind:PickFromSupply, poWorld:ActiveSeat, INTEGER(CardKind:RiverShrine), 2, 1, 1, 4, "GAIN A CARD COSTING UP TO 4").
+            RETURN.
+        END.
+        poWorld:Cleaning = FALSE.
+        ClearAway(poWorld).
+    END METHOD.
+
+    METHOD PRIVATE STATIC VOID ClearAway(INPUT poWorld AS DominionWorld):
+        VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
         IF who:Hand:Total + who:Played:Total > 0 THEN poWorld:Events:Add(DominionDeed:Discarded, poWorld:ActiveSeat, 0, 0).
         who:Hand:MoveAllTo(who:Discard).
         who:Played:MoveAllTo(who:Discard).

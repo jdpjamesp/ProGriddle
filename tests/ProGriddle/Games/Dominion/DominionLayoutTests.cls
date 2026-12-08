@@ -12,7 +12,7 @@ CLASS ProGriddle.Games.Dominion.DominionLayoutTests:
         VAR LOGICAL refused.
         DO ON ERROR UNDO, THROW:
             CASE pcWhat:
-                WHEN "place" THEN DominionLayout:KingdomX(11).
+                WHEN "place" THEN DominionLayout:KingdomX(12).
                 WHEN "fixed" THEN DominionLayout:FixedX(INTEGER(CardKind:Smithy)).
                 WHEN "plate" THEN DominionLayout:PlateY(5).
                 WHEN "hand" THEN DominionLayout:HandCardX(0, 5).

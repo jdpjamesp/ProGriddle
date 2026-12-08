@@ -53,6 +53,7 @@ CLASS ProGriddle.Games.Dominion.Picks FINAL:
         VAR INTEGER n = Entries(pcPicks).
         IF n < poAsked:MinPicks OR n > poAsked:MaxPicks THEN
             RETURN "Pick " + STRING(poAsked:MinPicks) + " to " + STRING(poAsked:MaxPicks) + ", not " + STRING(n).
+        IF poAsked:AllOrNone AND n > 0 AND n < poAsked:MaxPicks THEN RETURN "Pick " + STRING(poAsked:MaxPicks) + " or none".
         CASE poAsked:Kind:
             WHEN ChoiceKind:PickFromHand THEN
             DO:
@@ -81,6 +82,9 @@ CLASS ProGriddle.Games.Dominion.Picks FINAL:
                 DO i = 1 TO n:
                     pick = PickAt(pcPicks, i).
                     IF pick < 1 OR pick > poAsked:Allowance THEN RETURN "There is no option " + STRING(pick).
+                    DO j = 1 TO i - 1:
+                        IF PickAt(pcPicks, j) = pick THEN RETURN "Option " + STRING(pick) + " is picked twice".
+                    END.
                 END.
             END.
         END CASE.

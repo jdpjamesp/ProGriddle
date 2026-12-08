@@ -37,8 +37,9 @@ CLASS ProGriddle.Games.Dominion.DominionInfoScreens FINAL:
     /* The card at a place (1 to 10) of the details screen: the ten kingdom cards of the game (or from the setup screen the ten that are chosen), or the seven basic cards. Unknown for a place with none. */
     METHOD PUBLIC INTEGER DetailsCard(INPUT piPlace AS INTEGER):
         IF mUi:ShowBasics THEN RETURN (IF piPlace <= 7 THEN INTEGER(CardKind:Copper) + piPlace - 1 ELSE ?).
-        IF mUi:ReturnMode <> DominionMode:Setup AND mGame:World:SupplyTotal >= 17 THEN RETURN mGame:World:KingdomCardAt(piPlace).
-        RETURN mUi:Choices:KingdomCard(piPlace).
+        IF mUi:ReturnMode <> DominionMode:Setup AND mGame:World:SupplyTotal >= 17 THEN
+            RETURN (IF piPlace <= mGame:World:KingdomTotal() THEN mGame:World:KingdomCardAt(piPlace) ELSE ?).
+        RETURN (IF piPlace <= 10 THEN mUi:Choices:KingdomCard(piPlace) ELSE ?).
     END METHOD.
 
     /* How many of a card the viewer's pile holds. */
@@ -76,13 +77,15 @@ CLASS ProGriddle.Games.Dominion.DominionInfoScreens FINAL:
         VAR INTEGER card.
         VAR INTEGER x.
         VAR INTEGER y.
+        VAR LOGICAL eleven = (NOT mUi:ShowBasics AND DetailsCard(11) <> ?).
+        VAR INTEGER across = (IF eleven THEN 6 ELSE 5).
         mBank:DrawTextCentred(mCanvas, TRUE, (IF mUi:ShowBasics THEN "THE BASIC CARDS" ELSE "CARDS IN SUPPLY"), 0, 800, 10, mWidgets:Hue(DominionTint:TextHi), 2).
-        mBank:DrawTextCentred(mCanvas, TRUE, (IF mUi:ShowBasics THEN "IN EVERY GAME" ELSE "THE TEN KINGDOM CARDS OF THIS GAME"), 0, 800, 28, mWidgets:Hue(DominionTint:TextDim), 1).
-        DO place = 1 TO 10:
+        mBank:DrawTextCentred(mCanvas, TRUE, (IF mUi:ShowBasics THEN "IN EVERY GAME" ELSE (IF eleven THEN "THE ELEVEN KINGDOM CARDS OF THIS GAME" ELSE "THE TEN KINGDOM CARDS OF THIS GAME")), 0, 800, 28, mWidgets:Hue(DominionTint:TextDim), 1).
+        DO place = 1 TO 11:
             card = DetailsCard(place).
             IF card = ? THEN LEAVE.
-            x = 48 + 144 * ((place - 1) MODULO 5).
-            y = 40 + 188 * INTEGER(TRUNCATE((place - 1) / 5, 0)).
+            x = (IF eleven THEN 11 + 130 * ((place - 1) MODULO across) ELSE 48 + 144 * ((place - 1) MODULO across)).
+            y = 40 + 188 * INTEGER(TRUNCATE((place - 1) / across, 0)).
             mCanvas:CheckerRect(x + 4, y + 4, 128, 176, mWidgets:Hue(DominionTint:DeskDark), 0).
             mBank:ZoomStamp(card):DrawFastTo(mCanvas, x, y).
         END.

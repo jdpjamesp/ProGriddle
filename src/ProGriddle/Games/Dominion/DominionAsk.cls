@@ -21,6 +21,7 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
             OTHERWISE
             DO:
                 IF asked:Source = INTEGER(CardKind:Moat) THEN RETURN DominionDialog:React.
+                IF asked:MaxPicks > 1 THEN RETURN DominionDialog:Several.
                 RETURN (IF LENGTH(asked:Shown) > 0 THEN DominionDialog:Reveal ELSE DominionDialog:Option).
             END.
         END CASE.
@@ -52,8 +53,21 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
                     WHEN DominionButton:Confirm THEN found = NEW DominionBox(220, 332, 172, 40).
                     WHEN DominionButton:Skip THEN found = NEW DominionBox(408, 332, 172, 40).
                 END CASE.
+            WHEN DominionDialog:Several THEN
+                CASE poButton:
+                    WHEN DominionButton:Option1 THEN found = NEW DominionBox(240, 164, 320, 24).
+                    WHEN DominionButton:Option2 THEN found = NEW DominionBox(240, 192, 320, 24).
+                    WHEN DominionButton:Option3 THEN found = NEW DominionBox(240, 220, 320, 24).
+                    WHEN DominionButton:Option4 THEN found = NEW DominionBox(240, 248, 320, 24).
+                    WHEN DominionButton:Confirm THEN found = NEW DominionBox(316, 304, 168, 32).
+                END CASE.
         END CASE.
         RETURN found.
+    END METHOD.
+
+    /* The words of option 1 to 4 of a card that lets you choose two of them. */
+    METHOD PUBLIC STATIC CHARACTER OptionLabel(INPUT piOption AS INTEGER):
+        RETURN ENTRY(piOption, "+2 ACTIONS,+2 COINS,THE OTHERS GAIN A CURSE,GAIN A SILVER").
     END METHOD.
 
     METHOD PUBLIC STATIC CHARACTER ConfirmLabel(INPUT poGame AS DominionGame, INPUT poUi AS DominionUi):
@@ -61,16 +75,17 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
         VAR INTEGER picked = Picks:Entries(poUi:Picks).
         CASE DialogOf(poGame):
             WHEN DominionDialog:React THEN RETURN "SHOW MOAT".
-            WHEN DominionDialog:Option THEN RETURN "YES".
+            WHEN DominionDialog:Option THEN RETURN (IF asked:Source = INTEGER(CardKind:SicknessAsk) THEN "TAKE A CURSE" ELSE "YES").
+            WHEN DominionDialog:Several THEN RETURN "CONFIRM".
             WHEN DominionDialog:Reveal THEN RETURN RevealLabel(asked, 1).
             WHEN DominionDialog:FromHand THEN
                 CASE CardKind:GetEnum(asked:Source):
                     WHEN CardKind:Cellar THEN RETURN SUBSTITUTE("DISCARD &1, DRAW &1", picked).
                     WHEN CardKind:Remodel OR WHEN CardKind:Mine OR WHEN CardKind:Moneylender OR WHEN CardKind:Change OR WHEN CardKind:RiceBroker
-                    OR WHEN CardKind:Tanuki THEN
+                    OR WHEN CardKind:Tanuki OR WHEN CardKind:MountainShrine THEN
                         RETURN (IF picked = 0 THEN "TRASH A CARD" ELSE "TRASH " + PickedTitle(poGame, poUi)).
                     WHEN CardKind:ThroneRoom THEN RETURN (IF picked = 0 THEN "PLAY IT TWICE" ELSE PickedTitle(poGame, poUi) + " TWICE").
-                    WHEN CardKind:Chapel THEN RETURN SUBSTITUTE("TRASH &1", picked).
+                    WHEN CardKind:Chapel OR WHEN CardKind:RiverShrine THEN RETURN SUBSTITUTE("TRASH &1", picked).
                     WHEN CardKind:Bureaucrat THEN RETURN "PUT ON YOUR DECK".
                     OTHERWISE RETURN SUBSTITUTE("DISCARD &1", picked).
                 END CASE.
@@ -104,14 +119,17 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
             WHEN DominionDialog:React OR WHEN DominionDialog:Option OR WHEN DominionDialog:Reveal THEN RETURN TRUE.
             /* where picking nothing is allowed that is the NONE button's job, except for a Cellar, which may swap no cards */
             WHEN DominionDialog:FromHand THEN
-                RETURN picked >= asked:MinPicks AND picked <= asked:MaxPicks AND (picked > 0 OR asked:Source = INTEGER(CardKind:Cellar)).
+                RETURN picked >= asked:MinPicks AND picked <= asked:MaxPicks AND (picked > 0 OR asked:Source = INTEGER(CardKind:Cellar))
+                       AND (NOT asked:AllOrNone OR picked = asked:MaxPicks).
+            WHEN DominionDialog:Several THEN RETURN picked = asked:MinPicks.
             OTHERWISE RETURN FALSE.
         END CASE.
     END METHOD.
 
     METHOD PUBLIC STATIC CHARACTER SkipLabel(INPUT poGame AS DominionGame):
         CASE DialogOf(poGame):
-            WHEN DominionDialog:React OR WHEN DominionDialog:Option THEN RETURN "NO".
+            WHEN DominionDialog:React THEN RETURN "NO".
+            WHEN DominionDialog:Option THEN RETURN (IF poGame:World:Pending:Source = INTEGER(CardKind:SicknessAsk) THEN "DISCARD 3" ELSE "NO").
             WHEN DominionDialog:Reveal THEN RETURN RevealLabel(poGame:World:Pending, 2).
             WHEN DominionDialog:FromHand THEN RETURN (IF poGame:World:Pending:MinPicks = 0 THEN "NONE" ELSE "").
             OTHERWISE RETURN "".
@@ -121,8 +139,12 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
     /* The words beside the buttons when more cards must be picked ("PICK 1 MORE"), or empty. */
     METHOD PUBLIC STATIC CHARACTER MoreWanted(INPUT poGame AS DominionGame, INPUT poUi AS DominionUi):
         VAR INTEGER short.
-        IF DialogOf(poGame) <> DominionDialog:FromHand THEN RETURN "".
-        short = poGame:World:Pending:MinPicks - Picks:Entries(poUi:Picks).
+        VAR INTEGER picked = Picks:Entries(poUi:Picks).
+        VAR DominionDialog dialog = DialogOf(poGame).
+        IF dialog <> DominionDialog:FromHand AND dialog <> DominionDialog:Several THEN RETURN "".
+        short = poGame:World:Pending:MinPicks - picked.
+        /* both or neither: one picked is not an answer */
+        IF poGame:World:Pending:AllOrNone AND picked > 0 THEN short = poGame:World:Pending:MaxPicks - picked.
         RETURN (IF short > 0 THEN SUBSTITUTE("PICK &1 MORE", short) ELSE "").
     END METHOD.
 

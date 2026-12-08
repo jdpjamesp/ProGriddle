@@ -50,6 +50,20 @@ CLASS ProGriddle.Games.Dominion.DominionRules FINAL:
         RETURN 3.
     END METHOD.
 
+    /* The Sun tokens put on a Prophecy: 5, 8 or 10 for 2, 3 or 4 players. */
+    METHOD PUBLIC STATIC INTEGER SunsFor(INPUT piPlayers AS INTEGER):
+        CASE piPlayers:
+            WHEN 2 THEN RETURN 5.
+            WHEN 3 THEN RETURN 8.
+            OTHERWISE RETURN 10.
+        END CASE.
+    END METHOD.
+
+    /* The cards a Sickness makes you discard. */
+    METHOD PUBLIC STATIC INTEGER SicknessDiscard():
+        RETURN 3.
+    END METHOD.
+
     /* The hand size a Ronin draws up to. */
     METHOD PUBLIC STATIC INTEGER RoninHand():
         RETURN 7.

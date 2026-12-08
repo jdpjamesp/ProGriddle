@@ -66,7 +66,6 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
         Assert:Equals(10, NUM-ENTRIES(mUi:Choices:KingdomList())).
         Assert:IsTrue(IsRisingSun(mUi:Choices:KingdomList())).
         Click(DominionPages:ButtonBox(DominionMode:Setup, DominionButton:StartGame)).
-        Assert:IsTrue(mGame:World:InSupply(INTEGER(CardKind:Artist))).
         Assert:IsFalse(mGame:World:InSupply(INTEGER(CardKind:Smithy))).
     END METHOD.
 
@@ -114,10 +113,121 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
 
     @Test.
     METHOD PUBLIC VOID ACardThatCostsOnlyDebtSitsWithTheDearOnes():
-        mUi:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(2)).
-        Assert:Equals(INTEGER(CardKind:Artist), mUi:Choices:KingdomCard(10)).
-        mUi:Choices:Apply(mGame, mUi, "").
-        Assert:Equals(INTEGER(CardKind:Artist), mGame:World:KingdomCardAt(10)).
+        VAR INTEGER tries.
+        VAR INTEGER place.
+        VAR LOGICAL seen.
+        VAR INTEGER card.
+        DO tries = 1 TO 30:
+            mUi:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(tries)).
+            mUi:Choices:ChooseKingdom(DominionKingdom:RisingRandom, NEW SeededRandom(tries)).
+            DO place = 1 TO 10:
+                card = mUi:Choices:KingdomCard(place).
+                IF card = INTEGER(CardKind:Artist) THEN
+                DO:
+                    seen = TRUE.
+                    /* 8 Debt: nothing here is dearer */
+                    Assert:IsTrue(place >= 8).
+                END.
+            END.
+            IF seen THEN LEAVE.
+        END.
+        Assert:IsTrue(seen).
+    END METHOD.
+
+    /* Deals a Rising Sun game with the human to act and pcCard played from an otherwise chosen hand. */
+    METHOD PRIVATE VOID Playing(INPUT pcHand AS CHARACTER):
+        Owing(0, 0).
+        mWorld:Phase = TurnPhase:Acting.
+        mWorld:Actions = 1.
+        DominionScene:Fill(mWorld:PlayerAt(1):Hand, pcHand).
+        Turn:PlayAction(mWorld, 1).
+        mUi:Follow(mGame).
+    END METHOD.
+
+    METHOD PRIVATE VOID Press(INPUT poButton AS DominionButton):
+        Click(DominionAsk:ButtonBox(DominionAsk:DialogOf(mGame), poButton)).
+    END METHOD.
+
+    /* Draws the screen as it stands, so that a picture that cannot be drawn fails here. */
+    METHOD PRIVATE VOID Draws():
+        VAR DominionRecordingRenderer renderer = NEW DominionRecordingRenderer().
+        VAR DominionPainter painter = NEW DominionPainter(renderer, mGame, mUi).
+        painter:Render(renderer:LastGrid, mGame).
+        Assert:IsTrue(painter:FramesDrawn > 0).
+        FINALLY:
+            IF VALID-OBJECT(painter) THEN painter:Dispose().
+        END FINALLY.
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID KitsuneAsksForTwoOfFourAndConfirmTakesThem():
+        Playing("Kitsune").
+        Assert:IsTrue(DominionAsk:DialogOf(mGame) = DominionDialog:Several).
+        Draws().
+        Press(DominionButton:Option2).
+        Assert:IsFalse(DominionAsk:ConfirmEnabled(mGame, mUi)).
+        Assert:Equals("PICK 1 MORE", DominionAsk:MoreWanted(mGame, mUi)).
+        Assert:IsTrue(mClicks:HandleKey("D4")).
+        Press(DominionButton:Option1).
+        Assert:Equals("2,4", mUi:Picks).
+        Assert:Equals("+2 COINS", DominionAsk:OptionLabel(2)).
+        Press(DominionButton:Confirm).
+        Assert:Equals(2, mWorld:Coins).
+        Assert:IsFalse(VALID-OBJECT(mWorld:Pending)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID SicknessOffersItsTwoAnswersAndDrawsItsOwnWords():
+        Owing(0, 0).
+        mWorld:UseProphecy(ProphecyKind:Sickness, 0).
+        SicknessEffect:Offer(mWorld).
+        mUi:Follow(mGame).
+        Assert:Equals("TAKE A CURSE", DominionAsk:ConfirmLabel(mGame, mUi)).
+        Assert:Equals("DISCARD 3", DominionAsk:SkipLabel(mGame)).
+        Draws().
+        Press(DominionButton:Skip).
+        mUi:Follow(mGame).
+        Assert:IsTrue(DominionAsk:DialogOf(mGame) = DominionDialog:FromHand).
+        Draws().
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID RusticVillageWantsTwoCardsOrNone():
+        Playing("RusticVillage,Estate,Estate").
+        Click(NEW DominionBox(DominionLayout:HandCardX(1, mWorld:PlayerAt(1):Hand:Total), DominionLayout:HandY(), 8, 8)).
+        Assert:IsFalse(DominionAsk:ConfirmEnabled(mGame, mUi)).
+        Assert:Equals("PICK 1 MORE", DominionAsk:MoreWanted(mGame, mUi)).
+        Assert:Equals("NONE", DominionAsk:SkipLabel(mGame)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TheKindEmperorsQuestionAndTheProphecyPanelAreDrawn():
+        Owing(0, 0).
+        mWorld:UseProphecy(ProphecyKind:KindEmperor, 3).
+        Draws().
+        mWorld:UseProphecy(ProphecyKind:KindEmperor, 0).
+        KindEmperorEffect:Offer(mWorld).
+        mUi:Follow(mGame).
+        Assert:IsTrue(DominionAsk:DialogOf(mGame) = DominionDialog:FromSupply).
+        Draws().
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TheArmysPileHasAPlaceOfItsOwnAndShowsWithTheOthers():
+        VAR INTEGER army.
+        VAR INTEGER curse = INTEGER(CardKind:Curse).
+        Owing(0, 0).
+        Assert:Equals(DominionLayout:FixedX(curse), DominionLayout:PileX(mWorld, curse)).
+        DominionSetup:ArmyArrives(mWorld).
+        army = mWorld:KingdomCardAt(11).
+        Assert:Equals(72, DominionLayout:PileX(mWorld, army)).
+        Assert:Equals(292, DominionLayout:PileY(mWorld, army)).
+        Assert:Equals(8, DominionLayout:PileX(mWorld, curse)).
+        Assert:Equals(292, DominionLayout:PileY(mWorld, curse)).
+        Draws().
+        mUi:Mode = DominionMode:Details.
+        mUi:ReturnMode = DominionMode:Table.
+        Draws().
     END METHOD.
 
     @Test.

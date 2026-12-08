@@ -124,7 +124,7 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
             WHEN "REACTION" THEN RETURN DominionSprite:IconShield.
             WHEN "CURSE" THEN RETURN DominionSprite:IconSkull.
             /* until the art for the new types is drawn */
-            WHEN "SHADOW" THEN RETURN DominionSprite:IconScroll.
+            WHEN "SHADOW" OR WHEN "OMEN" THEN RETURN DominionSprite:IconScroll.
             OTHERWISE UNDO, THROW NEW GridException("No icon for the type " + pcType).
         END CASE.
     END METHOD.

@@ -21,6 +21,7 @@ CLASS ProGriddle.Games.Dominion.DominionSetup FINAL:
         DO i = 1 TO DominionRules:KingdomSize():
             poWorld:AddPile(kingdom[i], DominionRules:PileSize(kingdom[i], players)).
         END.
+        DealProphecy(poWorld, kingdom).
         DO seat = 1 TO players:
             DO i = 1 TO DominionRules:StarterCoppers():
                 poWorld:PlayerAt(seat):Deck:AddCard(INTEGER(CardKind:Copper)).
@@ -33,6 +34,38 @@ CLASS ProGriddle.Games.Dominion.DominionSetup FINAL:
         END.
         poWorld:ActiveSeat = poWorld:Dice:NextInt(players) + 1.
         Turn:Begin(poWorld).
+    END METHOD.
+
+    /* A kingdom with an Omen in it has a Prophecy, drawn at random. */
+    METHOD PRIVATE STATIC VOID DealProphecy(INPUT poWorld AS DominionWorld, INPUT piKingdom AS INTEGER EXTENT 10):
+        VAR INTEGER i.
+        VAR LOGICAL omens.
+        VAR ProphecyKind drawn.
+        DO i = 1 TO DominionRules:KingdomSize():
+            IF CardInfo:IsOmen(piKingdom[i]) THEN omens = TRUE.
+        END.
+        IF NOT omens THEN RETURN.
+        drawn = ProphecyKind:GetEnum(ENTRY(poWorld:Dice:NextInt(NUM-ENTRIES(ProphecyInfo:Built())) + 1, ProphecyInfo:Built())).
+        poWorld:UseProphecy(drawn, DominionRules:SunsFor(poWorld:PlayerCount)).
+        IF drawn = ProphecyKind:ApproachingArmy THEN ArmyArrives(poWorld).
+    END METHOD.
+
+    /* The extra pile of the Approaching Army: an Attack card that is not in the supply yet. */
+    METHOD PUBLIC STATIC VOID ArmyArrives(INPUT poWorld AS DominionWorld):
+        VAR INTEGER i.
+        VAR INTEGER[100] pool.
+        VAR INTEGER poolSize.
+        VAR INTEGER card.
+        DO i = CardInfo:FirstKingdom() TO CardInfo:LastKingdom():
+            IF CardInfo:IsAttack(i) AND NOT poWorld:InSupply(i) THEN
+            DO:
+                poolSize = poolSize + 1.
+                pool[poolSize] = i.
+            END.
+        END.
+        IF poolSize = 0 THEN RETURN.
+        card = pool[poWorld:Dice:NextInt(poolSize) + 1].
+        poWorld:AddPile(card, DominionRules:PileSize(card, poWorld:PlayerCount)).
     END METHOD.
 
     /* A card that costs Debt is as dear as one that costs that many coins, for laying out. */

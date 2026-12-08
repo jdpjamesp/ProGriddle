@@ -84,6 +84,36 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         GET.
         PRIVATE SET.
 
+    /* The Prophecy of this game as INTEGER(ProphecyKind:Name), unknown without one. */
+    DEFINE PUBLIC PROPERTY Prophecy AS INTEGER NO-UNDO INITIAL ?
+        GET.
+        PRIVATE SET.
+
+    /* The Sun tokens still on the Prophecy: it comes true when there are none. */
+    DEFINE PUBLIC PROPERTY Suns AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* Omens waiting to do the rest of what they say, because taking their Sun asked a question. */
+    DEFINE PUBLIC PROPERTY Deferred AS CardZone NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* The River Shrines still to act at Clean-up this turn. */
+    DEFINE PUBLIC PROPERTY ShrinePlays AS INTEGER NO-UNDO
+        GET.
+        SET.
+
+    /* True once the player whose turn it is has gained a card in the Buy phase of this turn. */
+    DEFINE PUBLIC PROPERTY GainedInBuy AS LOGICAL NO-UNDO
+        GET.
+        SET.
+
+    /* True from the end of the turn until the cards are cleared away. */
+    DEFINE PUBLIC PROPERTY Cleaning AS LOGICAL NO-UNDO
+        GET.
+        SET.
+
     DEFINE PUBLIC PROPERTY GameLog AS DominionLog NO-UNDO
         GET.
         PRIVATE SET.
@@ -104,6 +134,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         TrashPile = NEW CardZone().
         Aside = NEW CardZone().
         Replays = NEW CardZone().
+        Deferred = NEW CardZone().
         GameLog = NEW DominionLog().
         Events = NEW DominionEvents().
     END CONSTRUCTOR.
@@ -276,9 +307,31 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
     END METHOD.
 
     /* Takes a card from its pile and puts it in the seat's discard pile. Returns false (and changes nothing) when the pile is empty or is not in the game. */
+    METHOD PUBLIC VOID UseProphecy(INPUT poProphecy AS ProphecyKind, INPUT piSuns AS INTEGER):
+        Prophecy = INTEGER(poProphecy).
+        Suns = piSuns.
+    END METHOD.
+
+    /* True when this is the game's Prophecy and it has come true. */
+    METHOD PUBLIC LOGICAL ProphecyActive(INPUT poProphecy AS ProphecyKind):
+        IF Prophecy = ? OR Suns > 0 THEN RETURN FALSE.
+        RETURN Prophecy = INTEGER(poProphecy).
+    END METHOD.
+
+    METHOD PUBLIC VOID RemoveSun():
+        IF Prophecy <> ? AND Suns > 0 THEN Suns = Suns - 1.
+    END METHOD.
+
+    /* What follows from any card gained. */
+    METHOD PRIVATE VOID AfterGain(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
+        IF piSeat = ActiveSeat AND Phase = TurnPhase:Buying AND NOT Cleaning THEN GainedInBuy = TRUE.
+        IF ProphecyActive(ProphecyKind:Bureaucracy) AND CostOf(piCard) + DebtOf(piCard) > 0 THEN GainCard(piSeat, INTEGER(CardKind:Copper)).
+    END METHOD.
+
     METHOD PUBLIC LOGICAL GainCard(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
         IF PileCount(piCard) < 1 THEN RETURN FALSE.
-        PlayerAt(piSeat):Discard:AddCard(piCard).
+        IF ProphecyActive(ProphecyKind:Progress) THEN PlayerAt(piSeat):Deck:AddCard(piCard).
+        ELSE PlayerAt(piSeat):Discard:AddCard(piCard).
         TakeFromPile(piSeat, piCard).
         RETURN TRUE.
     END METHOD.
@@ -286,7 +339,8 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
     /* Takes a card from its pile and puts it in the seat's hand (for a card that gains to the hand). Returns false when the pile is empty. */
     METHOD PUBLIC LOGICAL GainToHand(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
         IF PileCount(piCard) < 1 THEN RETURN FALSE.
-        PlayerAt(piSeat):Hand:AddCard(piCard).
+        IF ProphecyActive(ProphecyKind:Progress) THEN PlayerAt(piSeat):Deck:AddCard(piCard).
+        ELSE PlayerAt(piSeat):Hand:AddCard(piCard).
         TakeFromPile(piSeat, piCard).
         RETURN TRUE.
     END METHOD.
@@ -331,8 +385,10 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
             IF TrashPile:CardAt(i) = piCard THEN
             DO:
                 TrashPile:TakeAt(i).
-                PlayerAt(piSeat):Discard:AddCard(piCard).
+                IF ProphecyActive(ProphecyKind:Progress) THEN PlayerAt(piSeat):Deck:AddCard(piCard).
+                ELSE PlayerAt(piSeat):Discard:AddCard(piCard).
                 Events:Add(DominionDeed:Gained, piSeat, piCard, 0).
+                AfterGain(piSeat, piCard).
                 RETURN TRUE.
             END.
         END.
@@ -428,6 +484,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         mPile[piCard + 1] = mPile[piCard + 1] - 1.
         Events:Add(DominionDeed:Gained, piSeat, piCard, 0).
         IF mPile[piCard + 1] = 0 THEN Events:Add(DominionDeed:PileRanOut, piSeat, piCard, 0).
+        AfterGain(piSeat, piCard).
     END METHOD.
 
     /* Adds a line to the log. A line about the player called You is put right ("You buy Silver", not "You buys Silver"). */

@@ -172,6 +172,15 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
                         RETURN DominionTarget:Button.
                     END.
             END.
+            DO i = INTEGER(DominionButton:Option1) TO INTEGER(DominionButton:Option4):
+                box = DominionAsk:ButtonBox(dialog, DominionButton:GetEnum(i)).
+                IF VALID-OBJECT(box) THEN
+                    IF box:Holds(piX, piY) THEN
+                    DO:
+                        piIndex = i.
+                        RETURN DominionTarget:Button.
+                    END.
+            END.
             IF dialog <> DominionDialog:FromHand THEN RETURN DominionTarget:Nothing.
             piIndex = HandPlace(poGame, poUi, piX, piY).
             RETURN (IF piIndex > 0 THEN DominionTarget:HandCard ELSE DominionTarget:Nothing).
@@ -194,8 +203,7 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
         END.
         DO i = 1 TO world:SupplyTotal:
             card = world:SupplyCardAt(i).
-            IF (IF CardInfo:IsKingdomCard(card) THEN Inside(piX, piY, DominionLayout:KingdomX(world:KingdomPlaceOf(card)), DominionLayout:KingdomY(world:KingdomPlaceOf(card)), 56, 80)
-                ELSE Inside(piX, piY, DominionLayout:FixedX(card), DominionLayout:FixedY(card), 56, 80)) THEN
+            IF Inside(piX, piY, DominionLayout:PileX(world, card), DominionLayout:PileY(world, card), 56, 80) THEN
             DO:
                 piIndex = card.
                 RETURN DominionTarget:SupplyPile.

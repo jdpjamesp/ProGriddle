@@ -31,6 +31,7 @@ CLASS ProGriddle.Games.Dominion.DominionDialogs FINAL:
             WHEN DominionDialog:React THEN DrawReact().
             WHEN DominionDialog:Option THEN DrawOption().
             WHEN DominionDialog:Reveal THEN DrawReveal().
+            WHEN DominionDialog:Several THEN DrawSeveral().
         END CASE.
     END METHOD.
 
@@ -57,7 +58,9 @@ CLASS ProGriddle.Games.Dominion.DominionDialogs FINAL:
         VAR CHARACTER skipWords = DominionAsk:SkipLabel(mGame).
         IF attacked THEN heading = CAPS(world:PlayerAt(world:ActiveSeat):PlayerName) + " PLAYS " + heading.
         mWidgets:Panel(148, 188, 644, 188, "", 3).
-        DrawZoomCard(asked:Source, 154, 194).
+        /* a Prophecy asks with no card of its own: its words stand where the card would */
+        IF asked:Source >= INTEGER(CardKind:KindEmperorAsk) THEN DrawProphecyWords(154, 194).
+        ELSE DrawZoomCard(asked:Source, 154, 194).
         mBank:DrawText(mCanvas, TRUE, heading, 296, 198, mWidgets:Hue((IF attacked THEN DominionTint:TextWarn ELSE DominionTint:TextHi)), 2).
         mBank:DrawText(mCanvas, TRUE, asked:HintText, 296, 222, mWidgets:Hue(DominionTint:Text), 1).
         mBank:DrawText(mCanvas, TRUE, "CLICK CARDS IN YOUR HAND", 296, 252, mWidgets:Hue(DominionTint:TextDim), 1).
@@ -120,6 +123,41 @@ CLASS ProGriddle.Games.Dominion.DominionDialogs FINAL:
         victim = CAPS(world:PlayerAt(AttackFlow:VictimSeat(world)):PlayerName).
         IF asked:Source = INTEGER(CardKind:Spy) THEN RETURN victim + "'S TOP CARD".
         RETURN (IF asked:Stage = 1 THEN victim + "'S CARDS" ELSE "TAKEN FROM " + victim).
+    END METHOD.
+
+    /* The Prophecy of the game in a box the size of a zoomed card, a few words to a line. */
+    METHOD PRIVATE VOID DrawProphecyWords(INPUT piX AS INTEGER, INPUT piY AS INTEGER):
+        VAR CHARACTER rules = REPLACE(ProphecyInfo:RulesText(ProphecyKind:GetEnum(mGame:World:Prophecy)), "|", " ").
+        VAR CHARACTER oneWord.
+        VAR CHARACTER soFar = "".
+        VAR INTEGER y = piY + 28.
+        VAR INTEGER i.
+        mWidgets:Panel(piX, piY, 128, 176, "PROPHECY", 3).
+        DO i = 1 TO NUM-ENTRIES(rules, " "):
+            oneWord = CAPS(ENTRY(i, rules, " ")).
+            IF LENGTH(soFar) > 0 AND CardText:BigWidth(soFar + " " + oneWord, 1) > 116 THEN
+            DO:
+                mBank:DrawText(mCanvas, TRUE, soFar, piX + 6, y, mWidgets:Hue(DominionTint:Text), 1).
+                y = y + 12.
+                soFar = oneWord.
+            END.
+            ELSE soFar = (IF LENGTH(soFar) = 0 THEN oneWord ELSE soFar + " " + oneWord).
+        END.
+        mBank:DrawText(mCanvas, TRUE, soFar, piX + 6, y, mWidgets:Hue(DominionTint:Text), 1).
+    END METHOD.
+
+    /* A list of options to choose two of: the chosen ones are lit. */
+    METHOD PRIVATE VOID DrawSeveral():
+        VAR PendingChoice asked = mGame:World:Pending.
+        VAR INTEGER choice.
+        mWidgets:Panel(200, 130, 400, 220, CAPS(CardInfo:Title(asked:Source)), 3).
+        mBank:DrawTextCentred(mCanvas, TRUE, asked:HintText, 200, 400, 150, mWidgets:Hue(DominionTint:TextHi), 1).
+        DO choice = 1 TO asked:Allowance:
+            DrawButton(DominionButton:GetEnum(INTEGER(DominionButton:Option1) + choice - 1), STRING(choice) + ". " + DominionAsk:OptionLabel(choice),
+                       TRUE, LOOKUP(STRING(choice), mUi:Picks) > 0, 1).
+        END.
+        mBank:DrawTextCentred(mCanvas, TRUE, DominionAsk:MoreWanted(mGame, mUi), 200, 400, 284, mWidgets:Hue(DominionTint:TextWarn), 1).
+        DrawButton(DominionButton:Confirm, DominionAsk:ConfirmLabel(mGame, mUi), DominionAsk:ConfirmEnabled(mGame, mUi), TRUE, 1).
     END METHOD.
 
     METHOD PRIVATE VOID DrawOption():

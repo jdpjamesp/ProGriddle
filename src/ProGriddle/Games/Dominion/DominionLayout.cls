@@ -22,11 +22,13 @@ CLASS ProGriddle.Games.Dominion.DominionLayout FINAL:
     /* The place of a kingdom pile from 1 to 10 (cheapest first, left to right, top row first): 5 across, 2 down. */
     METHOD PUBLIC STATIC INTEGER KingdomX(INPUT piPlace AS INTEGER):
         CheckPlace(piPlace).
+        IF piPlace = 11 THEN RETURN 72.
         RETURN 148 + 64 * ((piPlace - 1) MODULO 5).
     END METHOD.
 
     METHOD PUBLIC STATIC INTEGER KingdomY(INPUT piPlace AS INTEGER):
         CheckPlace(piPlace).
+        IF piPlace = 11 THEN RETURN 292.
         RETURN 16 + 92 * INTEGER(TRUNCATE((piPlace - 1) / 5, 0)).
     END METHOD.
 
@@ -48,6 +50,18 @@ CLASS ProGriddle.Games.Dominion.DominionLayout FINAL:
             WHEN CardKind:Curse THEN RETURN 292.
             OTHERWISE UNDO, THROW NEW GridException(CardInfo:Title(piCard) + " is not one of the seven fixed piles").
         END CASE.
+    END METHOD.
+
+    /* Where the pile of a card is in this game. With an eleventh kingdom pile (the Approaching Army) the Curse moves left to make room for it. */
+    METHOD PUBLIC STATIC INTEGER PileX(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
+        IF CardInfo:IsKingdomCard(piCard) THEN RETURN KingdomX(MAXIMUM(poWorld:KingdomPlaceOf(piCard), 1)).
+        IF piCard = INTEGER(CardKind:Curse) AND poWorld:KingdomTotal() > 10 THEN RETURN 8.
+        RETURN FixedX(piCard).
+    END METHOD.
+
+    METHOD PUBLIC STATIC INTEGER PileY(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
+        IF CardInfo:IsKingdomCard(piCard) THEN RETURN KingdomY(MAXIMUM(poWorld:KingdomPlaceOf(piCard), 1)).
+        RETURN FixedY(piCard).
     END METHOD.
 
     /* The left edge of a pile's count badge: its top right corner is at the card's (58, -4), 2 cells past the card's right edge, so a badge of 11 cells (one digit) or 17 (two) starts that much to the left of it. */
@@ -196,7 +210,7 @@ CLASS ProGriddle.Games.Dominion.DominionLayout FINAL:
     END METHOD.
 
     METHOD PRIVATE STATIC VOID CheckPlace(INPUT piPlace AS INTEGER):
-        IF piPlace < 1 OR piPlace > 10 THEN UNDO, THROW NEW GridException("A kingdom pile is 1 to 10, not " + STRING(piPlace)).
+        IF piPlace < 1 OR piPlace > 11 THEN UNDO, THROW NEW GridException("A kingdom pile is 1 to 11, not " + STRING(piPlace)).
     END METHOD.
 
     METHOD PRIVATE STATIC VOID CheckIndex(INPUT piIndex AS INTEGER, INPUT piCount AS INTEGER):

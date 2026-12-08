@@ -13,7 +13,7 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
     END METHOD.
 
     METHOD PUBLIC STATIC INTEGER LastKingdom():
-        RETURN INTEGER(CardKind:SnakeWitch).
+        RETURN INTEGER(CardKind:Kitsune).
     END METHOD.
 
     /* Which box the card comes from. A game of the first set deals its random kingdom from ClassicSet only. */
@@ -38,13 +38,23 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:GoldMine THEN RETURN "Gold Mine".
             WHEN CardKind:RiceBroker THEN RETURN "Rice Broker".
             WHEN CardKind:SnakeWitch THEN RETURN "Snake Witch".
+            WHEN CardKind:TeaHouse THEN RETURN "Tea House".
+            WHEN CardKind:RusticVillage THEN RETURN "Rustic Village".
+            WHEN CardKind:RiverShrine THEN RETURN "River Shrine".
+            WHEN CardKind:MountainShrine THEN RETURN "Mountain Shrine".
+            WHEN CardKind:KindEmperorAsk THEN RETURN "Kind Emperor".
+            WHEN CardKind:SicknessAsk THEN RETURN "Sickness".
             OTHERWISE RETURN STRING(CardKind:GetEnum(piCard)).
         END CASE.
     END METHOD.
 
     /* The title for a table card, which has room for 12 letters. */
     METHOD PUBLIC STATIC CHARACTER ShortTitle(INPUT piCard AS INTEGER):
-        IF piCard = INTEGER(CardKind:ImperialEnvoy) THEN RETURN "Imp. Envoy".
+        CASE CardKind:GetEnum(piCard):
+            WHEN CardKind:ImperialEnvoy THEN RETURN "Imp. Envoy".
+            WHEN CardKind:RusticVillage THEN RETURN "Rustic Vill.".
+            WHEN CardKind:MountainShrine THEN RETURN "Mt. Shrine".
+        END CASE.
         RETURN CardInfo:Title(piCard).
     END METHOD.
 
@@ -55,6 +65,9 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:RootCellar OR WHEN CardKind:Craftsman OR WHEN CardKind:Aristocrat THEN RETURN 3.
             WHEN CardKind:Change OR WHEN CardKind:Alley OR WHEN CardKind:Ninja THEN RETURN 4.
             WHEN CardKind:Fishmonger OR WHEN CardKind:SnakeWitch THEN RETURN 2.
+            WHEN CardKind:RusticVillage OR WHEN CardKind:Poet OR WHEN CardKind:RiverShrine THEN RETURN 4.
+            WHEN CardKind:TeaHouse OR WHEN CardKind:Kitsune THEN RETURN 5.
+            WHEN CardKind:MountainShrine THEN RETURN 0.
             WHEN CardKind:Ronin OR WHEN CardKind:Tanuki THEN RETURN 5.
             WHEN CardKind:Litter OR WHEN CardKind:ImperialEnvoy OR WHEN CardKind:GoldMine OR WHEN CardKind:RiceBroker THEN RETURN 5.
             WHEN CardKind:Rice THEN RETURN 7.
@@ -72,7 +85,11 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
 
     /* The Debt in the card's cost, 0 for most cards. */
     METHOD PUBLIC STATIC INTEGER Debt(INPUT piCard AS INTEGER):
-        RETURN (IF piCard = INTEGER(CardKind:Artist) THEN 8 ELSE 0).
+        CASE CardKind:GetEnum(piCard):
+            WHEN CardKind:Artist THEN RETURN 8.
+            WHEN CardKind:MountainShrine THEN RETURN 5.
+            OTHERWISE RETURN 0.
+        END CASE.
     END METHOD.
 
     /* The main type, which decides the frame. */
@@ -96,7 +113,8 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
     /* True for an action that is also an attack on the other players. */
     METHOD PUBLIC STATIC LOGICAL IsAttack(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
-            WHEN CardKind:Militia OR WHEN CardKind:Witch OR WHEN CardKind:Bureaucrat OR WHEN CardKind:Thief OR WHEN CardKind:Spy OR WHEN CardKind:Ninja OR WHEN CardKind:SnakeWitch THEN RETURN TRUE.
+            WHEN CardKind:Militia OR WHEN CardKind:Witch OR WHEN CardKind:Bureaucrat OR WHEN CardKind:Thief OR WHEN CardKind:Spy OR WHEN CardKind:Ninja OR WHEN CardKind:SnakeWitch
+            OR WHEN CardKind:Kitsune THEN RETURN TRUE.
             OTHERWISE RETURN FALSE.
         END CASE.
     END METHOD.
@@ -105,6 +123,15 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
     METHOD PUBLIC STATIC LOGICAL IsShadow(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
             WHEN CardKind:Alley OR WHEN CardKind:Fishmonger OR WHEN CardKind:Ninja OR WHEN CardKind:Ronin OR WHEN CardKind:Tanuki THEN RETURN TRUE.
+            OTHERWISE RETURN FALSE.
+        END CASE.
+    END METHOD.
+
+    /* True for a card that takes a Sun off the Prophecy when it is played. */
+    METHOD PUBLIC STATIC LOGICAL IsOmen(INPUT piCard AS INTEGER):
+        CASE CardKind:GetEnum(piCard):
+            WHEN CardKind:TeaHouse OR WHEN CardKind:RusticVillage OR WHEN CardKind:Poet OR WHEN CardKind:RiverShrine OR WHEN CardKind:MountainShrine
+            OR WHEN CardKind:Kitsune THEN RETURN TRUE.
             OTHERWISE RETURN FALSE.
         END CASE.
     END METHOD.
@@ -167,6 +194,7 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
     /* The word of the card's frame type on a table card: TREASURE, VICTORY, ACTION, ATTACK, REACTION or CURSE. */
     METHOD PUBLIC STATIC CHARACTER FrameWord(INPUT piCard AS INTEGER):
         IF IsShadow(piCard) AND NOT IsAttack(piCard) THEN RETURN "SHADOW".
+        IF IsOmen(piCard) AND NOT IsAttack(piCard) THEN RETURN "OMEN".
         RETURN CAPS(STRING(FrameRow(piCard))).
     END METHOD.
 
@@ -176,7 +204,7 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardType:TreasureCard THEN RETURN "TREASURE".
             WHEN CardType:VictoryCard THEN RETURN "VICTORY".
             WHEN CardType:CurseCard THEN RETURN "CURSE".
-            OTHERWISE RETURN "ACTION" + (IF IsAttack(piCard) THEN ",ATTACK" ELSE IF IsReaction(piCard) THEN ",REACTION" ELSE "") + (IF IsShadow(piCard) THEN ",SHADOW" ELSE "").
+            OTHERWISE RETURN "ACTION" + (IF IsAttack(piCard) THEN ",ATTACK" ELSE IF IsReaction(piCard) THEN ",REACTION" ELSE "") + (IF IsShadow(piCard) THEN ",SHADOW" ELSE "") + (IF IsOmen(piCard) THEN ",OMEN" ELSE "").
         END CASE.
     END METHOD.
 
@@ -230,6 +258,12 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:Ronin THEN RETURN "UP:,7:card".
             WHEN CardKind:Tanuki THEN RETURN "TRASH:,+2:".
             WHEN CardKind:SnakeWitch THEN RETURN "+1:card,+1:action,CURSE:".
+            WHEN CardKind:TeaHouse THEN RETURN "+1:card,+1:action,+2:coin".
+            WHEN CardKind:RusticVillage THEN RETURN "+1:card,+2:action".
+            WHEN CardKind:Poet THEN RETURN "+1:card,+1:action,PEEK:".
+            WHEN CardKind:RiverShrine THEN RETURN "TRASH:,2:card".
+            WHEN CardKind:MountainShrine THEN RETURN "+2:coin,TRASH:".
+            WHEN CardKind:Kitsune THEN RETURN "PICK:,TWO:".
             OTHERWISE UNDO, THROW NEW GridException("No glance line for card " + STRING(piCard)).
         END CASE.
     END METHOD.
@@ -284,6 +318,12 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:Ronin THEN RETURN "Draw until you have 7 cards.|Playable from your deck.".
             WHEN CardKind:Tanuki THEN RETURN "Trash a card. Gain one costing up to 2 more.|Playable from your deck.".
             WHEN CardKind:SnakeWitch THEN RETURN "+1 Card|+1 Action|No pairs in hand? May return this to curse others.".
+            WHEN CardKind:TeaHouse THEN RETURN "+1 Sun|+1 Card|+1 Action|+2 Coins".
+            WHEN CardKind:RusticVillage THEN RETURN "+1 Sun|+1 Card|+2 Actions|May discard 2 cards for +1 Card.".
+            WHEN CardKind:Poet THEN RETURN "+1 Sun, +1 Card|+1 Action|Take your top card if it costs 3 or less.".
+            WHEN CardKind:RiverShrine THEN RETURN "+1 Sun|Trash up to 2.|No gain in Buy phase: gain up to 4 at Clean-up.".
+            WHEN CardKind:MountainShrine THEN RETURN "+1 Sun, +2 Coins|May trash a card.|An Action in the trash: +2 Cards.".
+            WHEN CardKind:Kitsune THEN RETURN "+1 Sun. Pick two:|+2 Actions|+2 Coins|Others get a Curse|Gain a Silver".
             OTHERWISE UNDO, THROW NEW GridException("No rules text for card " + STRING(piCard)).
         END CASE.
     END METHOD.
