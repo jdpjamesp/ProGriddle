@@ -242,4 +242,22 @@ CLASS ProGriddle.Games.Dominion.DominionGameTests:
         Assert:IsTrue(refused).
     END METHOD.
 
+    @Test.
+    METHOD PUBLIC VOID AComputerPaysItsDebtBeforeItBuys():
+        VAR DominionGame game = NEW DominionGame(NEW ScriptedRandom("0")).
+        VAR DominionWorld world.
+        game:AddPlayer("P1", NEW BigMoneyBrain("")).
+        game:AddPlayer("P2", NEW BigMoneyBrain("")).
+        game:Begin("Cellar,Moat,Village,Woodcutter,Workshop,Militia,Remodel,Smithy,Market,Mine").
+        world = game:World.
+        world:Phase = TurnPhase:Buying.
+        DominionScene:Fill(world:PlayerAt(world:ActiveSeat):Hand, "").
+        world:Coins = 8.
+        world:PlayerAt(world:ActiveSeat):Debt = 2.
+        game:Step().
+        Assert:Equals(0, world:PlayerAt(world:ActiveSeat):Debt).
+        Assert:Equals(6, world:Coins).
+        game:Dispose().
+    END METHOD.
+
 END CLASS.

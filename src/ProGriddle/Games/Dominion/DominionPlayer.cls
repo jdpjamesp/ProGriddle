@@ -32,6 +32,11 @@ CLASS ProGriddle.Games.Dominion.DominionPlayer FINAL:
         GET.
         SET.
 
+    /* The Debt the player owes. Nothing can be bought while there is any, and it does nothing else. */
+    DEFINE PUBLIC PROPERTY Debt AS INTEGER NO-UNDO
+        GET.
+        SET.
+
     CONSTRUCTOR PUBLIC DominionPlayer(INPUT pcName AS CHARACTER):
         PlayerName = pcName.
         Deck = NEW CardZone().

@@ -271,4 +271,48 @@ CLASS ProGriddle.Games.Dominion.TurnTests:
         Assert:Equals(3, mWorld:Coins).
     END METHOD.
 
+    @Test.
+    METHOD PUBLIC VOID NothingCanBeBoughtWhileInDebt():
+        mWorld:Phase = TurnPhase:Buying.
+        mWorld:Coins = 8.
+        mWorld:PlayerAt(1):Debt = 1.
+        Assert:IsFalse(Turn:CanBuy(mWorld, INTEGER(CardKind:Gold))).
+        Assert:IsTrue(Refused("buy")).
+        Assert:Equals(8, mWorld:Coins).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID PayingDebtSpendsACoinForEachAsFarAsTheCoinsGo():
+        mWorld:Coins = 3.
+        mWorld:PlayerAt(1):Debt = 5.
+        Assert:Equals(3, Turn:PayDebt(mWorld)).
+        Assert:Equals(0, mWorld:Coins).
+        Assert:Equals(2, mWorld:PlayerAt(1):Debt).
+        Assert:Equals(1, mWorld:Buys).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID PayingDebtLeavesTheCoinsThatAreNotOwedAndTheActionPhase():
+        mWorld:Coins = 6.
+        mWorld:PlayerAt(1):Debt = 2.
+        Assert:Equals(2, Turn:PayDebt(mWorld)).
+        Assert:Equals(4, mWorld:Coins).
+        Assert:Equals(0, mWorld:PlayerAt(1):Debt).
+        Assert:IsTrue(mWorld:Phase = TurnPhase:Acting).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID PayingWithNoDebtDoesNothing():
+        mWorld:Coins = 4.
+        Assert:Equals(0, Turn:PayDebt(mWorld)).
+        Assert:Equals(4, mWorld:Coins).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID DebtStaysAfterTheTurnEnds():
+        mWorld:PlayerAt(1):Debt = 4.
+        Turn:EndTurn(mWorld).
+        Assert:Equals(4, mWorld:PlayerAt(1):Debt).
+    END METHOD.
+
 END CLASS.

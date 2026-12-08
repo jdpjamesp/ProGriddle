@@ -103,16 +103,31 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         RETURN poWorld:Coins - before.
     END METHOD.
 
-    /* True when the active player may buy a card now: a buy left, the pile not empty, and the coins to pay for it. */
+    /* Pays off the active player's Debt, a coin for each, as far as the coins go, and returns how much was paid. It uses no action or buy. */
+    METHOD PUBLIC STATIC INTEGER PayDebt(INPUT poWorld AS DominionWorld):
+        VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
+        VAR INTEGER paid.
+        Guard(poWorld).
+        paid = MINIMUM(who:Debt, poWorld:Coins).
+        IF paid < 1 THEN RETURN 0.
+        who:Debt = who:Debt - paid.
+        poWorld:Coins = poWorld:Coins - paid.
+        poWorld:Say(who:PlayerName + " pays off " + STRING(paid) + " Debt").
+        RETURN paid.
+    END METHOD.
+
+    /* True when the active player may buy a card now: no Debt, a buy left, the pile not empty, and the coins to pay for it. */
     METHOD PUBLIC STATIC LOGICAL CanBuy(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
         IF poWorld:GameOver OR VALID-OBJECT(poWorld:Pending) THEN RETURN FALSE.
+        IF poWorld:PlayerAt(poWorld:ActiveSeat):Debt > 0 THEN RETURN FALSE.
         RETURN poWorld:Buys > 0 AND poWorld:PileCount(piCard) > 0 AND poWorld:CostOf(piCard) <= poWorld:Coins.
     END METHOD.
 
-    /* Buys a card: the coins and a buy are spent and the card goes to the discard pile. Buying ends the action phase. */
+    /* Buys a card: the coins and a buy are spent, any Debt in its cost is taken, and the card goes to the discard pile. Buying ends the action phase. */
     METHOD PUBLIC STATIC VOID Buy(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
         VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
         Guard(poWorld).
+        IF who:Debt > 0 THEN UNDO, THROW NEW GridException("Pay off your Debt before buying").
         IF poWorld:Buys < 1 THEN UNDO, THROW NEW GridException("There are no buys left").
         IF poWorld:PileCount(piCard) < 1 THEN UNDO, THROW NEW GridException("There is no " + CardInfo:Title(piCard) + " left to buy").
         IF poWorld:CostOf(piCard) > poWorld:Coins THEN
@@ -122,6 +137,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         poWorld:Events:Add(DominionDeed:Bought, poWorld:ActiveSeat, piCard, 0).
         poWorld:Buys = poWorld:Buys - 1.
         poWorld:Coins = poWorld:Coins - poWorld:CostOf(piCard).
+        who:Debt = who:Debt + poWorld:DebtOf(piCard).
         poWorld:Say(who:PlayerName + " buys " + CardInfo:Title(piCard)).
     END METHOD.
 
