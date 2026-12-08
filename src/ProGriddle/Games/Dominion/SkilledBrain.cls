@@ -116,6 +116,12 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
         /* an Artist costs only Debt: it is taken when the coins in hand pay most of it */
         IF coins >= 5 AND coins < 8 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:Artist)) < 2 AND InStock(poWorld, "Artist") THEN
             RETURN INTEGER(CardKind:Artist).
+        /* one Samurai early pays for the rest of the game */
+        IF coins >= 6 AND coins < 8 AND provincesLeft > 5 AND who:OwnedCount(INTEGER(CardKind:Samurai)) < 1 AND InStock(poWorld, "Samurai") THEN
+            RETURN INTEGER(CardKind:Samurai).
+        IF coins >= 4 AND coins < 6 AND provincesLeft > 5 AND who:OwnedCount(INTEGER(CardKind:Daimyo)) < 1 AND who:OwnedCount(INTEGER(CardKind:Kitsune)) > 0
+           AND InStock(poWorld, "Daimyo") THEN
+            RETURN INTEGER(CardKind:Daimyo).
         /* a Mountain Shrine costs only Debt too */
         IF coins >= 4 AND coins < 6 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:MountainShrine)) < 1 AND InStock(poWorld, "MountainShrine") THEN
             RETURN INTEGER(CardKind:MountainShrine).
@@ -161,6 +167,8 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
             IF who:OwnedCount(INTEGER(CardKind:Alley)) < 2 AND InStock(poWorld, "Alley") THEN RETURN INTEGER(CardKind:Alley).
             RETURN FirstOf(poWorld, "Silver").
         END.
+        IF coins = 3 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:Riverboat)) < 1 AND InStock(poWorld, "Riverboat") THEN
+            RETURN INTEGER(CardKind:Riverboat).
         IF coins = 3 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:RootCellar)) < 1 AND InStock(poWorld, "RootCellar") THEN
             RETURN INTEGER(CardKind:RootCellar).
         IF coins = 3 THEN RETURN FirstOf(poWorld, (IF provincesLeft <= 2 THEN "Estate,Silver" ELSE "Silver")).
@@ -224,7 +232,8 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
              + poPlayer:OwnedCount(INTEGER(CardKind:ImperialEnvoy)) + poPlayer:OwnedCount(INTEGER(CardKind:Craftsman))
              + poPlayer:OwnedCount(INTEGER(CardKind:Change)) + poPlayer:OwnedCount(INTEGER(CardKind:Ninja))
              + poPlayer:OwnedCount(INTEGER(CardKind:Ronin)) + poPlayer:OwnedCount(INTEGER(CardKind:Tanuki))
-             + poPlayer:OwnedCount(INTEGER(CardKind:RiverShrine)) + poPlayer:OwnedCount(INTEGER(CardKind:MountainShrine)).
+             + poPlayer:OwnedCount(INTEGER(CardKind:RiverShrine)) + poPlayer:OwnedCount(INTEGER(CardKind:MountainShrine))
+             + poPlayer:OwnedCount(INTEGER(CardKind:Samurai)) + poPlayer:OwnedCount(INTEGER(CardKind:Riverboat)).
     END METHOD.
 
     /* True when buying the card would end the game with another player ahead. */
@@ -250,7 +259,9 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
             WHEN CardKind:RiceBroker OR WHEN CardKind:Aristocrat THEN RETURN 3.
             WHEN CardKind:Artist THEN RETURN 4.
             WHEN CardKind:ImperialEnvoy OR WHEN CardKind:Ronin THEN RETURN 8.
-            WHEN CardKind:RusticVillage THEN RETURN 1.
+            WHEN CardKind:RusticVillage OR WHEN CardKind:Daimyo THEN RETURN 1.
+            WHEN CardKind:Samurai THEN RETURN 4.
+            WHEN CardKind:Riverboat THEN RETURN 13.
             WHEN CardKind:Alley OR WHEN CardKind:SnakeWitch OR WHEN CardKind:TeaHouse OR WHEN CardKind:Poet THEN RETURN 2.
             WHEN CardKind:Kitsune THEN RETURN 5.
             WHEN CardKind:RiverShrine OR WHEN CardKind:MountainShrine THEN RETURN 12.

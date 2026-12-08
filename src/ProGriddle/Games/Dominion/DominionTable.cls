@@ -446,12 +446,18 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         VAR INTEGER x.
         VAR CHARACTER panelTitle = "IN PLAY".
         IF NOT ViewingHuman() THEN panelTitle = "IN PLAY: " + CAPS(mGame:World:PlayerAt(mUi:ViewedSeat):PlayerName).
+        IF mGame:World:BoatCard <> ? THEN panelTitle = panelTitle + "   RIVERBOAT PLAYS " + CAPS(CardInfo:Title(mGame:World:BoatCard)).
+        IF mGame:World:PlayerAt(mUi:ViewedSeat):Coming:Total > 0 THEN
+            panelTitle = panelTitle + "   NEXT TURN " + STRING(mGame:World:PlayerAt(mUi:ViewedSeat):Coming:Total).
         mWidgets:Panel(DominionLayout:InPlayX(), DominionLayout:InPlayY(), 412, 120, panelTitle, 3).
         DO i = 1 TO played:Total:
             IF OnItsWay("p" + STRING(i)) THEN NEXT.
             x = DominionLayout:InPlayCardX(i, played:Total).
             mWidgets:Shadow(x, DominionLayout:InPlayCardY(), 56, 80).
             mBank:TableStamp(played:CardAt(i)):DrawFastTo(mCanvas, x, DominionLayout:InPlayCardY()).
+            /* left in play from an earlier turn */
+            IF i <= mGame:World:PlayerAt(mUi:ViewedSeat):Held THEN
+                mWidgets:Ring(x, DominionLayout:InPlayCardY(), 56, 80, mWidgets:Shade(DominionRow:Brass, 2), 1, TRUE).
             IF mUi:HoverTarget = DominionTarget:InPlayCard AND mUi:HoverIndex = i THEN
                 mWidgets:Ring(x, DominionLayout:InPlayCardY(), 56, 80, mWidgets:Hue(DominionTint:Hover), 1, FALSE).
         END.

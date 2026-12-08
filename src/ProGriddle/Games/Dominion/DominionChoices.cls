@@ -191,7 +191,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
 
     /* How many kingdoms the chosen variant offers. */
     METHOD PUBLIC INTEGER KingdomChips():
-        RETURN (IF Variant() = DominionVariant:RisingSun THEN 2 ELSE 4).
+        RETURN (IF Variant() = DominionVariant:RisingSun THEN 3 ELSE 4).
     END METHOD.
 
     /* The kingdom of a chip (1 onwards) of the chosen variant. */
@@ -256,12 +256,18 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         ELSE mClassicKingdom = Kingdom.
     END METHOD.
 
+    /* The Prophecy the chosen kingdom comes with, as INTEGER(ProphecyKind:Name), or unknown to draw one. */
+    METHOD PUBLIC INTEGER FixedProphecy():
+        RETURN (IF Kingdom = DominionKingdom:HeadingEast THEN INTEGER(ProphecyKind:Progress) ELSE ?).
+    END METHOD.
+
     /* The ten cards of the chosen kingdom as a comma list of names. */
     METHOD PUBLIC CHARACTER KingdomList():
         CASE Kingdom:
             WHEN DominionKingdom:FirstGame THEN RETURN "Cellar,Moat,Village,Woodcutter,Workshop,Militia,Remodel,Smithy,Market,Mine".
             WHEN DominionKingdom:MarketDay THEN RETURN "Chapel,Village,Feast,Moneylender,ThroneRoom,CouncilRoom,Laboratory,Market,Mine,Adventurer".
             WHEN DominionKingdom:HardTimes THEN RETURN "Chapel,Moat,Village,Bureaucrat,Militia,Spy,Thief,Gardens,Library,Witch".
+            WHEN DominionKingdom:HeadingEast THEN RETURN "Alley,Artist,Craftsman,Fishmonger,Litter,Rice,RiverShrine,RusticVillage,Samurai,TeaHouse".
             OTHERWISE RETURN mDrawn.
         END CASE.
     END METHOD.
@@ -302,6 +308,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
             poUi:SetFace(seat, FaceOf(seat)).
         END.
         poGame:PaceMs = PaceMs().
+        poGame:WantedProphecy = (IF LENGTH(pcKingdom) > 0 THEN ? ELSE FixedProphecy()).
         poGame:Begin((IF LENGTH(pcKingdom) > 0 THEN pcKingdom ELSE KingdomList())).
         poUi:ForgetGame().
         poUi:Mode = DominionMode:Table.
@@ -329,7 +336,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         drawn = poSettings:GetString("dominion.setup.drawn", "").
         IF IsKingdom(drawn) THEN mDrawn = drawn.
         saved = poSettings:GetInteger("dominion.setup.kingdom", INTEGER(Kingdom)).
-        IF saved >= 1 AND saved <= INTEGER(DominionKingdom:RisingMixed) THEN
+        IF saved >= 1 AND saved <= INTEGER(DominionKingdom:HeadingEast) THEN
             IF NOT DrawsAtRandom(DominionKingdom:GetEnum(saved)) OR LENGTH(mDrawn) > 0 THEN
             DO:
                 Kingdom = DominionKingdom:GetEnum(saved).

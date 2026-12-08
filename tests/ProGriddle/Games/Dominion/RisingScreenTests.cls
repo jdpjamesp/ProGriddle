@@ -61,7 +61,7 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
         Click(DominionPages:VariantChip(2)).
         Assert:IsTrue(mUi:Choices:Variant() = DominionVariant:RisingSun).
         Assert:IsTrue(mUi:Choices:Kingdom = DominionKingdom:RisingRandom).
-        Assert:Equals(2, mUi:Choices:KingdomChips()).
+        Assert:Equals(3, mUi:Choices:KingdomChips()).
         Assert:IsTrue(mUi:Choices:IsDrawn()).
         Assert:Equals(10, NUM-ENTRIES(mUi:Choices:KingdomList())).
         Assert:IsTrue(IsRisingSun(mUi:Choices:KingdomList())).

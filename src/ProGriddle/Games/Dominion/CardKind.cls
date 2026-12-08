@@ -54,6 +54,9 @@ ENUM ProGriddle.Games.Dominion.CardKind:
                 RiverShrine
                 MountainShrine
                 Kitsune
+                Samurai
+                Riverboat
+                Daimyo
                 KindEmperorAsk = 80
                 SicknessAsk.
 

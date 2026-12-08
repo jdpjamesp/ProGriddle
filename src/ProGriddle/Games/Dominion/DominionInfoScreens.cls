@@ -38,7 +38,11 @@ CLASS ProGriddle.Games.Dominion.DominionInfoScreens FINAL:
     METHOD PUBLIC INTEGER DetailsCard(INPUT piPlace AS INTEGER):
         IF mUi:ShowBasics THEN RETURN (IF piPlace <= 7 THEN INTEGER(CardKind:Copper) + piPlace - 1 ELSE ?).
         IF mUi:ReturnMode <> DominionMode:Setup AND mGame:World:SupplyTotal >= 17 THEN
-            RETURN (IF piPlace <= mGame:World:KingdomTotal() THEN mGame:World:KingdomCardAt(piPlace) ELSE ?).
+        DO:
+            IF piPlace <= mGame:World:KingdomTotal() THEN RETURN mGame:World:KingdomCardAt(piPlace).
+            /* after the piles, the card the Riverboats play */
+            RETURN (IF piPlace = mGame:World:KingdomTotal() + 1 THEN mGame:World:BoatCard ELSE ?).
+        END.
         RETURN (IF piPlace <= 10 THEN mUi:Choices:KingdomCard(piPlace) ELSE ?).
     END METHOD.
 
@@ -80,8 +84,9 @@ CLASS ProGriddle.Games.Dominion.DominionInfoScreens FINAL:
         VAR LOGICAL eleven = (NOT mUi:ShowBasics AND DetailsCard(11) <> ?).
         VAR INTEGER across = (IF eleven THEN 6 ELSE 5).
         mBank:DrawTextCentred(mCanvas, TRUE, (IF mUi:ShowBasics THEN "THE BASIC CARDS" ELSE "CARDS IN SUPPLY"), 0, 800, 10, mWidgets:Hue(DominionTint:TextHi), 2).
-        mBank:DrawTextCentred(mCanvas, TRUE, (IF mUi:ShowBasics THEN "IN EVERY GAME" ELSE (IF eleven THEN "THE ELEVEN KINGDOM CARDS OF THIS GAME" ELSE "THE TEN KINGDOM CARDS OF THIS GAME")), 0, 800, 28, mWidgets:Hue(DominionTint:TextDim), 1).
-        DO place = 1 TO 11:
+        mBank:DrawTextCentred(mCanvas, TRUE, (IF mUi:ShowBasics THEN "IN EVERY GAME" ELSE (IF mUi:ReturnMode <> DominionMode:Setup AND mGame:World:BoatCard <> ? THEN "THE LAST CARD HERE IS THE ONE THE RIVERBOAT PLAYS"
+                ELSE IF eleven THEN "THE ELEVEN KINGDOM CARDS OF THIS GAME" ELSE "THE TEN KINGDOM CARDS OF THIS GAME")), 0, 800, 28, mWidgets:Hue(DominionTint:TextDim), 1).
+        DO place = 1 TO 12:
             card = DetailsCard(place).
             IF card = ? THEN LEAVE.
             x = (IF eleven THEN 11 + 130 * ((place - 1) MODULO across) ELSE 48 + 144 * ((place - 1) MODULO across)).

@@ -10,7 +10,7 @@ CLASS ProGriddle.Games.Dominion.Scoring FINAL:
     METHOD PUBLIC STATIC INTEGER ScoreOf(INPUT poWorld AS DominionWorld, INPUT piSeat AS INTEGER):
         VAR INTEGER total.
         VAR DominionPlayer who = poWorld:PlayerAt(piSeat).
-        total = SumZone(who:Deck) + SumZone(who:Hand) + SumZone(who:Discard) + SumZone(who:Played)
+        total = SumZone(who:Deck) + SumZone(who:Hand) + SumZone(who:Discard) + SumZone(who:Played) + SumZone(who:Bided) + SumZone(who:Coming)
               + who:OwnedCount(INTEGER(CardKind:Gardens)) * INTEGER(TRUNCATE(who:OwnedTotal() / 10, 0)).
         RETURN total.
     END METHOD.

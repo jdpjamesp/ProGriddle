@@ -8,7 +8,7 @@ CLASS ProGriddle.Games.Dominion.ProphecyInfo FINAL:
 
     /* The Prophecies a game may be dealt: the ones whose rules are in. */
     METHOD PUBLIC STATIC CHARACTER Built():
-        RETURN "ApproachingArmy,Bureaucracy,GoodHarvest,GreatLeader,KindEmperor,Progress,Sickness".
+        RETURN "ApproachingArmy,BidingTime,Bureaucracy,GoodHarvest,GreatLeader,KindEmperor,Progress,RapidExpansion,Sickness".
     END METHOD.
 
     METHOD PUBLIC STATIC CHARACTER Title(INPUT poProphecy AS ProphecyKind):
@@ -29,6 +29,8 @@ CLASS ProGriddle.Games.Dominion.ProphecyInfo FINAL:
     METHOD PUBLIC STATIC CHARACTER RulesText(INPUT poProphecy AS ProphecyKind):
         CASE poProphecy:
             WHEN ProphecyKind:ApproachingArmy THEN RETURN "After you play an Attack,|+1 Coin.|One more Attack pile is dealt.".
+            WHEN ProphecyKind:BidingTime THEN RETURN "At Clean-up your hand is set|aside. It comes back at the start|of your next turn.".
+            WHEN ProphecyKind:RapidExpansion THEN RETURN "A gained Action or Treasure is set|aside, and played at the start of|your next turn.".
             WHEN ProphecyKind:Bureaucracy THEN RETURN "When you gain a card that does|not cost 0, gain a Copper.".
             WHEN ProphecyKind:GoodHarvest THEN RETURN "The first time you play each|Treasure each turn, first|+1 Buy and +1 Coin.".
             WHEN ProphecyKind:GreatLeader THEN RETURN "After each Action card you play,|+1 Action.".

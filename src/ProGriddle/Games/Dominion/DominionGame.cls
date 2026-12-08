@@ -59,6 +59,15 @@ CLASS ProGriddle.Games.Dominion.DominionGame FINAL IMPLEMENTS IRealTimeGame, IAn
         PRIVATE SET.
 
     /* The random source is used for every shuffle and for the first player. */
+    /* The Prophecy and the Riverboats' card the next games are to be dealt, unknown to draw them. */
+    DEFINE PUBLIC PROPERTY WantedProphecy AS INTEGER NO-UNDO INITIAL ?
+        GET.
+        SET.
+
+    DEFINE PUBLIC PROPERTY WantedBoat AS INTEGER NO-UNDO INITIAL ?
+        GET.
+        SET.
+
     CONSTRUCTOR PUBLIC DominionGame(INPUT poDice AS IRandom):
         THIS-OBJECT(NEW Grid(NEW ArrayStore(1, 1, "state")), poDice).
     END CONSTRUCTOR.
@@ -91,6 +100,7 @@ CLASS ProGriddle.Games.Dominion.DominionGame FINAL IMPLEMENTS IRealTimeGame, IAn
         mKingdom = pcKingdom.
         mBegun = TRUE.
         mWaitMs = PaceMs.
+        Wishes().
         DominionSetup:Start(World, pcKingdom).
     END METHOD.
 
@@ -104,7 +114,13 @@ CLASS ProGriddle.Games.Dominion.DominionGame FINAL IMPLEMENTS IRealTimeGame, IAn
         END.
         ClockMs = 0.
         mWaitMs = PaceMs.
+        Wishes().
         DominionSetup:Start(World, mKingdom).
+    END METHOD.
+
+    METHOD PRIVATE VOID Wishes():
+        World:WantedProphecy = WantedProphecy.
+        World:WantedBoat = WantedBoat.
     END METHOD.
 
     /* Takes every player away, so that a game with other players can be set up and begun. */

@@ -21,6 +21,7 @@ CLASS ProGriddle.Games.Dominion.DominionSetup FINAL:
         DO i = 1 TO DominionRules:KingdomSize():
             poWorld:AddPile(kingdom[i], DominionRules:PileSize(kingdom[i], players)).
         END.
+        IF poWorld:InSupply(INTEGER(CardKind:Riverboat)) THEN SetBoatCard(poWorld).
         DealProphecy(poWorld, kingdom).
         DO seat = 1 TO players:
             DO i = 1 TO DominionRules:StarterCoppers():
@@ -44,10 +45,40 @@ CLASS ProGriddle.Games.Dominion.DominionSetup FINAL:
         DO i = 1 TO DominionRules:KingdomSize():
             IF CardInfo:IsOmen(piKingdom[i]) THEN omens = TRUE.
         END.
-        IF NOT omens THEN RETURN.
-        drawn = ProphecyKind:GetEnum(ENTRY(poWorld:Dice:NextInt(NUM-ENTRIES(ProphecyInfo:Built())) + 1, ProphecyInfo:Built())).
+        /* a set aside Omen needs its setup too */
+        IF poWorld:BoatCard <> ? THEN
+            IF CardInfo:IsOmen(poWorld:BoatCard) THEN omens = TRUE.
+        IF poWorld:WantedProphecy <> ? THEN drawn = ProphecyKind:GetEnum(poWorld:WantedProphecy).
+        ELSE IF omens THEN drawn = ProphecyKind:GetEnum(ENTRY(poWorld:Dice:NextInt(NUM-ENTRIES(ProphecyInfo:Built())) + 1, ProphecyInfo:Built())).
+        ELSE RETURN.
         poWorld:UseProphecy(drawn, DominionRules:SunsFor(poWorld:PlayerCount)).
         IF drawn = ProphecyKind:ApproachingArmy THEN ArmyArrives(poWorld).
+    END METHOD.
+
+    /* The card for the Riverboats: the one asked for, or an unused Action that is not a Duration and costs exactly 5, from the sets that
+       the kingdom is dealt from. */
+    METHOD PRIVATE STATIC VOID SetBoatCard(INPUT poWorld AS DominionWorld):
+        VAR INTEGER i.
+        VAR INTEGER[100] pool.
+        VAR INTEGER poolSize.
+        VAR LOGICAL classic.
+        IF poWorld:WantedBoat <> ? THEN
+        DO:
+            poWorld:BoatCard = poWorld:WantedBoat.
+            RETURN.
+        END.
+        DO i = 1 TO poWorld:KingdomTotal():
+            IF CardInfo:SetOf(poWorld:KingdomCardAt(i)) = CardSet:ClassicSet THEN classic = TRUE.
+        END.
+        DO i = CardInfo:FirstKingdom() TO CardInfo:LastKingdom():
+            IF CardInfo:IsAction(i) AND NOT CardInfo:IsDuration(i) AND CardInfo:Cost(i) = 5 AND CardInfo:Debt(i) = 0 AND NOT poWorld:InSupply(i)
+               AND (classic OR CardInfo:SetOf(i) = CardSet:RisingSunSet) THEN
+            DO:
+                poolSize = poolSize + 1.
+                pool[poolSize] = i.
+            END.
+        END.
+        IF poolSize > 0 THEN poWorld:BoatCard = pool[poWorld:Dice:NextInt(poolSize) + 1].
     END METHOD.
 
     /* The extra pile of the Approaching Army: an Attack card that is not in the supply yet. */
@@ -57,7 +88,7 @@ CLASS ProGriddle.Games.Dominion.DominionSetup FINAL:
         VAR INTEGER poolSize.
         VAR INTEGER card.
         DO i = CardInfo:FirstKingdom() TO CardInfo:LastKingdom():
-            IF CardInfo:IsAttack(i) AND NOT poWorld:InSupply(i) THEN
+            IF CardInfo:IsAttack(i) AND NOT poWorld:InSupply(i) AND (poWorld:BoatCard = ? OR poWorld:BoatCard <> i) THEN
             DO:
                 poolSize = poolSize + 1.
                 pool[poolSize] = i.

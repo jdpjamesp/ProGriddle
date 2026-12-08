@@ -16,9 +16,11 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         poWorld:Phase = TurnPhase:Acting.
         poWorld:ShrinePlays = 0.
         poWorld:GainedInBuy = FALSE.
+        poWorld:Daimyos = 0.
         who:Turns = who:Turns + 1.
         poWorld:Say(who:PlayerName + " starts turn " + STRING(who:Turns)).
         poWorld:Events:Add(DominionDeed:TurnBegan, poWorld:ActiveSeat, who:Turns, 0).
+        Durations:TurnBegins(poWorld).
         Prophecies:TurnBegins(poWorld).
         Settle(poWorld).
     END METHOD.
@@ -37,12 +39,31 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         DO WHILE NOT VALID-OBJECT(poWorld:Pending) AND NOT poWorld:GameOver:
             IF poWorld:Deferred:Total > 0 THEN Follow(poWorld, poWorld:Deferred:TakeTop()).
             ELSE IF poWorld:Replays:Total > 0 THEN Perform(poWorld, poWorld:Replays:TakeTop()).
+            ELSE IF poWorld:Arriving:Total > 0 THEN PlayArrival(poWorld).
+            ELSE IF poWorld:BoatPlays > 0 THEN PlayFromBoat(poWorld).
             ELSE IF poWorld:Cleaning THEN CleanUp(poWorld).
             ELSE LEAVE.
         END.
         IF poWorld:GameOver OR VALID-OBJECT(poWorld:Pending) THEN RETURN.
         IF poWorld:Phase = TurnPhase:Acting AND (poWorld:Actions < 1 OR NOT HasActionToPlay(poWorld)) THEN
             poWorld:Phase = TurnPhase:Buying.
+    END METHOD.
+
+    /* A card gained under Rapid Expansion goes into play and is played. */
+    METHOD PRIVATE STATIC VOID PlayArrival(INPUT poWorld AS DominionWorld):
+        VAR INTEGER card = poWorld:Arriving:TakeAt(1).
+        VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
+        who:Played:AddCard(card).
+        poWorld:Say(who:PlayerName + " plays " + CardInfo:Title(card)).
+        poWorld:Events:Add(DominionDeed:Played, poWorld:ActiveSeat, card, who:Played:Total).
+        Perform(poWorld, card).
+    END METHOD.
+
+    /* The card set aside for the Riverboats is played where it lies. */
+    METHOD PRIVATE STATIC VOID PlayFromBoat(INPUT poWorld AS DominionWorld):
+        poWorld:BoatPlays = poWorld:BoatPlays - 1.
+        poWorld:Say(poWorld:PlayerAt(poWorld:ActiveSeat):PlayerName + " plays " + CardInfo:Title(poWorld:BoatCard)).
+        Perform(poWorld, poWorld:BoatCard).
     END METHOD.
 
     /* Plays the action card at a hand position: it costs an action, goes to the played cards and does what it says. */
@@ -66,6 +87,16 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
     /* Does what a card says, for the active player. Every play of a card comes through here (from the hand, again for a Throne Room, or by
        a card that plays another), so that a rule about playing cards has one place to be. The card is already where it is played to. */
     METHOD PUBLIC STATIC VOID Perform(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
+        VAR INTEGER i.
+        /* queued before the card does anything, so that whatever it replays itself is finished first */
+        IF poWorld:Daimyos > 0 AND CardInfo:IsAction(piCard) AND NOT CardInfo:IsCommand(piCard) THEN
+        DO:
+            DO i = 1 TO poWorld:Daimyos:
+                poWorld:Replays:AddCard(piCard).
+                Durations:Replayed(poWorld, INTEGER(CardKind:Daimyo), piCard).
+            END.
+            poWorld:Daimyos = 0.
+        END.
         IF CardInfo:IsOmen(piCard) THEN Prophecies:TakeSun(poWorld).
         IF VALID-OBJECT(poWorld:Pending) THEN poWorld:Deferred:AddCard(piCard).
         ELSE Follow(poWorld, piCard).
@@ -184,8 +215,9 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
     METHOD PRIVATE STATIC VOID ClearAway(INPUT poWorld AS DominionWorld):
         VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
         IF who:Hand:Total + who:Played:Total > 0 THEN poWorld:Events:Add(DominionDeed:Discarded, poWorld:ActiveSeat, 0, 0).
-        who:Hand:MoveAllTo(who:Discard).
-        who:Played:MoveAllTo(who:Discard).
+        IF poWorld:ProphecyActive(ProphecyKind:BidingTime) THEN who:Hand:MoveAllTo(who:Bided).
+        ELSE who:Hand:MoveAllTo(who:Discard).
+        Durations:ClearPlayed(poWorld).
         poWorld:DrawCards(poWorld:ActiveSeat, DominionRules:HandSize()).
         IF GameEnded(poWorld) THEN
         DO:

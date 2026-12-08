@@ -268,7 +268,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
             WHEN CardKind:Cellar THEN RETURN 3.
             WHEN CardKind:Festival OR WHEN CardKind:Laboratory OR WHEN CardKind:Spy THEN RETURN 2.
             WHEN CardKind:Litter THEN RETURN 1.
-            WHEN CardKind:RusticVillage THEN RETURN 1.
+            WHEN CardKind:RusticVillage OR WHEN CardKind:Daimyo THEN RETURN 1.
             WHEN CardKind:Alley OR WHEN CardKind:SnakeWitch OR WHEN CardKind:TeaHouse OR WHEN CardKind:Poet THEN RETURN 2.
             WHEN CardKind:Artist OR WHEN CardKind:Aristocrat OR WHEN CardKind:GoldMine OR WHEN CardKind:RootCellar OR WHEN CardKind:RiceBroker THEN RETURN 2.
             WHEN CardKind:ThroneRoom THEN RETURN 3.

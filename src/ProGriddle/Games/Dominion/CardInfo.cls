@@ -13,7 +13,7 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
     END METHOD.
 
     METHOD PUBLIC STATIC INTEGER LastKingdom():
-        RETURN INTEGER(CardKind:Kitsune).
+        RETURN INTEGER(CardKind:Daimyo).
     END METHOD.
 
     /* Which box the card comes from. A game of the first set deals its random kingdom from ClassicSet only. */
@@ -70,6 +70,9 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:MountainShrine THEN RETURN 0.
             WHEN CardKind:Ronin OR WHEN CardKind:Tanuki THEN RETURN 5.
             WHEN CardKind:Litter OR WHEN CardKind:ImperialEnvoy OR WHEN CardKind:GoldMine OR WHEN CardKind:RiceBroker THEN RETURN 5.
+            WHEN CardKind:Samurai THEN RETURN 6.
+            WHEN CardKind:Riverboat THEN RETURN 3.
+            WHEN CardKind:Daimyo THEN RETURN 0.
             WHEN CardKind:Rice THEN RETURN 7.
             WHEN CardKind:Estate OR WHEN CardKind:Cellar OR WHEN CardKind:Moat OR WHEN CardKind:Chapel THEN RETURN 2.
             WHEN CardKind:Silver OR WHEN CardKind:Village OR WHEN CardKind:Woodcutter OR WHEN CardKind:Workshop THEN RETURN 3.
@@ -87,6 +90,7 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
     METHOD PUBLIC STATIC INTEGER Debt(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
             WHEN CardKind:Artist THEN RETURN 8.
+            WHEN CardKind:Daimyo THEN RETURN 6.
             WHEN CardKind:MountainShrine THEN RETURN 5.
             OTHERWISE RETURN 0.
         END CASE.
@@ -114,9 +118,19 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
     METHOD PUBLIC STATIC LOGICAL IsAttack(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
             WHEN CardKind:Militia OR WHEN CardKind:Witch OR WHEN CardKind:Bureaucrat OR WHEN CardKind:Thief OR WHEN CardKind:Spy OR WHEN CardKind:Ninja OR WHEN CardKind:SnakeWitch
-            OR WHEN CardKind:Kitsune THEN RETURN TRUE.
+            OR WHEN CardKind:Kitsune OR WHEN CardKind:Samurai THEN RETURN TRUE.
             OTHERWISE RETURN FALSE.
         END CASE.
+    END METHOD.
+
+    /* True for a card that still does something after the turn it is played in. */
+    METHOD PUBLIC STATIC LOGICAL IsDuration(INPUT piCard AS INTEGER):
+        RETURN piCard = INTEGER(CardKind:Samurai) OR piCard = INTEGER(CardKind:Riverboat).
+    END METHOD.
+
+    /* True for a card that plays other cards again: a Daimyo never replays one of these. */
+    METHOD PUBLIC STATIC LOGICAL IsCommand(INPUT piCard AS INTEGER):
+        RETURN piCard = INTEGER(CardKind:Daimyo).
     END METHOD.
 
     /* True for a card that goes to the bottom of a shuffled deck and may be played from it. */
@@ -193,6 +207,8 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
 
     /* The word of the card's frame type on a table card: TREASURE, VICTORY, ACTION, ATTACK, REACTION or CURSE. */
     METHOD PUBLIC STATIC CHARACTER FrameWord(INPUT piCard AS INTEGER):
+        IF IsDuration(piCard) AND NOT IsAttack(piCard) THEN RETURN "DURATION".
+        IF IsCommand(piCard) THEN RETURN "COMMAND".
         IF IsShadow(piCard) AND NOT IsAttack(piCard) THEN RETURN "SHADOW".
         IF IsOmen(piCard) AND NOT IsAttack(piCard) THEN RETURN "OMEN".
         RETURN CAPS(STRING(FrameRow(piCard))).
@@ -204,7 +220,7 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardType:TreasureCard THEN RETURN "TREASURE".
             WHEN CardType:VictoryCard THEN RETURN "VICTORY".
             WHEN CardType:CurseCard THEN RETURN "CURSE".
-            OTHERWISE RETURN "ACTION" + (IF IsAttack(piCard) THEN ",ATTACK" ELSE IF IsReaction(piCard) THEN ",REACTION" ELSE "") + (IF IsShadow(piCard) THEN ",SHADOW" ELSE "") + (IF IsOmen(piCard) THEN ",OMEN" ELSE "").
+            OTHERWISE RETURN "ACTION" + (IF IsDuration(piCard) THEN ",DURATION" ELSE "") + (IF IsCommand(piCard) THEN ",COMMAND" ELSE "") + (IF IsAttack(piCard) THEN ",ATTACK" ELSE IF IsReaction(piCard) THEN ",REACTION" ELSE "") + (IF IsShadow(piCard) THEN ",SHADOW" ELSE "") + (IF IsOmen(piCard) THEN ",OMEN" ELSE "").
         END CASE.
     END METHOD.
 
@@ -255,6 +271,9 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:Alley THEN RETURN "+1:card,+1:action,-1:card".
             WHEN CardKind:Fishmonger THEN RETURN "+1:buy,+1:coin".
             WHEN CardKind:Ninja THEN RETURN "+1:card,HIT:".
+            WHEN CardKind:Samurai THEN RETURN "HIT:,+1:coin".
+            WHEN CardKind:Riverboat THEN RETURN "LATER:".
+            WHEN CardKind:Daimyo THEN RETURN "+1:card,TWICE:".
             WHEN CardKind:Ronin THEN RETURN "UP:,7:card".
             WHEN CardKind:Tanuki THEN RETURN "TRASH:,+2:".
             WHEN CardKind:SnakeWitch THEN RETURN "+1:card,+1:action,CURSE:".
@@ -314,6 +333,9 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:Aristocrat THEN RETURN "Aristocrats out:|1 or 5: +3 Actions|2 or 6: +3 Cards|3 or 7: +3 Coins|4 or 8: +3 Buys".
             WHEN CardKind:Alley THEN RETURN "+1 Card|+1 Action|Discard a card.|Playable from your deck.".
             WHEN CardKind:Fishmonger THEN RETURN "+1 Buy|+1 Coin|Playable from your deck.".
+            WHEN CardKind:Samurai THEN RETURN "Others keep only 3.|+1 Coin at each of your turns.|Stays in play.".
+            WHEN CardKind:Riverboat THEN RETURN "Next turn, play the set aside card.|It stays there.".
+            WHEN CardKind:Daimyo THEN RETURN "+1 Card, +1 Action|Your next Action (not Command) plays again.".
             WHEN CardKind:Ninja THEN RETURN "+1 Card|Others discard down to 3 cards.|Playable from your deck.".
             WHEN CardKind:Ronin THEN RETURN "Draw until you have 7 cards.|Playable from your deck.".
             WHEN CardKind:Tanuki THEN RETURN "Trash a card. Gain one costing up to 2 more.|Playable from your deck.".

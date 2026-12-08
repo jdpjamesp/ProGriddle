@@ -160,7 +160,10 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
         DO place = 1 TO world:SupplyTotal:
             stocked = stocked + world:PileCount(world:SupplyCardAt(place)).
         END.
-        made = made + SUBSTITUTE(" &1 &2", world:Prophecy, world:Suns).
+        made = made + SUBSTITUTE(" &1 &2 &3", world:Prophecy, world:Suns, world:BoatCard).
+        DO seat = 1 TO world:PlayerCount:
+            made = made + SUBSTITUTE(" &1 &2", world:PlayerAt(seat):Held, world:PlayerAt(seat):Coming:Total).
+        END.
         made = made + SUBSTITUTE(" &1 &2 &3 &4 &5", world:TrashPile:Total, stocked, mUi:ZoomShows(), mUi:HasHint(), mUi:Choices:Version)
                + SUBSTITUTE(" &1 &2", mUi:HasNotice(), mUi:ZoomFading()).
         CASE mUi:Mode:

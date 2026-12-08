@@ -167,7 +167,7 @@ CLASS ProGriddle.Games.Dominion.CardPainterTests:
         Assert:IsTrue(CardPainter:TypeIcon("REACTION") = DominionSprite:IconShield).
         Assert:IsTrue(CardPainter:TypeIcon("CURSE") = DominionSprite:IconSkull).
         DO ON ERROR UNDO, THROW:
-            CardPainter:TypeIcon("DURATION").
+            CardPainter:TypeIcon("NOSUCHTYPE").
             CATCH e AS GridException:
                 refused = TRUE.
             END CATCH.

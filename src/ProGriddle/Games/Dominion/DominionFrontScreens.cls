@@ -173,6 +173,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
             WHEN DominionKingdom:MarketDay THEN RETURN "MARKET DAY".
             WHEN DominionKingdom:HardTimes THEN RETURN "HARD TIMES".
             WHEN DominionKingdom:RisingMixed THEN RETURN "MIXED".
+            WHEN DominionKingdom:HeadingEast THEN RETURN "HEADING EAST".
             OTHERWISE RETURN "RANDOM".
         END CASE.
     END METHOD.
@@ -184,6 +185,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
             WHEN DominionKingdom:HardTimes THEN RETURN "ATTACKS FROM ALL SIDES".
             WHEN DominionKingdom:RandomTen THEN RETURN "TEN OF THE TWENTY FOUR CARDS".
             WHEN DominionKingdom:RisingRandom THEN RETURN "TEN RISING SUN CARDS".
+            WHEN DominionKingdom:HeadingEast THEN RETURN "SUGGESTED BY THE RULEBOOK".
             OTHERWISE RETURN "TEN FROM RISING SUN AND CLASSIC".
         END CASE.
     END METHOD.
@@ -284,7 +286,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         counted[2] = who:OwnedCount(INTEGER(CardKind:Duchy)).
         counted[3] = who:OwnedCount(INTEGER(CardKind:Estate)).
         counted[4] = who:OwnedCount(INTEGER(CardKind:Curse)).
-        counted[5] = who:Deck:Total + who:Hand:Total + who:Discard:Total + who:Played:Total - counted[1] - counted[2] - counted[3] - counted[4].
+        counted[5] = who:OwnedTotal() - counted[1] - counted[2] - counted[3] - counted[4].
         DO i = 1 TO 5:
             mBank:DrawTextCentred(mCanvas, TRUE, STRING(counted[i]), 324 + 48 * (i - 1), 48, piY + 24, mWidgets:Hue(DominionTint:Text), 2).
         END.

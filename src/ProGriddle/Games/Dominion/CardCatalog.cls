@@ -54,6 +54,9 @@ CLASS ProGriddle.Games.Dominion.CardCatalog FINAL:
             WHEN CardKind:RiverShrine THEN RETURN NEW RiverShrineEffect().
             WHEN CardKind:MountainShrine THEN RETURN NEW MountainShrineEffect().
             WHEN CardKind:Kitsune THEN RETURN NEW KitsuneEffect().
+            WHEN CardKind:Samurai THEN RETURN NEW SamuraiEffect().
+            WHEN CardKind:Riverboat THEN RETURN NEW RiverboatEffect().
+            WHEN CardKind:Daimyo THEN RETURN NEW DaimyoEffect().
             WHEN CardKind:KindEmperorAsk THEN RETURN NEW KindEmperorEffect().
             WHEN CardKind:SicknessAsk THEN RETURN NEW SicknessEffect().
             WHEN CardKind:SnakeWitch THEN RETURN NEW SnakeWitchEffect().
@@ -72,6 +75,7 @@ CLASS ProGriddle.Games.Dominion.CardCatalog FINAL:
             WHEN CardKind:Ninja THEN RETURN NEW NinjaEffect().
             WHEN CardKind:SnakeWitch THEN RETURN NEW SnakeWitchEffect().
             WHEN CardKind:Kitsune THEN RETURN NEW KitsuneEffect().
+            WHEN CardKind:Samurai THEN RETURN NEW SamuraiEffect().
             OTHERWISE UNDO, THROW NEW GridException(CardInfo:Title(piCard) + " is not an attack").
         END CASE.
     END METHOD.

@@ -1,5 +1,5 @@
 /* The sets of ten kingdom cards the setup screen offers. The first four are for the classic game, the others for Rising Sun: ten of its own
-   cards, or ten drawn from both. */
+   cards, ten drawn from both, or one the rulebook suggests. */
 ENUM ProGriddle.Games.Dominion.DominionKingdom:
 
     DEFINE ENUM FirstGame = 1
@@ -7,6 +7,7 @@ ENUM ProGriddle.Games.Dominion.DominionKingdom:
                 HardTimes
                 RandomTen
                 RisingRandom
-                RisingMixed.
+                RisingMixed
+                HeadingEast.
 
 END ENUM.

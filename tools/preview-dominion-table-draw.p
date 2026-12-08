@@ -232,6 +232,31 @@ DO ON ERROR UNDO, THROW:
             Turn:Choose(game:World, "2").
             ui:Follow(game).
         END.
+        WHEN "lasting" OR WHEN "boat" OR WHEN "eastward" THEN DO:
+            ui:Choices:Opponents = 3.
+            ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).
+            IF scenario = "eastward" THEN DO:
+                ui:Mode = DominionMode:Setup.
+                ui:Choices:ChooseKingdom(DominionKingdom:HeadingEast, NEW SeededRandom(11)).
+            END.
+            ELSE DO:
+                game:WantedProphecy = INTEGER(ProphecyKind:RapidExpansion).
+                game:WantedBoat = INTEGER(CardKind:TeaHouse).
+                ui:Choices:Apply(game, ui, "Samurai,Riverboat,Daimyo,Poet,Alley,Litter,Rice,Artist,Change,Ninja").
+                game:WantedProphecy = INTEGER(ProphecyKind:RapidExpansion).
+                game:World:UseProphecy(ProphecyKind:RapidExpansion, 3).
+                game:World:ActiveSeat = 1.
+                game:World:Phase = TurnPhase:Acting.
+                game:World:Actions = 1.
+                RUN FillZone(game:World:PlayerAt(1):Played, "Samurai,Riverboat,Daimyo").
+                game:World:PlayerAt(1):Held = 1.
+                RUN FillZone(game:World:PlayerAt(1):Hand, "Daimyo,Riverboat,Samurai,Copper,Estate").
+                IF scenario = "boat" THEN DO:
+                    ui:Mode = DominionMode:Details.
+                    ui:ReturnMode = DominionMode:Table.
+                END.
+            END.
+        END.
         WHEN "naming" THEN DO:
             ui:Mode = DominionMode:Setup.
             ui:EditingName = TRUE.

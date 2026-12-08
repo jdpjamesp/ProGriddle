@@ -114,6 +114,35 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         GET.
         SET.
 
+    /* The card set aside for the Riverboats, unknown without one. It never moves. */
+    DEFINE PUBLIC PROPERTY BoatCard AS INTEGER NO-UNDO INITIAL ?
+        GET.
+        SET.
+
+    /* What a game asks to be dealt instead of drawing it: the Prophecy, and the Riverboats' card. Unknown to draw. */
+    DEFINE PUBLIC PROPERTY WantedProphecy AS INTEGER NO-UNDO INITIAL ?
+        GET.
+        SET.
+
+    DEFINE PUBLIC PROPERTY WantedBoat AS INTEGER NO-UNDO INITIAL ?
+        GET.
+        SET.
+
+    /* Plays of the set aside card still to be made at the start of this turn. */
+    DEFINE PUBLIC PROPERTY BoatPlays AS INTEGER NO-UNDO
+        GET.
+        SET.
+
+    /* Cards still to be played at the start of this turn (Rapid Expansion), the next one at the bottom. */
+    DEFINE PUBLIC PROPERTY Arriving AS CardZone NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* Daimyos waiting for the next Action that is not a Command. */
+    DEFINE PUBLIC PROPERTY Daimyos AS INTEGER NO-UNDO
+        GET.
+        SET.
+
     DEFINE PUBLIC PROPERTY GameLog AS DominionLog NO-UNDO
         GET.
         PRIVATE SET.
@@ -135,6 +164,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         Aside = NEW CardZone().
         Replays = NEW CardZone().
         Deferred = NEW CardZone().
+        Arriving = NEW CardZone().
         GameLog = NEW DominionLog().
         Events = NEW DominionEvents().
     END CONSTRUCTOR.
@@ -323,6 +353,14 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
     END METHOD.
 
     /* What follows from any card gained. */
+    /* Where a gained card goes: where the card gaining it says, unless the Prophecy says otherwise. */
+    METHOD PRIVATE CardZone Landing(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER, INPUT poUsual AS CardZone):
+        IF ProphecyActive(ProphecyKind:RapidExpansion) AND (CardInfo:IsAction(piCard) OR CardInfo:IsTreasure(piCard)) THEN
+            RETURN PlayerAt(piSeat):Coming.
+        IF ProphecyActive(ProphecyKind:Progress) THEN RETURN PlayerAt(piSeat):Deck.
+        RETURN poUsual.
+    END METHOD.
+
     METHOD PRIVATE VOID AfterGain(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
         IF piSeat = ActiveSeat AND Phase = TurnPhase:Buying AND NOT Cleaning THEN GainedInBuy = TRUE.
         IF ProphecyActive(ProphecyKind:Bureaucracy) AND CostOf(piCard) + DebtOf(piCard) > 0 THEN GainCard(piSeat, INTEGER(CardKind:Copper)).
@@ -330,8 +368,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
 
     METHOD PUBLIC LOGICAL GainCard(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
         IF PileCount(piCard) < 1 THEN RETURN FALSE.
-        IF ProphecyActive(ProphecyKind:Progress) THEN PlayerAt(piSeat):Deck:AddCard(piCard).
-        ELSE PlayerAt(piSeat):Discard:AddCard(piCard).
+        Landing(piSeat, piCard, PlayerAt(piSeat):Discard):AddCard(piCard).
         TakeFromPile(piSeat, piCard).
         RETURN TRUE.
     END METHOD.
@@ -339,8 +376,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
     /* Takes a card from its pile and puts it in the seat's hand (for a card that gains to the hand). Returns false when the pile is empty. */
     METHOD PUBLIC LOGICAL GainToHand(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
         IF PileCount(piCard) < 1 THEN RETURN FALSE.
-        IF ProphecyActive(ProphecyKind:Progress) THEN PlayerAt(piSeat):Deck:AddCard(piCard).
-        ELSE PlayerAt(piSeat):Hand:AddCard(piCard).
+        Landing(piSeat, piCard, PlayerAt(piSeat):Hand):AddCard(piCard).
         TakeFromPile(piSeat, piCard).
         RETURN TRUE.
     END METHOD.
@@ -348,7 +384,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
     /* Takes a card from its pile and puts it on top of the seat's deck. Returns false when the pile is empty. */
     METHOD PUBLIC LOGICAL GainToDeck(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
         IF PileCount(piCard) < 1 THEN RETURN FALSE.
-        PlayerAt(piSeat):Deck:AddCard(piCard).
+        Landing(piSeat, piCard, PlayerAt(piSeat):Deck):AddCard(piCard).
         TakeFromPile(piSeat, piCard).
         RETURN TRUE.
     END METHOD.
@@ -385,8 +421,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
             IF TrashPile:CardAt(i) = piCard THEN
             DO:
                 TrashPile:TakeAt(i).
-                IF ProphecyActive(ProphecyKind:Progress) THEN PlayerAt(piSeat):Deck:AddCard(piCard).
-                ELSE PlayerAt(piSeat):Discard:AddCard(piCard).
+                Landing(piSeat, piCard, PlayerAt(piSeat):Discard):AddCard(piCard).
                 Events:Add(DominionDeed:Gained, piSeat, piCard, 0).
                 AfterGain(piSeat, piCard).
                 RETURN TRUE.

@@ -37,22 +37,61 @@ CLASS ProGriddle.Games.Dominion.DominionPlayer FINAL:
         GET.
         SET.
 
+    /* How many of the cards in play, from the bottom, were left there from earlier turns. */
+    DEFINE PUBLIC PROPERTY Held AS INTEGER NO-UNDO
+        GET.
+        SET.
+
+    /* The Coins the Samurai played so far give at the start of each turn. */
+    DEFINE PUBLIC PROPERTY Stipends AS INTEGER NO-UNDO
+        GET.
+        SET.
+
+    /* The plays the Riverboats owe at the start of the next turn. */
+    DEFINE PUBLIC PROPERTY BoatsDue AS INTEGER NO-UNDO
+        GET.
+        SET.
+
+    /* The cards in play that stay for good because they played a Samurai extra times, as card numbers. They are in Played. */
+    DEFINE PUBLIC PROPERTY Anchors AS CardZone NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* The same for one more turn only (they played a Riverboat extra times). */
+    DEFINE PUBLIC PROPERTY Lingering AS CardZone NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* The hand set aside by Biding Time, for the start of the next turn. */
+    DEFINE PUBLIC PROPERTY Bided AS CardZone NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* The cards gained under Rapid Expansion, to be played at the start of the next turn. */
+    DEFINE PUBLIC PROPERTY Coming AS CardZone NO-UNDO
+        GET.
+        PRIVATE SET.
+
     CONSTRUCTOR PUBLIC DominionPlayer(INPUT pcName AS CHARACTER):
         PlayerName = pcName.
         Deck = NEW CardZone().
         Hand = NEW CardZone().
         Discard = NEW CardZone().
         Played = NEW CardZone().
+        Anchors = NEW CardZone().
+        Lingering = NEW CardZone().
+        Bided = NEW CardZone().
+        Coming = NEW CardZone().
     END CONSTRUCTOR.
 
     /* How many of a card the player owns, wherever it is. */
     METHOD PUBLIC INTEGER OwnedCount(INPUT piCard AS INTEGER):
-        RETURN Deck:CountOf(piCard) + Hand:CountOf(piCard) + Discard:CountOf(piCard) + Played:CountOf(piCard).
+        RETURN Deck:CountOf(piCard) + Hand:CountOf(piCard) + Discard:CountOf(piCard) + Played:CountOf(piCard) + Bided:CountOf(piCard) + Coming:CountOf(piCard).
     END METHOD.
 
     /* How many cards the player owns in all. */
     METHOD PUBLIC INTEGER OwnedTotal():
-        RETURN Deck:Total + Hand:Total + Discard:Total + Played:Total.
+        RETURN Deck:Total + Hand:Total + Discard:Total + Played:Total + Bided:Total + Coming:Total.
     END METHOD.
 
 END CLASS.

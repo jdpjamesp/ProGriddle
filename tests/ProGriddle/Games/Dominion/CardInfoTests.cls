@@ -11,7 +11,7 @@ CLASS ProGriddle.Games.Dominion.CardInfoTests:
     @Test.
     METHOD PUBLIC VOID TheKingdomCardsAreTheOnesAfterTheSevenFixedOnes():
         Assert:Equals(7, CardInfo:FirstKingdom()).
-        Assert:Equals(52, CardInfo:LastKingdom()).
+        Assert:Equals(55, CardInfo:LastKingdom()).
         Assert:IsTrue(CardInfo:IsKingdomCard(INTEGER(CardKind:Cellar))).
         Assert:IsTrue(CardInfo:IsKingdomCard(INTEGER(CardKind:CouncilRoom))).
         Assert:IsFalse(CardInfo:IsKingdomCard(INTEGER(CardKind:Curse))).
@@ -105,6 +105,20 @@ CLASS ProGriddle.Games.Dominion.CardInfoTests:
         VAR INTEGER i.
         DO i = 0 TO CardInfo:LastKingdom():
             Assert:IsTrue(LinesFor(CardInfo:RulesText(i)) <= 6).
+        END.
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID NoLineOfAZoomCardRunsOffItsEdges():
+        VAR INTEGER card.
+        VAR INTEGER i.
+        VAR CHARACTER ruleLines.
+        DO card = 0 TO CardInfo:LastKingdom():
+            ruleLines = CardPainter:RulesLines(CardInfo:RulesText(card)).
+            Assert:IsTrue(NUM-ENTRIES(ruleLines, "|") <= 7).
+            DO i = 1 TO NUM-ENTRIES(ruleLines, "|"):
+                Assert:IsTrue(LENGTH(ENTRY(i, ruleLines, "|")) <= 20).
+            END.
         END.
     END METHOD.
 

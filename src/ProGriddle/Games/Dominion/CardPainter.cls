@@ -124,7 +124,7 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
             WHEN "REACTION" THEN RETURN DominionSprite:IconShield.
             WHEN "CURSE" THEN RETURN DominionSprite:IconSkull.
             /* until the art for the new types is drawn */
-            WHEN "SHADOW" OR WHEN "OMEN" THEN RETURN DominionSprite:IconScroll.
+            WHEN "SHADOW" OR WHEN "OMEN" OR WHEN "DURATION" OR WHEN "COMMAND" THEN RETURN DominionSprite:IconScroll.
             OTHERWISE UNDO, THROW NEW GridException("No icon for the type " + pcType).
         END CASE.
     END METHOD.
@@ -197,7 +197,7 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
         RETURN card.
     END METHOD.
 
-    /* The rules of the card as lines for the zoom card: a plus line (+1 Card) stays one line, any other paragraph is wrapped at 19 letters,
+    /* The rules of the card as lines for the zoom card: a short plus line (+1 Card) stays one line, any other paragraph is wrapped at 19 letters,
        and one empty line separates the plus lines from the rest. The lines are separated by a vertical bar and are in capitals. */
     METHOD PUBLIC STATIC CHARACTER RulesLines(INPUT pcRules AS CHARACTER):
         VAR INTEGER p.
@@ -211,7 +211,7 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
         VAR LOGICAL gapDone.
         DO p = 1 TO NUM-ENTRIES(pcRules, "|"):
             para = CAPS(ENTRY(p, pcRules, "|")).
-            IF para BEGINS "+" THEN
+            IF para BEGINS "+" AND LENGTH(para) <= 19 THEN
             DO:
                 ruleLines = ruleLines + (IF ruleLines = "" THEN "" ELSE "|") + para.
                 sawPlus = TRUE.
