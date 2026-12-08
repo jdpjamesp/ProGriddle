@@ -179,7 +179,7 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
         END.
         DO i = 1 TO world:SupplyTotal:
             card = world:SupplyCardAt(i).
-            IF (IF CardInfo:IsKingdomCard(card) THEN Inside(piX, piY, DominionLayout:KingdomX(i - 7), DominionLayout:KingdomY(i - 7), 56, 80)
+            IF (IF CardInfo:IsKingdomCard(card) THEN Inside(piX, piY, DominionLayout:KingdomX(world:KingdomPlaceOf(card)), DominionLayout:KingdomY(world:KingdomPlaceOf(card)), 56, 80)
                 ELSE Inside(piX, piY, DominionLayout:FixedX(card), DominionLayout:FixedY(card), 56, 80)) THEN
             DO:
                 piIndex = card.

@@ -1,4 +1,4 @@
-/* The turn: phases, playing actions and treasure, buying, the cleanup, the end of the game, and answering a question. */
+/* The turn: phases, playing actions and treasure, what a played card does, buying, the cleanup, the end of the game, and answering a question. */
 USING OpenEdge.Core.*.
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
@@ -253,6 +253,22 @@ CLASS ProGriddle.Games.Dominion.TurnTests:
         Assert:IsFalse(VALID-OBJECT(mWorld:Pending)).
         Assert:Equals(1, mWorld:PlayerAt(1):Discard:Total).
         Assert:Equals(INTEGER(CardKind:Gold), mWorld:PlayerAt(1):Hand:CardAt(2)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID PerformRunsAnActionsInstructionsWithoutSpendingAnAction():
+        DominionScene:Fill(mWorld:PlayerAt(1):Deck, "Copper,Copper,Copper").
+        mWorld:Actions = 1.
+        Turn:Perform(mWorld, INTEGER(CardKind:Smithy)).
+        Assert:Equals(3, mWorld:PlayerAt(1):Hand:Total).
+        Assert:Equals(1, mWorld:Actions).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID PerformGivesATreasuresCoins():
+        mWorld:Coins = 1.
+        Turn:Perform(mWorld, INTEGER(CardKind:Silver)).
+        Assert:Equals(3, mWorld:Coins).
     END METHOD.
 
 END CLASS.

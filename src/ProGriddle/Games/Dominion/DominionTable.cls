@@ -75,10 +75,10 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         VAR INTEGER count = world:PileCount(piCard).
         IF count = 0 THEN RETURN "empty".
         IF VALID-OBJECT(asked) AND asked:Kind = ChoiceKind:PickFromSupply AND mGame:IsHuman(asked:Seat) THEN
-            RETURN (IF CardInfo:Cost(piCard) <= asked:Allowance AND asked:Allows(piCard) THEN "afford" ELSE "grey").
+            RETURN (IF world:CostsUpTo(piCard, asked:Allowance) AND asked:Allows(piCard) THEN "afford" ELSE "grey").
         IF HumanPlays() AND world:Phase = TurnPhase:Buying THEN
         DO:
-            IF world:Buys > 0 AND CardInfo:Cost(piCard) <= world:Coins THEN RETURN "afford".
+            IF world:Buys > 0 AND world:CostsUpTo(piCard, world:Coins) THEN RETURN "afford".
             RETURN "dear".
         END.
         IF mUi:HoverTarget = DominionTarget:SupplyPile AND mUi:HoverIndex = piCard THEN RETURN "hover".
@@ -95,8 +95,8 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
             card = world:SupplyCardAt(place).
             IF CardInfo:IsKingdomCard(card) THEN
             DO:
-                pileX = DominionLayout:KingdomX(place - 7).
-                pileY = DominionLayout:KingdomY(place - 7).
+                pileX = DominionLayout:KingdomX(world:KingdomPlaceOf(card)).
+                pileY = DominionLayout:KingdomY(world:KingdomPlaceOf(card)).
             END.
             ELSE
             DO:

@@ -196,7 +196,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
         IF LENGTH(TRIM(mWanted)) = 0 THEN RETURN ?.
         DO i = 1 TO NUM-ENTRIES(mWanted):
             card = INTEGER(CardKind:GetEnum(TRIM(ENTRY(i, mWanted)))).
-            IF CardInfo:Cost(card) <= piCoins AND poWorld:PileCount(card) > 0
+            IF poWorld:CostsUpTo(card, piCoins) AND poWorld:PileCount(card) > 0
                AND poWorld:PlayerAt(poWorld:ActiveSeat):OwnedCount(card) < 1 THEN RETURN card.
         END.
         RETURN ?.
@@ -253,7 +253,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
     END METHOD.
 
     METHOD PRIVATE LOGICAL Gainable(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice, INPUT piCard AS INTEGER):
-        RETURN poWorld:PileCount(piCard) > 0 AND CardInfo:Cost(piCard) <= poAsked:Allowance AND poAsked:Allows(piCard).
+        RETURN poWorld:PileCount(piCard) > 0 AND poWorld:CostsUpTo(piCard, poAsked:Allowance) AND poAsked:Allows(piCard).
     END METHOD.
 
     /* The hand positions to give up: the fewest allowed, the worst cards first, and when more are allowed also any card worth no more than a victory card. */

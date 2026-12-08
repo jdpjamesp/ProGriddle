@@ -33,7 +33,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
     /* Plays again whatever a Throne Room is owed, as far as a question allows, then moves the action phase on to the buy phase when there is nothing left to do in it (no action left or no action card in hand). Does nothing while a question is waiting. */
     METHOD PUBLIC STATIC VOID Settle(INPUT poWorld AS DominionWorld):
         DO WHILE poWorld:Replays:Total > 0 AND NOT VALID-OBJECT(poWorld:Pending) AND NOT poWorld:GameOver:
-            CardCatalog:EffectFor(poWorld:Replays:TakeTop()):Play(poWorld).
+            Perform(poWorld, poWorld:Replays:TakeTop()).
         END.
         IF poWorld:GameOver OR VALID-OBJECT(poWorld:Pending) THEN RETURN.
         IF poWorld:Phase = TurnPhase:Acting AND (poWorld:Actions < 1 OR NOT HasActionInHand(poWorld)) THEN
@@ -54,8 +54,15 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         poWorld:Actions = poWorld:Actions - 1.
         poWorld:Say(who:PlayerName + " plays " + CardInfo:Title(card)).
         poWorld:Events:Add(DominionDeed:Played, poWorld:ActiveSeat, card, who:Played:Total).
-        CardCatalog:EffectFor(card):Play(poWorld).
+        Perform(poWorld, card).
         Settle(poWorld).
+    END METHOD.
+
+    /* Does what a card says, for the active player. Every play of a card comes through here (from the hand, again for a Throne Room, or by
+       a card that plays another), so that a rule about playing cards has one place to be. The card is already where it is played to. */
+    METHOD PUBLIC STATIC VOID Perform(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
+        IF CardInfo:IsTreasure(piCard) THEN poWorld:Coins = poWorld:Coins + CardInfo:Coins(piCard).
+        ELSE CardCatalog:EffectFor(piCard):Play(poWorld).
     END METHOD.
 
     /* Gives up the rest of the action phase and goes to the buy phase. */
@@ -74,8 +81,8 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         poWorld:Phase = TurnPhase:Buying.
         who:Hand:TakeAt(piPosition).
         who:Played:AddCard(card).
-        poWorld:Coins = poWorld:Coins + CardInfo:Coins(card).
         poWorld:Events:Add(DominionDeed:Played, poWorld:ActiveSeat, card, who:Played:Total).
+        Perform(poWorld, card).
     END METHOD.
 
     /* Plays every treasure in hand and returns the coins they brought. */
@@ -99,7 +106,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
     /* True when the active player may buy a card now: a buy left, the pile not empty, and the coins to pay for it. */
     METHOD PUBLIC STATIC LOGICAL CanBuy(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
         IF poWorld:GameOver OR VALID-OBJECT(poWorld:Pending) THEN RETURN FALSE.
-        RETURN poWorld:Buys > 0 AND poWorld:PileCount(piCard) > 0 AND CardInfo:Cost(piCard) <= poWorld:Coins.
+        RETURN poWorld:Buys > 0 AND poWorld:PileCount(piCard) > 0 AND poWorld:CostOf(piCard) <= poWorld:Coins.
     END METHOD.
 
     /* Buys a card: the coins and a buy are spent and the card goes to the discard pile. Buying ends the action phase. */
@@ -108,13 +115,13 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         Guard(poWorld).
         IF poWorld:Buys < 1 THEN UNDO, THROW NEW GridException("There are no buys left").
         IF poWorld:PileCount(piCard) < 1 THEN UNDO, THROW NEW GridException("There is no " + CardInfo:Title(piCard) + " left to buy").
-        IF CardInfo:Cost(piCard) > poWorld:Coins THEN
-            UNDO, THROW NEW GridException(CardInfo:Title(piCard) + " costs " + STRING(CardInfo:Cost(piCard)) + " and there are " + STRING(poWorld:Coins) + " coins").
+        IF poWorld:CostOf(piCard) > poWorld:Coins THEN
+            UNDO, THROW NEW GridException(CardInfo:Title(piCard) + " costs " + STRING(poWorld:CostOf(piCard)) + " and there are " + STRING(poWorld:Coins) + " coins").
         poWorld:Phase = TurnPhase:Buying.
         poWorld:GainCard(poWorld:ActiveSeat, piCard).
         poWorld:Events:Add(DominionDeed:Bought, poWorld:ActiveSeat, piCard, 0).
         poWorld:Buys = poWorld:Buys - 1.
-        poWorld:Coins = poWorld:Coins - CardInfo:Cost(piCard).
+        poWorld:Coins = poWorld:Coins - poWorld:CostOf(piCard).
         poWorld:Say(who:PlayerName + " buys " + CardInfo:Title(piCard)).
     END METHOD.
 

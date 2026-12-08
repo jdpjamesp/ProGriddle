@@ -376,7 +376,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         DO:
             IF NOT mUi:AskReady() THEN RETURN.
             IF world:PileCount(piCard) < 1 THEN Refuse("THAT PILE IS EMPTY").
-            ELSE IF CardInfo:Cost(piCard) > world:Pending:Allowance THEN Refuse(panelName + " COSTS TOO MUCH").
+            ELSE IF NOT world:CostsUpTo(piCard, world:Pending:Allowance) THEN Refuse(panelName + " COSTS TOO MUCH").
             ELSE IF NOT world:Pending:Allows(piCard) THEN Refuse("ONLY A TREASURE WILL DO").
             ELSE Answer(STRING(piCard)).
             RETURN.
@@ -386,7 +386,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         ELSE IF world:Phase = TurnPhase:Acting THEN Refuse("END ACTIONS BEFORE YOU BUY").
         ELSE IF world:Buys < 1 THEN Refuse("YOU HAVE NO BUYS LEFT").
         ELSE IF world:PileCount(piCard) < 1 THEN Refuse("THAT PILE IS EMPTY").
-        ELSE IF CardInfo:Cost(piCard) > world:Coins THEN Refuse(SUBSTITUTE("&1 COSTS &2, YOU HAVE &3", panelName, CardInfo:Cost(piCard), world:Coins)).
+        ELSE IF world:CostOf(piCard) > world:Coins THEN Refuse(SUBSTITUTE("&1 COSTS &2, YOU HAVE &3", panelName, world:CostOf(piCard), world:Coins)).
         ELSE Turn:Buy(world, piCard).
     END METHOD.
 

@@ -1,4 +1,4 @@
-/* The world: seats, the supply piles, gaining and drawing and trashing, the question slot and the log. */
+/* The world: seats, the supply piles and what their cards cost, gaining and drawing and trashing, the question slot and the log. */
 USING OpenEdge.Core.*.
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
@@ -230,6 +230,56 @@ CLASS ProGriddle.Games.Dominion.DominionWorldTests:
         Assert:Equals(1, mWorld:AttackCursor).
         Assert:IsTrue(mWorld:Phase = TurnPhase:Acting).
         Assert:Equals(1, mWorld:ActiveSeat).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID CostOfIsThePrintedCostAndNoCardSoFarCostsDebt():
+        Assert:Equals(6, mWorld:CostOf(INTEGER(CardKind:Gold))).
+        Assert:Equals(0, mWorld:DebtOf(INTEGER(CardKind:Gold))).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID CostsUpToAllowsACardAtOrUnderTheCoins():
+        Assert:IsTrue(mWorld:CostsUpTo(INTEGER(CardKind:Smithy), 4)).
+        Assert:IsTrue(mWorld:CostsUpTo(INTEGER(CardKind:Smithy), 5)).
+        Assert:IsFalse(mWorld:CostsUpTo(INTEGER(CardKind:Smithy), 3)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID ThereIsRoomForCardNumbersUpToNinetyNine():
+        mWorld:AddPile(99, 10).
+        Assert:Equals(10, mWorld:PileCount(99)).
+        Assert:IsTrue(mWorld:InSupply(99)).
+        Assert:IsFalse(mWorld:InSupply(100)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID KingdomPlacesCountOnlyTheKingdomPiles():
+        Assert:Equals(10, mWorld:KingdomTotal()).
+        Assert:Equals(INTEGER(CardKind:CouncilRoom), mWorld:KingdomCardAt(10)).
+        Assert:Equals(10, mWorld:KingdomPlaceOf(INTEGER(CardKind:CouncilRoom))).
+        Assert:Equals(0, mWorld:KingdomPlaceOf(INTEGER(CardKind:Copper))).
+        Assert:Equals(0, mWorld:KingdomPlaceOf(INTEGER(CardKind:Witch))).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID AnEleventhKingdomPileTakesTheEleventhPlace():
+        mWorld:AddPile(INTEGER(CardKind:Witch), 10).
+        Assert:Equals(11, mWorld:KingdomTotal()).
+        Assert:Equals(11, mWorld:KingdomPlaceOf(INTEGER(CardKind:Witch))).
+        Assert:Equals(INTEGER(CardKind:Witch), mWorld:KingdomCardAt(11)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID AKingdomPlaceWithNoPileThrows():
+        VAR LOGICAL refused.
+        DO ON ERROR UNDO, THROW:
+            mWorld:KingdomCardAt(11).
+            CATCH e AS GridException:
+                refused = TRUE.
+            END CATCH.
+        END.
+        Assert:IsTrue(refused).
     END METHOD.
 
 END CLASS.

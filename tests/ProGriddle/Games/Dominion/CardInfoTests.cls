@@ -156,4 +156,12 @@ CLASS ProGriddle.Games.Dominion.CardInfoTests:
         Assert:IsTrue(INDEX(CardInfo:RulesText(INTEGER(CardKind:Market)), "|") > 0).
     END METHOD.
 
+    @Test.
+    METHOD PUBLIC VOID NoneOfTheFirstCardsCostsDebt():
+        VAR INTEGER card.
+        DO card = INTEGER(CardKind:Copper) TO CardInfo:LastKingdom():
+            Assert:Equals(0, CardInfo:Debt(card)).
+        END.
+    END METHOD.
+
 END CLASS.

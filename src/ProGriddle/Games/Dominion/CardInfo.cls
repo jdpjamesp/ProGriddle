@@ -46,6 +46,11 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
         END CASE.
     END METHOD.
 
+    /* The Debt in the card's cost, 0 for most cards. */
+    METHOD PUBLIC STATIC INTEGER Debt(INPUT piCard AS INTEGER):
+        RETURN 0.
+    END METHOD.
+
     /* The main type, which decides the frame. */
     METHOD PUBLIC STATIC CardType TypeOf(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):

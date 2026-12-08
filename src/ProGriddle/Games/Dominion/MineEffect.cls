@@ -21,7 +21,7 @@ CLASS ProGriddle.Games.Dominion.MineEffect FINAL IMPLEMENTS ICardEffect:
             WHEN 1 THEN
             DO:
                 card = poWorld:TrashFromHand(poAsked:Seat, Picks:PickAt(pcPicks, 1)).
-                allowance = CardInfo:Cost(card) + 3.
+                allowance = poWorld:CostOf(card) + 3.
                 poWorld:Say(who + " trashes " + CardInfo:Title(card)).
                 IF NOT poWorld:AnyGainableOf(allowance, CardFilter:TreasureCards) THEN RETURN.
                 poWorld:Ask(ChoiceKind:PickFromSupply, poAsked:Seat, INTEGER(CardKind:Mine), 2, 1, 1, allowance, "GAIN A TREASURE COSTING UP TO " + STRING(allowance)).

@@ -334,13 +334,10 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
         RETURN made.
     END METHOD.
 
-    /* The place of a kingdom card from 1 to 10 in the supply, or unknown. */
+    /* The kingdom place of a card in the supply, 1 for a card that has no pile (so that a move still has somewhere to start). */
     METHOD PRIVATE INTEGER KingdomPlace(INPUT piCard AS INTEGER):
-        VAR INTEGER place.
-        DO place = 8 TO mGame:World:SupplyTotal:
-            IF mGame:World:SupplyCardAt(place) = piCard THEN RETURN place - 7.
-        END.
-        RETURN 1.
+        VAR INTEGER place = mGame:World:KingdomPlaceOf(piCard).
+        RETURN (IF place > 0 THEN place ELSE 1).
     END METHOD.
 
     METHOD PRIVATE INTEGER PileX(INPUT piCard AS INTEGER):

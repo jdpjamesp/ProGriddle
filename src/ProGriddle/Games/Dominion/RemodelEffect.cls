@@ -19,7 +19,7 @@ CLASS ProGriddle.Games.Dominion.RemodelEffect FINAL IMPLEMENTS ICardEffect:
             WHEN 1 THEN
             DO:
                 card = poWorld:TrashFromHand(poAsked:Seat, Picks:PickAt(pcPicks, 1)).
-                allowance = CardInfo:Cost(card) + 2.
+                allowance = poWorld:CostOf(card) + 2.
                 poWorld:Say(who + " trashes " + CardInfo:Title(card)).
                 IF poWorld:AnyGainable(allowance) THEN
                     poWorld:Ask(ChoiceKind:PickFromSupply, poAsked:Seat, INTEGER(CardKind:Remodel), 2, 1, 1, allowance, "GAIN A CARD COSTING UP TO " + STRING(allowance)).

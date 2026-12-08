@@ -11,9 +11,9 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
 
     VAR PRIVATE DominionPlayer[4] mPlayer.
     VAR PRIVATE INTEGER mPlayerCount.
-    VAR PRIVATE INTEGER[40] mSupplyCard.
-    VAR PRIVATE INTEGER[40] mPile.
-    VAR PRIVATE LOGICAL[40] mInSupply.
+    VAR PRIVATE INTEGER[100] mSupplyCard.
+    VAR PRIVATE INTEGER[100] mPile.
+    VAR PRIVATE LOGICAL[100] mInSupply.
 
     /* The random source for shuffles and any other chance. */
     DEFINE PUBLIC PROPERTY Dice AS IRandom NO-UNDO
@@ -168,11 +168,60 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         RETURN found.
     END METHOD.
 
+    /* What a card costs now, in coins. Every rule that prices or compares a card asks the world, because a rule in play can change it. */
+    METHOD PUBLIC INTEGER CostOf(INPUT piCard AS INTEGER):
+        RETURN CardInfo:Cost(piCard).
+    END METHOD.
+
+    /* The Debt in a card's cost. */
+    METHOD PUBLIC INTEGER DebtOf(INPUT piCard AS INTEGER):
+        RETURN CardInfo:Debt(piCard).
+    END METHOD.
+
+    /* True when the card costs "up to" piMaxCost coins: no more coins than that, and no Debt at all. */
+    METHOD PUBLIC LOGICAL CostsUpTo(INPUT piCard AS INTEGER, INPUT piMaxCost AS INTEGER):
+        RETURN DebtOf(piCard) = 0 AND CostOf(piCard) <= piMaxCost.
+    END METHOD.
+
+    /* The number of kingdom piles in the supply: ten, or more when a rule has added one. */
+    METHOD PUBLIC INTEGER KingdomTotal():
+        VAR INTEGER i.
+        VAR INTEGER found.
+        DO i = 1 TO SupplyTotal:
+            IF CardInfo:IsKingdomCard(mSupplyCard[i]) THEN found = found + 1.
+        END.
+        RETURN found.
+    END METHOD.
+
+    /* The card of the kingdom pile at a place (1 up to KingdomTotal), in the order the piles were added. */
+    METHOD PUBLIC INTEGER KingdomCardAt(INPUT piPlace AS INTEGER):
+        VAR INTEGER i.
+        VAR INTEGER found.
+        DO i = 1 TO SupplyTotal:
+            IF NOT CardInfo:IsKingdomCard(mSupplyCard[i]) THEN NEXT.
+            found = found + 1.
+            IF found = piPlace THEN RETURN mSupplyCard[i].
+        END.
+        UNDO, THROW NEW GridException("No kingdom pile at " + STRING(piPlace)).
+    END METHOD.
+
+    /* The kingdom place of a card's pile, 0 for a fixed pile or a card with no pile. */
+    METHOD PUBLIC INTEGER KingdomPlaceOf(INPUT piCard AS INTEGER):
+        VAR INTEGER i.
+        VAR INTEGER found.
+        DO i = 1 TO SupplyTotal:
+            IF NOT CardInfo:IsKingdomCard(mSupplyCard[i]) THEN NEXT.
+            found = found + 1.
+            IF mSupplyCard[i] = piCard THEN RETURN found.
+        END.
+        RETURN 0.
+    END METHOD.
+
     /* True when some pile has a card costing at most piMaxCost. */
     METHOD PUBLIC LOGICAL AnyGainable(INPUT piMaxCost AS INTEGER):
         VAR INTEGER i.
         DO i = 1 TO SupplyTotal:
-            IF mPile[mSupplyCard[i] + 1] > 0 AND CardInfo:Cost(mSupplyCard[i]) <= piMaxCost THEN RETURN TRUE.
+            IF mPile[mSupplyCard[i] + 1] > 0 AND CostsUpTo(mSupplyCard[i], piMaxCost) THEN RETURN TRUE.
         END.
         RETURN FALSE.
     END METHOD.
@@ -181,7 +230,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
     METHOD PUBLIC LOGICAL AnyGainableOf(INPUT piMaxCost AS INTEGER, INPUT poFilter AS CardFilter):
         VAR INTEGER i.
         DO i = 1 TO SupplyTotal:
-            IF mPile[mSupplyCard[i] + 1] > 0 AND CardInfo:Cost(mSupplyCard[i]) <= piMaxCost AND CardInfo:Matches(mSupplyCard[i], poFilter) THEN RETURN TRUE.
+            IF mPile[mSupplyCard[i] + 1] > 0 AND CostsUpTo(mSupplyCard[i], piMaxCost) AND CardInfo:Matches(mSupplyCard[i], poFilter) THEN RETURN TRUE.
         END.
         RETURN FALSE.
     END METHOD.

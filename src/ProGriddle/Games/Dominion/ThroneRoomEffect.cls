@@ -21,7 +21,7 @@ CLASS ProGriddle.Games.Dominion.ThroneRoomEffect FINAL IMPLEMENTS ICardEffect:
         poWorld:Say(who:PlayerName + " plays " + CardInfo:Title(card) + " twice").
         poWorld:Events:Add(DominionDeed:Played, poAsked:Seat, card, who:Played:Total).
         poWorld:Replays:AddCard(card).
-        CardCatalog:EffectFor(card):Play(poWorld).
+        Turn:Perform(poWorld, card).
     END METHOD.
 
 END CLASS.

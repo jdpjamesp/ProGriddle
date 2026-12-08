@@ -83,14 +83,14 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
 
     /* Any card it can pay for but a Curse, or nothing, all as likely. */
     METHOD PRIVATE INTEGER AnyAffordable(INPUT poWorld AS DominionWorld):
-        VAR INTEGER[40] found.
+        VAR INTEGER[100] found.
         VAR INTEGER howMany.
         VAR INTEGER i.
         VAR INTEGER card.
         VAR INTEGER pick.
         DO i = 1 TO poWorld:SupplyTotal:
             card = poWorld:SupplyCardAt(i).
-            IF card <> INTEGER(CardKind:Curse) AND poWorld:PileCount(card) > 0 AND CardInfo:Cost(card) <= poWorld:Coins THEN
+            IF card <> INTEGER(CardKind:Curse) AND poWorld:PileCount(card) > 0 AND poWorld:CostsUpTo(card, poWorld:Coins) THEN
             DO:
                 howMany = howMany + 1.
                 found[howMany] = card.
@@ -170,7 +170,7 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
         VAR INTEGER card.
         DO i = 1 TO NUM-ENTRIES(pcCards):
             card = INTEGER(CardKind:GetEnum(ENTRY(i, pcCards))).
-            IF poWorld:PileCount(card) > 0 AND CardInfo:Cost(card) <= poWorld:Coins THEN RETURN card.
+            IF poWorld:PileCount(card) > 0 AND poWorld:CostsUpTo(card, poWorld:Coins) THEN RETURN card.
         END.
         RETURN ?.
     END METHOD.
