@@ -1,5 +1,7 @@
 # Dominion
 
+![Dominion: your turn, with a Village and a Smithy in play](../../assets/screenshots/dominion.png)
+
 A deck building card game for you and one to three computer players, on an 800 x 480 pixel canvas in the designer's "Woodcut and Walnut" look (`docs/design/dominion-art.md`). Everyone starts with the same ten weak cards and buys better ones from a shared supply. When the game ends, whoever owns the most victory points wins. The card names are the published game's for now and are to be renamed before any publishing; the art is original.
 
 ## Playing it
