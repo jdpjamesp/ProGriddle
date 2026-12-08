@@ -182,4 +182,48 @@ CLASS ProGriddle.UI.Audio.WaveOutPlayerTests:
         Assert:Equals(0, mPlayer:BusyVoices()).
     END METHOD.
 
+    /* the voices of a player on a bank of 16 bit sound are opened for 16 bit sound, and it plays one through */
+    @Test.
+    METHOD PUBLIC VOID ASixteenBitBankPlays():
+        VAR SoundBank fine = NEW SoundBank().
+        VAR WaveOutPlayer finePlayer.
+        VAR MEMPTR mFile.
+        VAR CHARACTER path.
+        VAR INTEGER start.
+        path = SESSION:TEMP-DIRECTORY + "progriddle-player-test.wav".
+        SET-SIZE(mFile) = 44 + 8820.
+        PUT-STRING(mFile, 1, 4) = "RIFF".
+        PUT-LONG(mFile, 5) = 36 + 8820.
+        PUT-STRING(mFile, 9, 4) = "WAVE".
+        PUT-STRING(mFile, 13, 4) = "fmt ".
+        PUT-LONG(mFile, 17) = 16.
+        PUT-SHORT(mFile, 21) = 1.
+        PUT-SHORT(mFile, 23) = 1.
+        PUT-LONG(mFile, 25) = 44100.
+        PUT-LONG(mFile, 29) = 88200.
+        PUT-SHORT(mFile, 33) = 2.
+        PUT-SHORT(mFile, 35) = 16.
+        PUT-STRING(mFile, 37, 4) = "data".
+        PUT-LONG(mFile, 41) = 8820.
+        COPY-LOB FROM mFile TO FILE path.
+        fine:LoadWave(1, path).
+        finePlayer = NEW WaveOutPlayer(fine).
+        finePlayer:Volume = 0.
+        IF finePlayer:Working THEN
+        DO:
+            finePlayer:Play(1).
+            Assert:Equals(1, finePlayer:Played).
+            start = ETIME.
+            DO WHILE ETIME - start < 2000 AND finePlayer:BusyVoices() > 0:
+            END.
+            Assert:Equals(0, finePlayer:BusyVoices()).
+        END.
+        FINALLY:
+            SET-SIZE(mFile) = 0.
+            IF VALID-OBJECT(finePlayer) THEN finePlayer:Dispose().
+            fine:Dispose().
+            OS-DELETE VALUE(path).
+        END FINALLY.
+    END METHOD.
+
 END CLASS.

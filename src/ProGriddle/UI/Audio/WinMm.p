@@ -1,11 +1,12 @@
 /* The Windows sound calls (winmm.dll waveOut) for ProGriddle.UI.Audio.WaveOutPlayer. This is the one procedure file in the
    framework, because an EXTERNAL procedure cannot be declared inside a class: WaveOutPlayer runs this file PERSISTENT and calls
    the internal procedures below, which wrap the calls and do nothing else. It holds no game knowledge and no state but the wave
-   format, which FreeFormat releases before the player deletes the procedure. Every voice is one waveOut handle for 8 bit mono
-   sound; two buffers on one handle queue, so the player keeps a pool of voices to mix sounds. */
+   format, which FreeFormat releases before the player deletes the procedure. Every voice is one waveOut handle for mono
+   sound of 8 or 16 bits; two buffers on one handle queue, so the player keeps a pool of voices to mix sounds. */
 
 VAR MEMPTR mFormat.
 VAR INTEGER mRate.
+VAR INTEGER mBits.
 
 PROCEDURE waveOutOpen EXTERNAL "winmm.dll":
     DEFINE INPUT PARAMETER phwo AS MEMPTR.
@@ -54,25 +55,27 @@ PROCEDURE waveOutSetVolume EXTERNAL "winmm.dll":
     DEFINE RETURN PARAMETER rc AS LONG.
 END PROCEDURE.
 
-/* Opens a voice for 8 bit mono sound at piRate Hz on the default device. pRc 0 is good and pHandle is 0 otherwise. */
+/* Opens a voice for mono sound of piBits bits at piRate Hz on the default device. pRc 0 is good and pHandle is 0 otherwise. */
 PROCEDURE OpenVoice:
     DEFINE INPUT  PARAMETER piRate   AS INTEGER NO-UNDO.
+    DEFINE INPUT  PARAMETER piBits   AS INTEGER NO-UNDO.
     DEFINE OUTPUT PARAMETER pHandle  AS INT64   NO-UNDO.
     DEFINE OUTPUT PARAMETER pRc      AS INTEGER NO-UNDO.
     VAR MEMPTR mHandle.
     VAR INTEGER rc.
-    IF mRate <> piRate THEN DO:
-        /* a WAVEFORMATEX: format 1 (PCM), 1 channel, the rate, bytes a second, 1 byte a block, 8 bits, no extra */
+    IF mRate <> piRate OR mBits <> piBits THEN DO:
+        /* a WAVEFORMATEX: format 1 (PCM), 1 channel, the rate, bytes a second, bytes a block, bits, no extra */
         SET-SIZE(mFormat) = 0.
         SET-SIZE(mFormat) = 18.
         PUT-SHORT(mFormat, 1) = 1.
         PUT-SHORT(mFormat, 3) = 1.
         PUT-LONG(mFormat, 5) = piRate.
-        PUT-LONG(mFormat, 9) = piRate.
-        PUT-SHORT(mFormat, 13) = 1.
-        PUT-SHORT(mFormat, 15) = 8.
+        PUT-LONG(mFormat, 9) = INTEGER(piRate * piBits / 8).
+        PUT-SHORT(mFormat, 13) = INTEGER(piBits / 8).
+        PUT-SHORT(mFormat, 15) = piBits.
         PUT-SHORT(mFormat, 17) = 0.
         mRate = piRate.
+        mBits = piBits.
     END.
     SET-SIZE(mHandle) = 8.
     /* 4294967295 is WAVE_MAPPER, the default device */
@@ -141,4 +144,5 @@ END PROCEDURE.
 PROCEDURE FreeFormat:
     SET-SIZE(mFormat) = 0.
     mRate = 0.
+    mBits = 0.
 END PROCEDURE.

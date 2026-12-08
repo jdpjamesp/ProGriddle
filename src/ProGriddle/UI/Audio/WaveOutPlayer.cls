@@ -6,7 +6,8 @@
 
    If no voice can be opened (no sound card, a remote session) Working is false and every call is silent. The player borrows the
    bank and does not free it: Dispose the player first (it stops the sounds, which are read from the bank's memory), then the
-   bank. The headers are the player's memory and Dispose frees them, with a destructor as a safety net. */
+   bank. The voices are opened for the format the bank has when the player is built, so fill the bank first. The headers are the
+   player's memory and Dispose frees them, with a destructor as a safety net. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
 USING ProGriddle.Engine.*.
@@ -89,7 +90,7 @@ CLASS ProGriddle.UI.Audio.WaveOutPlayer FINAL IMPLEMENTS ISoundPlayer:
         mBank = poBank.
         RUN ProGriddle/UI/Audio/WinMm.p PERSISTENT SET mWinMm.
         DO i = 1 TO {&VOICES}:
-            RUN OpenVoice IN mWinMm(ToneSynth:SampleRate(), OUTPUT voice, OUTPUT rc).
+            RUN OpenVoice IN mWinMm(mBank:SampleRate, mBank:SampleBits, OUTPUT voice, OUTPUT rc).
             IF rc <> 0 THEN LEAVE.
             mOpened = mOpened + 1.
             mHandle[mOpened] = voice.

@@ -1,5 +1,6 @@
 /* The sound bank: the made sounds of a game, kept by cue number (the integer of a cue enum, 1 to 64). Define makes a sound from
-   a recipe with ToneSynth and keeps it. A player reads a sound through PointerOf and SizeOf, so nothing is copied. The bank owns
+   a recipe with ToneSynth and keeps it, and LoadWave keeps the sound of a WAV file. All the sounds of a bank have one format (the
+   rate and the bits of SampleRate and SampleBits, set by the first sound), because a player opens its voices for one. A player reads a sound through PointerOf and SizeOf, so nothing is copied. The bank owns
    the memory: Dispose frees every sound (a destructor does it as a safety net), and the owner of the bank calls Dispose. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
@@ -18,8 +19,20 @@ CLASS ProGriddle.Engine.SoundBank FINAL:
         GET.
         PRIVATE SET.
 
+    /* The samples a second of the sounds held, ToneSynth's while there are none. */
+    DEFINE PUBLIC PROPERTY SampleRate AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* The bits of a sample of the sounds held, 8 or 16, and 8 while there are none. */
+    DEFINE PUBLIC PROPERTY SampleBits AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
+
     CONSTRUCTOR PUBLIC SoundBank():
         mSynth = NEW ToneSynth().
+        SampleRate = ToneSynth:SampleRate().
+        SampleBits = 8.
     END CONSTRUCTOR.
 
     DESTRUCTOR PUBLIC SoundBank():
@@ -33,12 +46,21 @@ CLASS ProGriddle.Engine.SoundBank FINAL:
         VAR MEMPTR mNew.
         IF piCue = ? OR piCue < 1 OR piCue > 64 THEN UNDO, THROW NEW GridException("A cue number is 1 to 64, not " + STRING(piCue)).
         mSynth:Make(pcRecipe, piVolume, OUTPUT mNew).
-        IF mHeld[piCue] THEN SET-SIZE(mData[piCue]) = 0.
-        ELSE ASSIGN
-            mHeld[piCue] = TRUE
-            Count = Count + 1.
-        SET-SIZE(mData[piCue]) = GET-SIZE(mNew).
-        COPY-LOB FROM mNew TO mData[piCue].
+        Keep(piCue, mNew, ToneSynth:SampleRate(), 8).
+        FINALLY:
+            SET-SIZE(mNew) = 0.
+        END FINALLY.
+    END METHOD.
+
+    /* Keeps the sound of a WAV file (see WaveFile) as cue piCue, replacing the one that was there. Throws GridException for a cue
+       outside 1 to 64, a file WaveFile refuses, or a format unlike that of the other sounds held (the old sound is kept then). */
+    METHOD PUBLIC VOID LoadWave(INPUT piCue AS INTEGER, INPUT pcPath AS CHARACTER):
+        VAR MEMPTR mNew.
+        VAR INTEGER rate.
+        VAR INTEGER depth.
+        IF piCue = ? OR piCue < 1 OR piCue > 64 THEN UNDO, THROW NEW GridException("A cue number is 1 to 64, not " + STRING(piCue)).
+        WaveFile:Read(pcPath, OUTPUT mNew, OUTPUT rate, OUTPUT depth).
+        Keep(piCue, mNew, rate, depth).
         FINALLY:
             SET-SIZE(mNew) = 0.
         END FINALLY.
@@ -50,7 +72,7 @@ CLASS ProGriddle.Engine.SoundBank FINAL:
         RETURN mHeld[piCue].
     END METHOD.
 
-    /* The number of samples (bytes) of a cue's sound. Throws GridException when there is none. */
+    /* The number of bytes of a cue's sound (one a sample at 8 bits, two at 16). Throws GridException when there is none. */
     METHOD PUBLIC INTEGER SizeOf(INPUT piCue AS INTEGER):
         MustHave(piCue).
         RETURN INTEGER(GET-SIZE(mData[piCue])).
@@ -70,6 +92,24 @@ CLASS ProGriddle.Engine.SoundBank FINAL:
             mHeld[i] = FALSE.
         END.
         Count = 0.
+        SampleRate = ToneSynth:SampleRate().
+        SampleBits = 8.
+    END METHOD.
+
+    /* Keeps a copy of a sound's samples. The first sound sets the bank's format, and so may one that replaces the only sound. */
+    METHOD PRIVATE VOID Keep(INPUT piCue AS INTEGER, INPUT pmSound AS MEMPTR, INPUT piRate AS INTEGER, INPUT piBits AS INTEGER):
+        VAR INTEGER others = Count.
+        IF mHeld[piCue] THEN others = others - 1.
+        IF others > 0 AND (piRate <> SampleRate OR piBits <> SampleBits) THEN
+            UNDO, THROW NEW GridException(SUBSTITUTE("The sounds of a bank have one format: &1 Hz &2 bit cannot join &3 Hz &4 bit", piRate, piBits, SampleRate, SampleBits)).
+        IF mHeld[piCue] THEN SET-SIZE(mData[piCue]) = 0.
+        ELSE ASSIGN
+            mHeld[piCue] = TRUE
+            Count = Count + 1.
+        SET-SIZE(mData[piCue]) = GET-SIZE(pmSound).
+        COPY-LOB FROM pmSound TO mData[piCue].
+        SampleRate = piRate.
+        SampleBits = piBits.
     END METHOD.
 
     METHOD PRIVATE VOID MustHave(INPUT piCue AS INTEGER):

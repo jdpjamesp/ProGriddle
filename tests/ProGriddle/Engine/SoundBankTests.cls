@@ -97,4 +97,68 @@ CLASS ProGriddle.Engine.SoundBankTests:
         Assert:Equals(0, mBank:Count).
     END METHOD.
 
+    /* A sound of piBytes bytes of silence in a WAV file. */
+    METHOD PRIVATE CHARACTER SilentWave(INPUT piRate AS INTEGER, INPUT piBytes AS INTEGER):
+        VAR MEMPTR mFile.
+        VAR CHARACTER path.
+        path = SESSION:TEMP-DIRECTORY + "progriddle-bank-test-" + STRING(piRate) + ".wav".
+        SET-SIZE(mFile) = 44 + piBytes.
+        PUT-STRING(mFile, 1, 4) = "RIFF".
+        PUT-LONG(mFile, 5) = 36 + piBytes.
+        PUT-STRING(mFile, 9, 4) = "WAVE".
+        PUT-STRING(mFile, 13, 4) = "fmt ".
+        PUT-LONG(mFile, 17) = 16.
+        PUT-SHORT(mFile, 21) = 1.
+        PUT-SHORT(mFile, 23) = 1.
+        PUT-LONG(mFile, 25) = piRate.
+        PUT-LONG(mFile, 29) = piRate * 2.
+        PUT-SHORT(mFile, 33) = 2.
+        PUT-SHORT(mFile, 35) = 16.
+        PUT-STRING(mFile, 37, 4) = "data".
+        PUT-LONG(mFile, 41) = piBytes.
+        COPY-LOB FROM mFile TO FILE path.
+        RETURN path.
+        FINALLY:
+            SET-SIZE(mFile) = 0.
+        END FINALLY.
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID AWaveFileSetsTheFormatOfTheBank():
+        Assert:Equals(11025, mBank:SampleRate).
+        Assert:Equals(8, mBank:SampleBits).
+        mBank:LoadWave(1, SilentWave(44100, 200)).
+        mBank:LoadWave(2, SilentWave(44100, 100)).
+        Assert:Equals(44100, mBank:SampleRate).
+        Assert:Equals(16, mBank:SampleBits).
+        Assert:Equals(200, mBank:SizeOf(1)).
+        Assert:Equals(2, mBank:Count).
+        mBank:Dispose().
+        Assert:Equals(11025, mBank:SampleRate).
+        Assert:Equals(8, mBank:SampleBits).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID SoundsOfTwoFormatsCannotShareABank():
+        VAR INTEGER thrown.
+        mBank:LoadWave(1, SilentWave(44100, 200)).
+        DO ON ERROR UNDO, THROW:
+            mBank:Define(2, "440:100", 80).
+            CATCH eDefine AS GridException:
+                thrown = thrown + 1.
+            END CATCH.
+        END.
+        DO ON ERROR UNDO, THROW:
+            mBank:LoadWave(1, SilentWave(22050, 100)).
+            mBank:LoadWave(2, SilentWave(44100, 100)).
+            CATCH eLoad AS GridException:
+                thrown = thrown + 1.
+            END CATCH.
+        END.
+        Assert:Equals(2, thrown).
+        /* the only sound of a bank may be replaced by one of another format */
+        Assert:Equals(22050, mBank:SampleRate).
+        Assert:Equals(1, mBank:Count).
+    END METHOD.
+
 END CLASS.

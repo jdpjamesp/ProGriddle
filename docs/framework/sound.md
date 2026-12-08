@@ -21,6 +21,7 @@ A game and its painter know nothing about sound. The pieces are:
 | Piece | What it does |
 |---|---|
 | `ToneSynth` | Turns a recipe into 8 bit unsigned mono sound at 11025 Hz in a `MEMPTR`, with integer maths only |
+| `WaveFile` | Reads the samples of a mono PCM WAV file of 8 or 16 bits, for sounds made ahead of time |
 | `SoundBank` | Keeps the made sounds by cue number (1 to 64) and frees their memory in `Dispose` |
 | `ISoundPlayer` | `Play(cue)`, `Muted`, `Volume` (0 to 100), `Working` and `Dispose`. Play never waits and never fails |
 | `NullSoundPlayer` | The silent player, the default |
@@ -50,6 +51,10 @@ A recipe that starts with `@` is made to loop: its first part does not rise and 
 `ms` is how long the part lasts (1 to 5000) and `decay` the percentage of its swing it loses by its end (0 to 100, 50 when left out). Every part rises over a few milliseconds from silence and falls back to it, so there is no click. The same recipe always gives the same bytes (the noise register starts from a fixed value). A recipe that cannot be read throws `GridException`.
 
 `"t523:60:30,t659:60:30,t784:110:70"` is three rising soft notes. The synthesiser uses whole numbers for the phase of the wave and the slide of the pitch, so it needs no division but one for the swing of each sample: about 3 ms for every 1000 samples (a second is 11025). Making all six sounds of Tetris at start up takes about 140 ms.
+
+## Sounds from files
+
+A game that wants better than the arcade voice makes its sounds ahead of time and loads them: `SoundBank:LoadWave(cue, path)` keeps the samples of a mono PCM WAV file of 8 or 16 bits. All the sounds of a bank have one format, because the player opens its voices for the bank's `SampleRate` and `SampleBits` when it is built, so fill the bank first. A recipe and a 16 bit file cannot share a bank. Put the files under `src` next to the game and find them with `SEARCH`, so they are found wherever the program is run from.
 
 ## The Windows player
 
@@ -93,7 +98,8 @@ Sounds that go on (the thrust, a saucer's hum) are not events but states, so the
 | Test class | What it proves |
 |---|---|
 | `ToneSynthTests` | The count and the size of the samples, silence at both ends, a square wave's two levels, volume, decay, slides that shorten or lengthen the cycle, a fixed pitch's cycle, the triangle, rests, noise, the same recipe giving the same bytes, bad recipes, the build time |
-| `SoundBankTests` | Defining, replacing, size and address, `Dispose` and refills, the errors |
+| `SoundBankTests` | Defining, replacing, size and address, `Dispose` and refills, the errors, the one format of a bank |
+| `WaveFileTests` | The samples and the format of a WAV file, other chunks passed over, the files refused |
 | `SoundPlayerTests` | The silent player and the recording double |
 | `SoundRendererTests` | Passing the picture on, playing the polled cues in order, one cue per priority group, polling while muted, the errors |
 | `SoundSettingsTests` | The saved settings on a player, the switch, the errors |
