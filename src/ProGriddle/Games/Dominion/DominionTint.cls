@@ -51,6 +51,11 @@ ENUM ProGriddle.Games.Dominion.DominionTint:
                 Eye
                 Cheek
                 White
+                Debt
+                DebtRim
+                DebtText
+                SunDisc
+                SunSpent
                 PicInk
                 PicPaper
                 PicSky

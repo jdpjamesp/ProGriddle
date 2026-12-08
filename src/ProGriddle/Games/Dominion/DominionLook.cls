@@ -70,6 +70,11 @@ CLASS ProGriddle.Games.Dominion.DominionLook FINAL:
             WHEN DominionTint:Eye THEN RETURN 0x1E1416.
             WHEN DominionTint:Cheek THEN RETURN 0xE8907A.
             WHEN DominionTint:White THEN RETURN 0xFFF8E6.
+            WHEN DominionTint:Debt THEN RETURN 0x3A1418.
+            WHEN DominionTint:DebtRim THEN RETURN 0xE0533F.
+            WHEN DominionTint:DebtText THEN RETURN 0xFFB8A0.
+            WHEN DominionTint:SunDisc THEN RETURN 0xFFF8E6.
+            WHEN DominionTint:SunSpent THEN RETURN 0x5A4440.
             WHEN DominionTint:PicInk THEN RETURN 0x2A1A1C.
             WHEN DominionTint:PicPaper THEN RETURN 0xF4E8CB.
             WHEN DominionTint:PicSky THEN RETURN 0xC9DDD8.
@@ -128,6 +133,12 @@ CLASS ProGriddle.Games.Dominion.DominionLook FINAL:
             WHEN DominionRow:Panel THEN RETURN (IF piTone = 1 THEN 0x5A4440 ELSE IF piTone = 2 THEN 0x46332F ELSE IF piTone = 3 THEN 0x362726 ELSE IF piTone = 4 THEN 0x281C1C ELSE 0x1A1213).
             WHEN DominionRow:Button THEN RETURN (IF piTone = 1 THEN 0xF4E8CB ELSE IF piTone = 2 THEN 0xE2CFA4 ELSE IF piTone = 3 THEN 0xC7AE7C ELSE IF piTone = 4 THEN 0x8E7650 ELSE 0x4A3A26).
             WHEN DominionRow:Lit THEN RETURN (IF piTone = 1 THEN 0xFFFBE0 ELSE IF piTone = 2 THEN 0xFFEB9A ELSE IF piTone = 3 THEN 0xFFD15C ELSE IF piTone = 4 THEN 0xD69A2C ELSE 0x7A4E14).
+            WHEN DominionRow:Duration THEN RETURN (IF piTone = 1 THEN 0xE6E0F5 ELSE IF piTone = 2 THEN 0xBCB0E0 ELSE IF piTone = 3 THEN 0x8E7DC2 ELSE IF piTone = 4 THEN 0x614F93 ELSE 0x342A55).
+            WHEN DominionRow:Shadow THEN RETURN (IF piTone = 1 THEN 0xC2D3D6 ELSE IF piTone = 2 THEN 0x81A1A8 ELSE IF piTone = 3 THEN 0x4F7079 ELSE IF piTone = 4 THEN 0x344C54 ELSE 0x1A282D).
+            WHEN DominionRow:Omen THEN RETURN (IF piTone = 1 THEN 0xFCE3EA ELSE IF piTone = 2 THEN 0xF0B2C3 ELSE IF piTone = 3 THEN 0xD9839C ELSE IF piTone = 4 THEN 0x9E546B ELSE 0x55283A).
+            WHEN DominionRow:Command THEN RETURN (IF piTone = 1 THEN 0xF0F9DA ELSE IF piTone = 2 THEN 0xCBEDA9 ELSE IF piTone = 3 THEN 0xA6DE7A ELSE IF piTone = 4 THEN 0x5E9C47 ELSE 0x2B4A22).
+            WHEN DominionRow:Event THEN RETURN (IF piTone = 1 THEN 0xE6F0EA ELSE IF piTone = 2 THEN 0xBFD6CB ELSE IF piTone = 3 THEN 0x93B4A6 ELSE IF piTone = 4 THEN 0x64837A ELSE 0x35473F).
+            WHEN DominionRow:Prophecy THEN RETURN (IF piTone = 1 THEN 0xCBCEEE ELSE IF piTone = 2 THEN 0x8F95D2 ELSE IF piTone = 3 THEN 0x5C62AA ELSE IF piTone = 4 THEN 0x3E4278 ELSE 0x212341).
             OTHERWISE UNDO, THROW NEW GridException("Dominion has no tone row " + STRING(poRow)).
         END CASE.
     END METHOD.

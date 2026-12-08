@@ -644,9 +644,14 @@ CARDS = [
 from pictures_later import later
 CARDS += later((sky, hills, interior))
 
+# Rising Sun: kept apart from CARDS so the classic game's lists, sheets and order do not change
+from pictures_rising_sun import rising, DEBT
+RS_KINGDOM, RS_EVENTS, RS_PROPHECIES = rising((sky, hills, interior))
+RISING = RS_KINGDOM + RS_EVENTS + RS_PROPHECIES
+
 
 def draw(kind, size):
-    for k, t, ty, c, f in CARDS:
+    for k, t, ty, c, f in CARDS + RISING:
         if k == kind:
             p = Pic(*size)
             f(p)

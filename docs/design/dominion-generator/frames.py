@@ -25,8 +25,33 @@ ZOOM = {
     'corner': 6,
 }
 
+# Rising Sun: the landscape cards (Events and Prophecies), table and zoom size. 'side' is the paper plate beside the picture
+# (cost and glance, or the Sun count), 'strip' a paper plate under the zoom picture (the Sun tokens, or how an Event is bought).
+LAND_TABLE = {
+    'w': 108, 'h': 60, 'border': 3, 'zoom': False,
+    'title': (3, 3, 102, 10),    # title 3 x 5, centred, row 6
+    'pic': (4, 14, 48, 28),      # Ink line on rows 13 and 42, columns 3 and 52
+    'body': (55, 14, 50, 28),    # the side plate: cost coin (or Debt) at (57, 16), glance in x 72 to 103
+    'band': (3, 46, 102, 10),    # icon at row 47, word at row 49
+    'foot': (1, 57, 106, 2),
+    'coin': (57, 16),
+    'corner': 3,
+}
+LAND_ZOOM = {
+    'w': 256, 'h': 136, 'border': 5, 'zoom': True,
+    'title': (5, 5, 246, 18),    # cost badge at (7, 6); title 3 x 5 at 2x centred in x 26 to 248, row 9
+    'pic': (8, 26, 112, 72),     # Ink line on rows 25 and 98, columns 7 and 120
+    'body': (123, 25, 128, 91),  # the rules: 9 lines of 5 x 7, 20 letters a line, first line row 28, pitch 9
+    'strip': (8, 101, 112, 15),  # under the picture: the Sun tokens (Prophecy) or BUY ONCE A TURN (Event)
+    'band': (5, 119, 246, 12),   # icons at row 121, type line at row 122
+    'foot': (1, 132, 254, 3),
+    'coin': (7, 6),
+    'corner': 6,
+}
+
 # the colour of the type word on the band: Ink on the light bands, Paper with a tone 5 drop shadow on the dark ones
-BAND_TEXT = {'Treasure': 'Ink', 'Victory': 'Paper', 'Action': 'Ink', 'Attack': 'Paper', 'Reaction': 'Ink', 'Curse': 'Ink'}
+BAND_TEXT = {'Treasure': 'Ink', 'Victory': 'Paper', 'Action': 'Ink', 'Attack': 'Paper', 'Reaction': 'Ink', 'Curse': 'Ink',
+             'Duration': 'Ink', 'Shadow': 'Paper', 'Omen': 'Ink', 'Command': 'Ink', 'Event': 'Ink', 'Prophecy': 'Paper'}
 
 TYPES = ['Treasure', 'Victory', 'Action', 'Attack', 'Reaction', 'Curse']
 SHAPE = {
@@ -37,12 +62,21 @@ SHAPE = {
     'Attack': ('square', 'saw', 'saw', 'square corners, a saw tooth foot, notched band ends'),
     'Reaction': ('round', 'point', 'wave', 'round corners, pointed band ends, a wave in the foot'),
     'Curse': ('bite', 'rag', 'crack', 'bitten corners, ragged band ends, a crack in the foot'),
+    # Rising Sun
+    'Duration': ('step', 'clip', 'hourglass', 'stepped corners, band ends clipped on a slant like a bookmark, a row of hourglasses in the foot'),
+    'Shadow': ('notch', 'fade', 'cloud', 'square notched corners, band ends that fade out in a checker, a row of low clouds in the foot'),
+    'Omen': ('round', 'bead', 'rays', 'round corners, a bead cut at each band end, short rays rising in the foot'),
+    'Command': ('square', 'step', 'chevron', 'square corners, stepped band ends, a row of chevrons in the foot'),
+    'Event': ('notch', 'flat', 'ticket', 'a landscape card: notched corners, flat band ends, a perforated foot like a ticket'),
+    'Prophecy': ('round', 'bead', 'stars', 'a landscape card: round corners, bead band ends, a row of stars in the foot'),
 }
+RS_TYPES = ['Duration', 'Shadow', 'Omen', 'Command', 'Event', 'Prophecy']
 
 
 def frame_type(types):
-    """The frame colour and shape of a card: the most specific type wins (Attack and Reaction over Action)."""
-    for t in ('Attack', 'Reaction', 'Curse', 'Victory', 'Treasure', 'Action'):
+    """The frame colour and shape of a card: the most specific type wins (Attack and Reaction over Action). Rising Sun adds:
+    Duration first (it stays on the table, so the frame must say so), then Attack, Reaction, Shadow, Omen, Command."""
+    for t in ('Event', 'Prophecy', 'Duration', 'Attack', 'Reaction', 'Shadow', 'Omen', 'Command', 'Curse', 'Victory', 'Treasure', 'Action'):
         if t in types:
             return t
     return 'Action'
@@ -66,6 +100,12 @@ def _corner_cut(style, r, i, j):
         bite = [3, 2, 2, 1, 1, 0] if r <= 3 else [6, 5, 5, 3, 3, 2, 2, 1, 0, 0]
         bite2 = [2, 1, 1, 0] if r <= 3 else [4, 4, 3, 2, 1, 1, 0]
         return (j < len(bite) and i < bite[j]) or (i < len(bite2) and j < bite2[i])
+    if style == 'step':
+        if r <= 3:
+            return (i < 1 and j < 3) or (j < 1 and i < 3)
+        return (i < 2 and j < 6) or (j < 2 and i < 6) or (i < 4 and j < 4)
+    if style == 'notch':
+        return i < r - 1 and j < r - 1
     return False
 
 
@@ -119,6 +159,14 @@ def _band(g, x, y, w, h, end, zoom):
                 cut = abs(t - mid) > (k + 1) * (mid / d)
             elif end == 'rag':
                 cut = ((j * 7 + k * 3) % 5) < 2 and k < d - 1
+            elif end == 'clip':
+                cut = k < (t / h) * d
+            elif end == 'fade':
+                cut = (j + k) % 2 == 0 and k < d - 1
+            elif end == 'bead':
+                cut = k == d - 2 and abs(t - mid) < mid * 0.55
+            elif end == 'step':
+                cut = (k < d // 2 + 1 and abs(t - mid) > mid * 0.4) or (k == 0)
             if cut:
                 g[j][x + k] = '5'
                 g[j][x + w - 1 - k] = '5'
@@ -157,6 +205,36 @@ def _foot(g, x, y, w, h, pat, zoom):
                         yy = round((b + (d - b) * t) * (h - 1) / 4)
                         if v == yy:
                             ch = '5'
+            elif pat == 'hourglass':
+                m = u % (6 * s)
+                c = 6 * s // 2
+                vv = v - (h - 1) / 2.0
+                if abs(m - c + 0.5) <= abs(vv) * (1.6 if zoom else 1.2) + 0.2 and abs(vv) <= (h - 1) / 2.0 and m > 0:
+                    ch = '4'
+                if abs(vv) >= (h - 1) / 2.0 - 0.01 and 1 <= m <= 2 * c - 1:
+                    ch = '5'
+            elif pat == 'cloud':
+                m = u % (8 * s)
+                arc = [2, 1, 0, 0, 1, 2, 3, 3][m // s] if h > 2 else [1, 0, 0, 0, 1, 1, 1, 1][m // s]
+                if v == min(h - 1, arc):
+                    ch = '2' if m // s in (2, 3) else '4'
+            elif pat == 'rays':
+                m = u % (4 * s)
+                if m < s and v >= (h - 1) // 2:
+                    ch = '2'
+                if m < s and v == h - 1:
+                    ch = '4'
+            elif pat == 'chevron':
+                m = u % (6 * s)
+                if v == abs(m // s - 3) * (h - 1) // 3 and m // s != 3:
+                    ch = '5'
+            elif pat == 'ticket':
+                if v == h // 2 and (u // s) % 3 == 0:
+                    ch = '5'
+            elif pat == 'stars':
+                m = u % (10 * s)
+                if (m < s and v == h // 2) or (v == h // 2 and s <= m < 2 * s and zoom) or (m == s and abs(v - h // 2) == 1):
+                    ch = '1'
             if ch:
                 g[j][i] = ch
 
@@ -164,7 +242,7 @@ def _foot(g, x, y, w, h, pat, zoom):
 def card_frame(t, geo):
     """A whole card frame of type t (or 'Back' for a plain back pattern is separate) at geometry geo."""
     w, h = geo['w'], geo['h']
-    zoom = w > 60
+    zoom = geo.get('zoom', w > 60)
     corner, end, foot, _ = SHAPE[t]
     g = _blank(w, h, '3')
     # the frame tones: light top left, shade bottom right (a two pixel bevel on the zoom card)
@@ -192,8 +270,11 @@ def card_frame(t, geo):
     _rect(g, x, y, pw, ph, '.')
     x, y, pw, ph = geo['body']
     _plate(g, x, y, pw, ph)
+    if 'strip' in geo:
+        x, y, pw, ph = geo['strip']
+        _plate(g, x, y, pw, ph)
     # a tone 5 cut line round the plates (so the plates sit into the frame)
-    for key in ('title', 'body'):
+    for key in ('title', 'body') + (('strip',) if 'strip' in geo else ()):
         x, y, pw, ph = geo[key]
         for i in range(x - 1, x + pw + 1):
             if g[y - 1][i] not in 'A.':
@@ -299,6 +380,72 @@ def empty_slot(geo):
         if (j // 2) % 2 == 0:
             g[j][0] = 'A'
             g[j][w - 1] = 'A'
+    for (i, j) in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)):
+        g[j][i] = 'A'
+    return [''.join(r) for r in g]
+
+
+def card_back_shadow(geo):
+    """Rising Sun: the back of a Shadow card. Night instead of day: the field is the seat row's tone 5 with rows of tone 4 waves,
+    a frame of tone 3 cloud bars top and bottom, and a crescent moon medallion (tones 1 and 2) in place of the sun. It reads as a
+    different card from the back alone, in every seat row and in grey (it is much darker than the plain back)."""
+    import math
+    w, h = geo['w'], geo['h']
+    zoom = w > 60
+    g = _blank(w, h, '5')
+    for j in range(h):
+        for i in range(w):
+            if i == 0 or j == 0 or i == w - 1 or j == h - 1:
+                g[j][i] = 'A'
+            elif i <= 1 + zoom or j <= 1 + zoom:
+                g[j][i] = '3'
+            elif i >= w - 2 - zoom or j >= h - 2 - zoom:
+                g[j][i] = '4'
+    m = 4 if not zoom else 8
+    # the field: rows of waves, each a sine of tone 4
+    step = 5 if not zoom else 8
+    for j in range(m, h - m):
+        for i in range(m, w - m):
+            if i in (m, w - m - 1) or j in (m, h - m - 1):
+                g[j][i] = '3'
+                continue
+            row = (j - m) // step
+            yy = (j - m) % step
+            wave = int(round((math.sin((i + row * 3) * math.pi / (3 if not zoom else 5)) + 1) * (1 if not zoom else 1.5)))
+            if yy == wave:
+                g[j][i] = '4'
+    # cloud bars across the top and bottom of the field
+    for cy in (m + (6 if not zoom else 14), h - m - (7 if not zoom else 15)):
+        for i in range(m + 1, w - m - 1):
+            u = (i - m) % (14 if not zoom else 28)
+            top = 0 if u < (8 if not zoom else 16) else 1
+            for dy in range(top, 2 if not zoom else 4):
+                g[cy + dy][i] = '3'
+            g[cy + (2 if not zoom else 4)][i] = '4' if g[cy + (2 if not zoom else 4)][i] != '3' else '3'
+    # the medallion: a dark disc with a crescent moon and two stars
+    cx, cy = (w - 1) / 2.0, (h - 1) / 2.0
+    R = 9 if not zoom else 22
+    for j in range(h):
+        for i in range(w):
+            dx, dy = i - cx, j - cy
+            d = (dx * dx + dy * dy) ** 0.5
+            if R < d <= R + 1.0:
+                g[j][i] = 'A'
+            elif d <= R:
+                g[j][i] = '5'
+                d2 = ((dx - R * 0.42) ** 2 + (dy + R * 0.22) ** 2) ** 0.5
+                if d <= R * 0.72 and d2 > R * 0.6:
+                    g[j][i] = '1' if dx < -R * 0.2 and dy < 0 else '2'
+                elif d > R - 1.2:
+                    g[j][i] = '4'
+    for sx, sy in ((0.5, -0.45), (0.3, 0.5)):
+        i, j = int(round(cx + sx * R)), int(round(cy + sy * R))
+        g[j][i] = '1'
+        if zoom:
+            for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                g[j + b][i + a] = '2'
+    for (i, j) in ((0, 0), (1, 0), (0, 1), (w - 1, 0), (w - 2, 0), (w - 1, 1), (0, h - 1), (1, h - 1), (0, h - 2), (w - 1, h - 1), (w - 2, h - 1), (w - 1, h - 2)):
+        g[j][i] = '.'
     for (i, j) in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)):
         g[j][i] = 'A'
     return [''.join(r) for r in g]

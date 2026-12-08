@@ -2,6 +2,7 @@
 USING OpenEdge.Core.*.
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
+USING ProGriddle.Engine.*.
 USING ProGriddle.Games.Dominion.*.
 
 BLOCK-LEVEL ON ERROR UNDO, THROW.
@@ -9,8 +10,8 @@ BLOCK-LEVEL ON ERROR UNDO, THROW.
 CLASS ProGriddle.Games.Dominion.DominionArtTests:
 
     @Test.
-    METHOD PUBLIC VOID TheDesignHasAHundredAndTwentyFourSprites():
-        Assert:Equals(124, DominionArt:Count()).
+    METHOD PUBLIC VOID TheDesignHasTwoHundredAndSixtyTwoSprites():
+        Assert:Equals(262, DominionArt:Count()).
     END METHOD.
 
     @Test.
@@ -36,10 +37,17 @@ CLASS ProGriddle.Games.Dominion.DominionArtTests:
     @Test.
     METHOD PUBLIC VOID EverySpriteUnpacksToExactlyItsWidthTimesHeightCells():
         VAR INTEGER i.
+        VAR INTEGER firstRow.
+        VAR INTEGER cellTotal.
         VAR DominionSprite sprite.
+        /* a hundred rows at a time: the biggest sprites do not fit one CHARACTER */
         DO i = 0 TO DominionArt:Count() - 1:
             sprite = DominionSprite:GetEnum(i).
-            Assert:Equals(DominionArt:Width(sprite) * DominionArt:Height(sprite), LENGTH(DominionArt:Cells(sprite))).
+            cellTotal = 0.
+            DO firstRow = 0 TO DominionArt:Height(sprite) - 1 BY 100:
+                cellTotal = cellTotal + LENGTH(DominionArt:CellRows(sprite, firstRow, MINIMUM(DominionArt:Height(sprite) - firstRow, 100))).
+            END.
+            Assert:Equals(DominionArt:Width(sprite) * DominionArt:Height(sprite), cellTotal).
         END.
     END METHOD.
 
@@ -47,20 +55,34 @@ CLASS ProGriddle.Games.Dominion.DominionArtTests:
     METHOD PUBLIC VOID EveryFixedColourASpriteUsesIsInItsPalette():
         VAR INTEGER i.
         VAR INTEGER k.
+        VAR INTEGER firstRow.
         VAR CHARACTER cells.
         VAR CHARACTER cell.
         VAR CHARACTER palette.
         VAR DominionSprite sprite.
         DO i = 0 TO DominionArt:Count() - 1:
             sprite = DominionSprite:GetEnum(i).
-            cells = DominionArt:Cells(sprite).
             palette = DominionArt:Palette(sprite).
-            DO k = 1 TO LENGTH(cells):
-                cell = SUBSTRING(cells, k, 1).
-                IF cell <> "." AND INDEX("12345", cell) = 0 THEN
-                    IF INDEX(palette, cell + "=") = 0 THEN UNDO, THROW NEW GridException(STRING(sprite) + " uses " + cell + " with no colour").
+            DO firstRow = 0 TO DominionArt:Height(sprite) - 1 BY 100:
+                cells = DominionArt:CellRows(sprite, firstRow, MINIMUM(DominionArt:Height(sprite) - firstRow, 100)).
+                DO k = 1 TO LENGTH(cells):
+                    cell = SUBSTRING(cells, k, 1).
+                    IF cell <> "." AND INDEX("12345", cell) = 0 THEN
+                        IF INDEX(palette, cell + "=") = 0 THEN UNDO, THROW NEW GridException(STRING(sprite) + " uses " + cell + " with no colour").
+                END.
             END.
         END.
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TheBiggestSpritesAreReadAndBuiltABandAtATime():
+        VAR PixelBuffer made = SpriteBuffer:Build(DominionSprite:FrameEventLandZoom, DominionRow:Event).
+        VAR CHARACTER top = DominionArt:CellRows(DominionSprite:FrameEventLandZoom, 0, 2).
+        Assert:Equals(256, made:Width).
+        Assert:Equals(136, made:Height).
+        Assert:Equals(top, DominionArt:CellRows(DominionSprite:FrameEventLandZoom, 0, 1) + DominionArt:CellRows(DominionSprite:FrameEventLandZoom, 1, 1)).
+        Assert:Equals(DominionLook:Colour(DominionTint:Ink), made:ColourAt(128, 135)).
+        made:Dispose().
     END METHOD.
 
     @Test.

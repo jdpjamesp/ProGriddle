@@ -122,3 +122,55 @@ def colour_check(path, shots):
 def count_distinct():
     vals = set(v.upper() for v in NAMED.values())
     return len(vals)
+
+
+# ---------------------------------------------------------------------------------------------------- Rising Sun
+SIZES_RS_ALL = dict(SIZES)
+
+
+def validate_rs():
+    """The same checks for the Rising Sun additions: the new sprites (ui_rs.RS), the six new frames at both sizes, the two landscape
+    geometries, the Shadow back, and the 54 new pictures."""
+    import ui_rs as R
+    sizes = dict(SIZES, **R.SIZES_RS)
+    bad = []
+    for s in R.RS.values():
+        for ch in s.used():
+            if not ch.isdigit() and ch not in s.legend:
+                bad.append('%s: %s not in legend' % (s.name, ch))
+        if legend_count(s) > 16:
+            bad.append('%s: %d colours' % (s.name, legend_count(s)))
+        mw, mh = sizes[s.group]
+        if s.width > mw or s.height > mh:
+            bad.append('%s: %d x %d' % (s.name, s.width, s.height))
+    jobs = [(t, g) for t in ('Duration', 'Shadow', 'Omen', 'Command') for g in (F.TABLE, F.ZOOM)]
+    jobs += [(t, g) for t in ('Event', 'Prophecy') for g in (F.LAND_TABLE, F.LAND_ZOOM)]
+    for t, geo in jobs:
+        rows = F.card_frame(t, geo)
+        if len(rows) != geo['h'] or any(len(r) != geo['w'] for r in rows):
+            bad.append('frame %s wrong size' % t)
+        if not set(''.join(rows)) - set('.') <= set('12345ABCD'):
+            bad.append('frame %s: stray letters' % t)
+    for geo in (F.TABLE, F.ZOOM):
+        rows = F.card_back_shadow(geo)
+        if len(rows) != geo['h'] or any(len(r) != geo['w'] for r in rows):
+            bad.append('shadow back wrong size')
+    for c in P.RISING:
+        for size in (P.SMALL, P.LARGE):
+            rows = P.draw(c[0], size)
+            if len(rows) != size[1] or any(len(r) != size[0] for r in rows):
+                bad.append('picture %s wrong size' % c[0])
+            if set(''.join(rows)) - set(PIC_HEX):
+                bad.append('picture %s: stray letters' % c[0])
+    return bad
+
+
+PAIRS_RS = [
+    ('Ink', 'Duration 3'), ('Paper', 'Shadow 3'), ('Ink', 'Omen 3'), ('Ink', 'Command 3'), ('Ink', 'Event 3'),
+    ('Paper', 'Prophecy 3'), ('Debt Text', 'Debt'), ('Text Warn', 'Panel 2'), ('Paper', 'Omen 4'), ('Omen 2', 'Panel 2'),
+    ('Shadow 1', 'Mat'), ('Paper', 'Shadow 5'), ('Ink', 'Sun Disc'),
+]
+
+
+def contrasts_rs():
+    return [(a, b, contrast(C(a), C(b))) for a, b in PAIRS_RS]

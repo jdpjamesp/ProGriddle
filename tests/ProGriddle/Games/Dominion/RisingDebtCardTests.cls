@@ -192,11 +192,11 @@ CLASS ProGriddle.Games.Dominion.RisingDebtCardTests:
     END METHOD.
 
     @Test.
-    METHOD PUBLIC VOID TheNewCardsAreInTheRisingSunSetAndHaveNoPictureYet():
+    METHOD PUBLIC VOID TheNewCardsAreInTheRisingSunSetAndHaveTheirPictures():
         Assert:IsTrue(CardInfo:SetOf(INTEGER(CardKind:Copper)) = CardSet:BasicSet).
         Assert:IsTrue(CardInfo:SetOf(INTEGER(CardKind:Adventurer)) = CardSet:ClassicSet).
         Assert:IsTrue(CardInfo:SetOf(INTEGER(CardKind:Litter)) = CardSet:RisingSunSet).
-        Assert:IsFalse(CardPainter:HasPicture(INTEGER(CardKind:Litter))).
+        Assert:IsTrue(CardPainter:PictureSprite(INTEGER(CardKind:Litter), FALSE) = DominionSprite:PicLitterTable).
         Assert:IsTrue(CardInfo:HasInstructions(INTEGER(CardKind:Rice))).
         Assert:Equals("Imp. Envoy", CardInfo:ShortTitle(INTEGER(CardKind:ImperialEnvoy))).
         Assert:Equals(99, DominionRules:AnyCost()).

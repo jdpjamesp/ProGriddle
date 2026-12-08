@@ -33,6 +33,13 @@ TONE = {
     'Panel': ['5A4440', '46332F', '362726', '281C1C', '1A1213'],
     'Button': ['F4E8CB', 'E2CFA4', 'C7AE7C', '8E7650', '4A3A26'],
     'Lit': ['FFFBE0', 'FFEB9A', 'FFD15C', 'D69A2C', '7A4E14'],
+    # Rising Sun: six more rows, after the fifteen above so the existing row numbers do not move
+    'Duration': ['E6E0F5', 'BCB0E0', '8E7DC2', '614F93', '342A55'],
+    'Shadow': ['C2D3D6', '81A1A8', '4F7079', '344C54', '1A282D'],
+    'Omen': ['FCE3EA', 'F0B2C3', 'D9839C', '9E546B', '55283A'],
+    'Command': ['F0F9DA', 'CBEDA9', 'A6DE7A', '5E9C47', '2B4A22'],
+    'Event': ['E6F0EA', 'BFD6CB', '93B4A6', '64837A', '35473F'],
+    'Prophecy': ['CBCEEE', '8F95D2', '5C62AA', '3E4278', '212341'],
 }
 ROWS = list(TONE)
 TONE_NOTE = {
@@ -51,7 +58,14 @@ TONE_NOTE = {
     'Panel': 'panels and plates: dark walnut',
     'Button': 'buttons: a paper face with a brass shade',
     'Lit': 'the lamp light: playable glow, current turn, the lit phase, the selected tick',
+    'Duration': 'Rising Sun. duration frame: wisteria (Action - Duration and Action - Duration - Attack cards use this frame)',
+    'Shadow': 'Rising Sun. shadow frame: night river; also the Shadow mark on a deck',
+    'Omen': 'Rising Sun. omen frame: dawn rose; the Sun tokens; a Prophecy that is awake is drawn in this row',
+    'Command': 'Rising Sun. command frame: young bamboo',
+    'Event': 'Rising Sun. event frame (landscape): celadon',
+    'Prophecy': 'Rising Sun. prophecy frame (landscape) while it sleeps: night indigo',
 }
+RS_ROWS = ['Duration', 'Shadow', 'Omen', 'Command', 'Event', 'Prophecy']
 SEATS = ['Seat 1', 'Seat 2', 'Seat 3', 'Seat 4']
 
 # Single colours
@@ -105,6 +119,13 @@ SINGLE = [
         ('Hair 1', '5A3A24', 'hair, brown'), ('Hair 2', 'C9C2B4', 'hair, grey'), ('Hair 3', 'D98A3A', 'hair, ginger'),
         ('Hair 4', '2E2226', 'hair, black'),
         ('Eye', '1E1416', 'eyes'), ('Cheek', 'E8907A', 'cheeks'), ('White', 'FFF8E6', 'eye whites, glints'),
+    ]),
+    ('Rising Sun', [
+        ('Debt', '3A1418', 'the Debt diamond\'s face: deep oxblood'),
+        ('Debt Rim', 'E0533F', 'the Debt diamond\'s rim (= Danger: owing is the one thing that stops a buy)'),
+        ('Debt Text', 'FFB8A0', 'the Debt number and the light edge of the diamond'),
+        ('Sun Disc', 'FFF8E6', 'the rising sun on a Sun token (= Paper Light)'),
+        ('Sun Spent', '5A4440', 'a Sun token that is gone: its empty tile (= Panel 1)'),
     ]),
 ]
 NAMED = {}

@@ -102,7 +102,7 @@ CLASS ProGriddle.Games.Dominion.RisingShadowTests:
     METHOD PUBLIC VOID ACardReturnedToItsPileCanBeBoughtAgain():
         mWorld:ReturnToPile(INTEGER(CardKind:Ronin)).
         Assert:Equals(11, mWorld:PileCount(INTEGER(CardKind:Ronin))).
-        Assert:IsTrue(CardPainter:TypeIcon("SHADOW") = DominionSprite:IconScroll).
+        Assert:IsTrue(CardPainter:TypeIcon("SHADOW") = DominionSprite:IconMoon).
     END METHOD.
 
     @Test.

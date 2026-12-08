@@ -181,11 +181,36 @@ CLASS ProGriddle.Games.Dominion.CardPainterTests:
         Assert:IsTrue(CardPainter:FrameSprite(DominionRow:Attack, FALSE) = DominionSprite:FrameAttackTable).
         Assert:IsTrue(CardPainter:FrameSprite(DominionRow:Curse, TRUE) = DominionSprite:FrameCurseZoom).
         DO card = 0 TO CardInfo:LastKingdom():
-            IF NOT CardPainter:HasPicture(card) THEN NEXT.
             Assert:IsTrue(DominionArt:IsPicture(CardPainter:PictureSprite(card, TRUE))).
             Assert:Equals(112, DominionArt:Width(CardPainter:PictureSprite(card, TRUE))).
             Assert:Equals(48, DominionArt:Width(CardPainter:PictureSprite(card, FALSE))).
         END.
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TheRisingSunTypesHaveTheirOwnFramesAndIcons():
+        Assert:IsTrue(CardInfo:FrameRow(INTEGER(CardKind:Samurai)) = DominionRow:Duration).
+        Assert:IsTrue(CardInfo:FrameRow(INTEGER(CardKind:Ninja)) = DominionRow:Attack).
+        Assert:IsTrue(CardInfo:FrameRow(INTEGER(CardKind:Alley)) = DominionRow:Shadow).
+        Assert:IsTrue(CardInfo:FrameRow(INTEGER(CardKind:TeaHouse)) = DominionRow:Omen).
+        Assert:IsTrue(CardInfo:FrameRow(INTEGER(CardKind:Daimyo)) = DominionRow:Command).
+        Assert:IsTrue(CardPainter:FrameSprite(DominionRow:Duration, TRUE) = DominionSprite:FrameDurationZoom).
+        Assert:IsTrue(CardPainter:TypeIcon("DURATION") = DominionSprite:IconHourglass).
+        Assert:IsTrue(CardPainter:TypeIcon("SHADOW") = DominionSprite:IconMoon).
+        Assert:IsTrue(CardPainter:TypeIcon("OMEN") = DominionSprite:IconSun).
+        Assert:IsTrue(CardPainter:TypeIcon("COMMAND") = DominionSprite:IconFan).
+        Assert:IsTrue(CardPainter:TypeIcon("EVENT") = DominionSprite:IconTicket).
+        Assert:IsTrue(CardPainter:TypeIcon("PROPHECY") = DominionSprite:IconEye).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID ACardThatCostsOnlyDebtHasADiamondWhereTheCoinWouldBe():
+        VAR PixelBuffer owed = mPainter:TableCard(INTEGER(CardKind:Daimyo)).
+        VAR PixelBuffer diamond = SpriteBuffer:Build(DominionSprite:Debt13, ?).
+        Assert:Equals(diamond:ColourAt(6, 0), owed:ColourAt(11, 47)).
+        Assert:Equals(diamond:ColourAt(0, 6), owed:ColourAt(5, 53)).
+        owed:Dispose().
+        diamond:Dispose().
     END METHOD.
 
     @Test.

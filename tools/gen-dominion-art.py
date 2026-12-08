@@ -43,7 +43,7 @@ for l in span(r'### 2\.1 ', r'### 2\.2 '):
     if m and m.group(1) != 'Row':
         rows.append((pascal(m.group(1)), [m.group(i) for i in range(2, 7)]))
 row_names = [n for n, _ in rows]
-assert len(rows) == 15, len(rows)
+assert len(rows) == 21, len(rows)
 
 # ---------------------------------------------------------------- the single colours (section 2.2)
 singles = []   # (Name, hex)
@@ -128,7 +128,7 @@ while i < len(lines):
         sprites.append((RENAME.get(raw, pascal(raw)), w, h, ox, oy, pic, mapping, group))
         i = k
     i += 1
-assert len(sprites) == 124, len(sprites)
+assert len(sprites) == 262, len(sprites)
 assert len(set(s[0] for s in sprites)) == len(sprites), 'a sprite name is used twice'
 
 tints = names + sorted(extra.values())
@@ -296,8 +296,14 @@ A += '''            OTHERWISE UNDO, THROW NEW GridException("Dominion has no spr
         RETURN STRING(poSprite) BEGINS "Pic".
     END METHOD.
 
-    /* The cells of a sprite, Width times Height characters, unpacked: the tones are the digits 1 to 5. */
+    /* The cells of a sprite, Width times Height characters, unpacked: the tones are the digits 1 to 5. A CHARACTER holds no more than
+       about 32000, so the biggest sprites (the zoomed landscape frames) must be read a band of rows at a time with CellRows. */
     METHOD PUBLIC STATIC CHARACTER Cells(INPUT poSprite AS DominionSprite):
+        RETURN CellRows(poSprite, 0, Height(poSprite)).
+    END METHOD.
+
+    /* The cells of piRows rows of a sprite from row piFirst (the top row is 0). */
+    METHOD PUBLIC STATIC CHARACTER CellRows(INPUT poSprite AS DominionSprite, INPUT piFirst AS INTEGER, INPUT piRows AS INTEGER):
         VAR CHARACTER packed = (IF IsPicture(poSprite) THEN DominionPackedPictures:Packed(poSprite) ELSE DominionPackedFrames:Packed(poSprite)).
         VAR CHARACTER cells = "".
         VAR CHARACTER symbol.
@@ -306,7 +312,14 @@ A += '''            OTHERWISE UNDO, THROW NEW GridException("Dominion has no spr
         VAR INTEGER repeats.
         VAR INTEGER code.
         VAR INTEGER tone.
-        DO WHILE pos <= total:
+        VAR INTEGER passOver.
+        VAR INTEGER wanted.
+        VAR INTEGER passed.
+        IF piFirst < 0 OR piRows < 1 OR piFirst + piRows > Height(poSprite) THEN
+            UNDO, THROW NEW GridException(SUBSTITUTE("&1 has no rows &2 to &3", poSprite, piFirst, piFirst + piRows - 1)).
+        passOver = piFirst * Width(poSprite).
+        wanted = piRows * Width(poSprite).
+        DO WHILE pos <= total AND wanted > 0:
             symbol = SUBSTRING(packed, pos, 1).
             pos = pos + 1.
             repeats = 0.
@@ -317,6 +330,11 @@ A += '''            OTHERWISE UNDO, THROW NEW GridException("Dominion has no spr
                 pos = pos + 1.
             END.
             IF repeats = 0 THEN repeats = 1.
+            passed = MINIMUM(repeats, passOver).
+            passOver = passOver - passed.
+            repeats = MINIMUM(repeats - passed, wanted).
+            IF repeats = 0 THEN NEXT.
+            wanted = wanted - repeats.
             tone = INDEX("%s", symbol).
             cells = cells + FILL((IF tone > 0 THEN STRING(tone) ELSE symbol), repeats).
         END.

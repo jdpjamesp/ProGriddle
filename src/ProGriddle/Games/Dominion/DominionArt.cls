@@ -14,7 +14,7 @@ CLASS ProGriddle.Games.Dominion.DominionArt FINAL:
 
     /* How many sprites there are. */
     METHOD PUBLIC STATIC INTEGER Count():
-        RETURN 124.
+        RETURN 262.
     END METHOD.
 
     /* The width of a sprite in cells. */
@@ -144,6 +144,144 @@ CLASS ProGriddle.Games.Dominion.DominionArt FINAL:
             WHEN DominionSprite:FaceCautiousThink THEN RETURN 24.
             WHEN DominionSprite:FaceScheming THEN RETURN 24.
             WHEN DominionSprite:FaceSchemingThink THEN RETURN 24.
+            WHEN DominionSprite:FrameDurationTable THEN RETURN 56.
+            WHEN DominionSprite:FrameShadowTable THEN RETURN 56.
+            WHEN DominionSprite:FrameOmenTable THEN RETURN 56.
+            WHEN DominionSprite:FrameCommandTable THEN RETURN 56.
+            WHEN DominionSprite:FrameDurationZoom THEN RETURN 128.
+            WHEN DominionSprite:FrameShadowZoom THEN RETURN 128.
+            WHEN DominionSprite:FrameOmenZoom THEN RETURN 128.
+            WHEN DominionSprite:FrameCommandZoom THEN RETURN 128.
+            WHEN DominionSprite:FrameEventLandTable THEN RETURN 108.
+            WHEN DominionSprite:FrameEventLandZoom THEN RETURN 256.
+            WHEN DominionSprite:FrameProphecyLandTable THEN RETURN 108.
+            WHEN DominionSprite:FrameProphecyLandZoom THEN RETURN 256.
+            WHEN DominionSprite:BackShadowTable THEN RETURN 56.
+            WHEN DominionSprite:BackShadowZoom THEN RETURN 128.
+            WHEN DominionSprite:PicAlleyZoom THEN RETURN 112.
+            WHEN DominionSprite:PicAlleyTable THEN RETURN 48.
+            WHEN DominionSprite:PicAristocratZoom THEN RETURN 112.
+            WHEN DominionSprite:PicAristocratTable THEN RETURN 48.
+            WHEN DominionSprite:PicArtistZoom THEN RETURN 112.
+            WHEN DominionSprite:PicArtistTable THEN RETURN 48.
+            WHEN DominionSprite:PicChangeZoom THEN RETURN 112.
+            WHEN DominionSprite:PicChangeTable THEN RETURN 48.
+            WHEN DominionSprite:PicCraftsmanZoom THEN RETURN 112.
+            WHEN DominionSprite:PicCraftsmanTable THEN RETURN 48.
+            WHEN DominionSprite:PicDaimyoZoom THEN RETURN 112.
+            WHEN DominionSprite:PicDaimyoTable THEN RETURN 48.
+            WHEN DominionSprite:PicFishmongerZoom THEN RETURN 112.
+            WHEN DominionSprite:PicFishmongerTable THEN RETURN 48.
+            WHEN DominionSprite:PicGoldmineZoom THEN RETURN 112.
+            WHEN DominionSprite:PicGoldmineTable THEN RETURN 48.
+            WHEN DominionSprite:PicImperialenvoyZoom THEN RETURN 112.
+            WHEN DominionSprite:PicImperialenvoyTable THEN RETURN 48.
+            WHEN DominionSprite:PicKitsuneZoom THEN RETURN 112.
+            WHEN DominionSprite:PicKitsuneTable THEN RETURN 48.
+            WHEN DominionSprite:PicLitterZoom THEN RETURN 112.
+            WHEN DominionSprite:PicLitterTable THEN RETURN 48.
+            WHEN DominionSprite:PicMountainshrineZoom THEN RETURN 112.
+            WHEN DominionSprite:PicMountainshrineTable THEN RETURN 48.
+            WHEN DominionSprite:PicNinjaZoom THEN RETURN 112.
+            WHEN DominionSprite:PicNinjaTable THEN RETURN 48.
+            WHEN DominionSprite:PicPoetZoom THEN RETURN 112.
+            WHEN DominionSprite:PicPoetTable THEN RETURN 48.
+            WHEN DominionSprite:PicRiceZoom THEN RETURN 112.
+            WHEN DominionSprite:PicRiceTable THEN RETURN 48.
+            WHEN DominionSprite:PicRicebrokerZoom THEN RETURN 112.
+            WHEN DominionSprite:PicRicebrokerTable THEN RETURN 48.
+            WHEN DominionSprite:PicRivershrineZoom THEN RETURN 112.
+            WHEN DominionSprite:PicRivershrineTable THEN RETURN 48.
+            WHEN DominionSprite:PicRiverboatZoom THEN RETURN 112.
+            WHEN DominionSprite:PicRiverboatTable THEN RETURN 48.
+            WHEN DominionSprite:PicRoninZoom THEN RETURN 112.
+            WHEN DominionSprite:PicRoninTable THEN RETURN 48.
+            WHEN DominionSprite:PicRootcellarZoom THEN RETURN 112.
+            WHEN DominionSprite:PicRootcellarTable THEN RETURN 48.
+            WHEN DominionSprite:PicRusticvillageZoom THEN RETURN 112.
+            WHEN DominionSprite:PicRusticvillageTable THEN RETURN 48.
+            WHEN DominionSprite:PicSamuraiZoom THEN RETURN 112.
+            WHEN DominionSprite:PicSamuraiTable THEN RETURN 48.
+            WHEN DominionSprite:PicSnakewitchZoom THEN RETURN 112.
+            WHEN DominionSprite:PicSnakewitchTable THEN RETURN 48.
+            WHEN DominionSprite:PicTanukiZoom THEN RETURN 112.
+            WHEN DominionSprite:PicTanukiTable THEN RETURN 48.
+            WHEN DominionSprite:PicTeahouseZoom THEN RETURN 112.
+            WHEN DominionSprite:PicTeahouseTable THEN RETURN 48.
+            WHEN DominionSprite:PicArtisanZoom THEN RETURN 112.
+            WHEN DominionSprite:PicArtisanTable THEN RETURN 48.
+            WHEN DominionSprite:PicHarbingerZoom THEN RETURN 112.
+            WHEN DominionSprite:PicHarbingerTable THEN RETURN 48.
+            WHEN DominionSprite:PicMerchantZoom THEN RETURN 112.
+            WHEN DominionSprite:PicMerchantTable THEN RETURN 48.
+            WHEN DominionSprite:PicPoacherZoom THEN RETURN 112.
+            WHEN DominionSprite:PicPoacherTable THEN RETURN 48.
+            WHEN DominionSprite:PicAmassZoom THEN RETURN 112.
+            WHEN DominionSprite:PicAmassTable THEN RETURN 48.
+            WHEN DominionSprite:PicAsceticismZoom THEN RETURN 112.
+            WHEN DominionSprite:PicAsceticismTable THEN RETURN 48.
+            WHEN DominionSprite:PicContinueZoom THEN RETURN 112.
+            WHEN DominionSprite:PicContinueTable THEN RETURN 48.
+            WHEN DominionSprite:PicCreditZoom THEN RETURN 112.
+            WHEN DominionSprite:PicCreditTable THEN RETURN 48.
+            WHEN DominionSprite:PicForesightZoom THEN RETURN 112.
+            WHEN DominionSprite:PicForesightTable THEN RETURN 48.
+            WHEN DominionSprite:PicGatherZoom THEN RETURN 112.
+            WHEN DominionSprite:PicGatherTable THEN RETURN 48.
+            WHEN DominionSprite:PicKintsugiZoom THEN RETURN 112.
+            WHEN DominionSprite:PicKintsugiTable THEN RETURN 48.
+            WHEN DominionSprite:PicPracticeZoom THEN RETURN 112.
+            WHEN DominionSprite:PicPracticeTable THEN RETURN 48.
+            WHEN DominionSprite:PicReceivetributeZoom THEN RETURN 112.
+            WHEN DominionSprite:PicReceivetributeTable THEN RETURN 48.
+            WHEN DominionSprite:PicSeatradeZoom THEN RETURN 112.
+            WHEN DominionSprite:PicSeatradeTable THEN RETURN 48.
+            WHEN DominionSprite:PicApproachingarmyZoom THEN RETURN 112.
+            WHEN DominionSprite:PicApproachingarmyTable THEN RETURN 48.
+            WHEN DominionSprite:PicBidingtimeZoom THEN RETURN 112.
+            WHEN DominionSprite:PicBidingtimeTable THEN RETURN 48.
+            WHEN DominionSprite:PicBureaucracyZoom THEN RETURN 112.
+            WHEN DominionSprite:PicBureaucracyTable THEN RETURN 48.
+            WHEN DominionSprite:PicDivinewindZoom THEN RETURN 112.
+            WHEN DominionSprite:PicDivinewindTable THEN RETURN 48.
+            WHEN DominionSprite:PicEnlightenmentZoom THEN RETURN 112.
+            WHEN DominionSprite:PicEnlightenmentTable THEN RETURN 48.
+            WHEN DominionSprite:PicFlourishingtradeZoom THEN RETURN 112.
+            WHEN DominionSprite:PicFlourishingtradeTable THEN RETURN 48.
+            WHEN DominionSprite:PicGoodharvestZoom THEN RETURN 112.
+            WHEN DominionSprite:PicGoodharvestTable THEN RETURN 48.
+            WHEN DominionSprite:PicGreatleaderZoom THEN RETURN 112.
+            WHEN DominionSprite:PicGreatleaderTable THEN RETURN 48.
+            WHEN DominionSprite:PicGrowthZoom THEN RETURN 112.
+            WHEN DominionSprite:PicGrowthTable THEN RETURN 48.
+            WHEN DominionSprite:PicHarshwinterZoom THEN RETURN 112.
+            WHEN DominionSprite:PicHarshwinterTable THEN RETURN 48.
+            WHEN DominionSprite:PicKindemperorZoom THEN RETURN 112.
+            WHEN DominionSprite:PicKindemperorTable THEN RETURN 48.
+            WHEN DominionSprite:PicPanicZoom THEN RETURN 112.
+            WHEN DominionSprite:PicPanicTable THEN RETURN 48.
+            WHEN DominionSprite:PicProgressZoom THEN RETURN 112.
+            WHEN DominionSprite:PicProgressTable THEN RETURN 48.
+            WHEN DominionSprite:PicRapidexpansionZoom THEN RETURN 112.
+            WHEN DominionSprite:PicRapidexpansionTable THEN RETURN 48.
+            WHEN DominionSprite:PicSicknessZoom THEN RETURN 112.
+            WHEN DominionSprite:PicSicknessTable THEN RETURN 48.
+            WHEN DominionSprite:IconHourglass THEN RETURN 7.
+            WHEN DominionSprite:IconMoon THEN RETURN 7.
+            WHEN DominionSprite:IconSun THEN RETURN 7.
+            WHEN DominionSprite:IconFan THEN RETURN 7.
+            WHEN DominionSprite:IconTicket THEN RETURN 7.
+            WHEN DominionSprite:IconEye THEN RETURN 7.
+            WHEN DominionSprite:Debt13 THEN RETURN 13.
+            WHEN DominionSprite:Debt16 THEN RETURN 16.
+            WHEN DominionSprite:CntDebt1 THEN RETURN 12.
+            WHEN DominionSprite:CntDebt2 THEN RETURN 12.
+            WHEN DominionSprite:Debt9 THEN RETURN 9.
+            WHEN DominionSprite:TokDebt THEN RETURN 5.
+            WHEN DominionSprite:Owe THEN RETURN 9.
+            WHEN DominionSprite:Sun1 THEN RETURN 9.
+            WHEN DominionSprite:Sun0 THEN RETURN 9.
+            WHEN DominionSprite:SunPip THEN RETURN 5.
             OTHERWISE UNDO, THROW NEW GridException("Dominion has no sprite " + STRING(poSprite)).
         END CASE.
     END METHOD.
@@ -275,6 +413,144 @@ CLASS ProGriddle.Games.Dominion.DominionArt FINAL:
             WHEN DominionSprite:FaceCautiousThink THEN RETURN 24.
             WHEN DominionSprite:FaceScheming THEN RETURN 24.
             WHEN DominionSprite:FaceSchemingThink THEN RETURN 24.
+            WHEN DominionSprite:FrameDurationTable THEN RETURN 80.
+            WHEN DominionSprite:FrameShadowTable THEN RETURN 80.
+            WHEN DominionSprite:FrameOmenTable THEN RETURN 80.
+            WHEN DominionSprite:FrameCommandTable THEN RETURN 80.
+            WHEN DominionSprite:FrameDurationZoom THEN RETURN 176.
+            WHEN DominionSprite:FrameShadowZoom THEN RETURN 176.
+            WHEN DominionSprite:FrameOmenZoom THEN RETURN 176.
+            WHEN DominionSprite:FrameCommandZoom THEN RETURN 176.
+            WHEN DominionSprite:FrameEventLandTable THEN RETURN 60.
+            WHEN DominionSprite:FrameEventLandZoom THEN RETURN 136.
+            WHEN DominionSprite:FrameProphecyLandTable THEN RETURN 60.
+            WHEN DominionSprite:FrameProphecyLandZoom THEN RETURN 136.
+            WHEN DominionSprite:BackShadowTable THEN RETURN 80.
+            WHEN DominionSprite:BackShadowZoom THEN RETURN 176.
+            WHEN DominionSprite:PicAlleyZoom THEN RETURN 72.
+            WHEN DominionSprite:PicAlleyTable THEN RETURN 28.
+            WHEN DominionSprite:PicAristocratZoom THEN RETURN 72.
+            WHEN DominionSprite:PicAristocratTable THEN RETURN 28.
+            WHEN DominionSprite:PicArtistZoom THEN RETURN 72.
+            WHEN DominionSprite:PicArtistTable THEN RETURN 28.
+            WHEN DominionSprite:PicChangeZoom THEN RETURN 72.
+            WHEN DominionSprite:PicChangeTable THEN RETURN 28.
+            WHEN DominionSprite:PicCraftsmanZoom THEN RETURN 72.
+            WHEN DominionSprite:PicCraftsmanTable THEN RETURN 28.
+            WHEN DominionSprite:PicDaimyoZoom THEN RETURN 72.
+            WHEN DominionSprite:PicDaimyoTable THEN RETURN 28.
+            WHEN DominionSprite:PicFishmongerZoom THEN RETURN 72.
+            WHEN DominionSprite:PicFishmongerTable THEN RETURN 28.
+            WHEN DominionSprite:PicGoldmineZoom THEN RETURN 72.
+            WHEN DominionSprite:PicGoldmineTable THEN RETURN 28.
+            WHEN DominionSprite:PicImperialenvoyZoom THEN RETURN 72.
+            WHEN DominionSprite:PicImperialenvoyTable THEN RETURN 28.
+            WHEN DominionSprite:PicKitsuneZoom THEN RETURN 72.
+            WHEN DominionSprite:PicKitsuneTable THEN RETURN 28.
+            WHEN DominionSprite:PicLitterZoom THEN RETURN 72.
+            WHEN DominionSprite:PicLitterTable THEN RETURN 28.
+            WHEN DominionSprite:PicMountainshrineZoom THEN RETURN 72.
+            WHEN DominionSprite:PicMountainshrineTable THEN RETURN 28.
+            WHEN DominionSprite:PicNinjaZoom THEN RETURN 72.
+            WHEN DominionSprite:PicNinjaTable THEN RETURN 28.
+            WHEN DominionSprite:PicPoetZoom THEN RETURN 72.
+            WHEN DominionSprite:PicPoetTable THEN RETURN 28.
+            WHEN DominionSprite:PicRiceZoom THEN RETURN 72.
+            WHEN DominionSprite:PicRiceTable THEN RETURN 28.
+            WHEN DominionSprite:PicRicebrokerZoom THEN RETURN 72.
+            WHEN DominionSprite:PicRicebrokerTable THEN RETURN 28.
+            WHEN DominionSprite:PicRivershrineZoom THEN RETURN 72.
+            WHEN DominionSprite:PicRivershrineTable THEN RETURN 28.
+            WHEN DominionSprite:PicRiverboatZoom THEN RETURN 72.
+            WHEN DominionSprite:PicRiverboatTable THEN RETURN 28.
+            WHEN DominionSprite:PicRoninZoom THEN RETURN 72.
+            WHEN DominionSprite:PicRoninTable THEN RETURN 28.
+            WHEN DominionSprite:PicRootcellarZoom THEN RETURN 72.
+            WHEN DominionSprite:PicRootcellarTable THEN RETURN 28.
+            WHEN DominionSprite:PicRusticvillageZoom THEN RETURN 72.
+            WHEN DominionSprite:PicRusticvillageTable THEN RETURN 28.
+            WHEN DominionSprite:PicSamuraiZoom THEN RETURN 72.
+            WHEN DominionSprite:PicSamuraiTable THEN RETURN 28.
+            WHEN DominionSprite:PicSnakewitchZoom THEN RETURN 72.
+            WHEN DominionSprite:PicSnakewitchTable THEN RETURN 28.
+            WHEN DominionSprite:PicTanukiZoom THEN RETURN 72.
+            WHEN DominionSprite:PicTanukiTable THEN RETURN 28.
+            WHEN DominionSprite:PicTeahouseZoom THEN RETURN 72.
+            WHEN DominionSprite:PicTeahouseTable THEN RETURN 28.
+            WHEN DominionSprite:PicArtisanZoom THEN RETURN 72.
+            WHEN DominionSprite:PicArtisanTable THEN RETURN 28.
+            WHEN DominionSprite:PicHarbingerZoom THEN RETURN 72.
+            WHEN DominionSprite:PicHarbingerTable THEN RETURN 28.
+            WHEN DominionSprite:PicMerchantZoom THEN RETURN 72.
+            WHEN DominionSprite:PicMerchantTable THEN RETURN 28.
+            WHEN DominionSprite:PicPoacherZoom THEN RETURN 72.
+            WHEN DominionSprite:PicPoacherTable THEN RETURN 28.
+            WHEN DominionSprite:PicAmassZoom THEN RETURN 72.
+            WHEN DominionSprite:PicAmassTable THEN RETURN 28.
+            WHEN DominionSprite:PicAsceticismZoom THEN RETURN 72.
+            WHEN DominionSprite:PicAsceticismTable THEN RETURN 28.
+            WHEN DominionSprite:PicContinueZoom THEN RETURN 72.
+            WHEN DominionSprite:PicContinueTable THEN RETURN 28.
+            WHEN DominionSprite:PicCreditZoom THEN RETURN 72.
+            WHEN DominionSprite:PicCreditTable THEN RETURN 28.
+            WHEN DominionSprite:PicForesightZoom THEN RETURN 72.
+            WHEN DominionSprite:PicForesightTable THEN RETURN 28.
+            WHEN DominionSprite:PicGatherZoom THEN RETURN 72.
+            WHEN DominionSprite:PicGatherTable THEN RETURN 28.
+            WHEN DominionSprite:PicKintsugiZoom THEN RETURN 72.
+            WHEN DominionSprite:PicKintsugiTable THEN RETURN 28.
+            WHEN DominionSprite:PicPracticeZoom THEN RETURN 72.
+            WHEN DominionSprite:PicPracticeTable THEN RETURN 28.
+            WHEN DominionSprite:PicReceivetributeZoom THEN RETURN 72.
+            WHEN DominionSprite:PicReceivetributeTable THEN RETURN 28.
+            WHEN DominionSprite:PicSeatradeZoom THEN RETURN 72.
+            WHEN DominionSprite:PicSeatradeTable THEN RETURN 28.
+            WHEN DominionSprite:PicApproachingarmyZoom THEN RETURN 72.
+            WHEN DominionSprite:PicApproachingarmyTable THEN RETURN 28.
+            WHEN DominionSprite:PicBidingtimeZoom THEN RETURN 72.
+            WHEN DominionSprite:PicBidingtimeTable THEN RETURN 28.
+            WHEN DominionSprite:PicBureaucracyZoom THEN RETURN 72.
+            WHEN DominionSprite:PicBureaucracyTable THEN RETURN 28.
+            WHEN DominionSprite:PicDivinewindZoom THEN RETURN 72.
+            WHEN DominionSprite:PicDivinewindTable THEN RETURN 28.
+            WHEN DominionSprite:PicEnlightenmentZoom THEN RETURN 72.
+            WHEN DominionSprite:PicEnlightenmentTable THEN RETURN 28.
+            WHEN DominionSprite:PicFlourishingtradeZoom THEN RETURN 72.
+            WHEN DominionSprite:PicFlourishingtradeTable THEN RETURN 28.
+            WHEN DominionSprite:PicGoodharvestZoom THEN RETURN 72.
+            WHEN DominionSprite:PicGoodharvestTable THEN RETURN 28.
+            WHEN DominionSprite:PicGreatleaderZoom THEN RETURN 72.
+            WHEN DominionSprite:PicGreatleaderTable THEN RETURN 28.
+            WHEN DominionSprite:PicGrowthZoom THEN RETURN 72.
+            WHEN DominionSprite:PicGrowthTable THEN RETURN 28.
+            WHEN DominionSprite:PicHarshwinterZoom THEN RETURN 72.
+            WHEN DominionSprite:PicHarshwinterTable THEN RETURN 28.
+            WHEN DominionSprite:PicKindemperorZoom THEN RETURN 72.
+            WHEN DominionSprite:PicKindemperorTable THEN RETURN 28.
+            WHEN DominionSprite:PicPanicZoom THEN RETURN 72.
+            WHEN DominionSprite:PicPanicTable THEN RETURN 28.
+            WHEN DominionSprite:PicProgressZoom THEN RETURN 72.
+            WHEN DominionSprite:PicProgressTable THEN RETURN 28.
+            WHEN DominionSprite:PicRapidexpansionZoom THEN RETURN 72.
+            WHEN DominionSprite:PicRapidexpansionTable THEN RETURN 28.
+            WHEN DominionSprite:PicSicknessZoom THEN RETURN 72.
+            WHEN DominionSprite:PicSicknessTable THEN RETURN 28.
+            WHEN DominionSprite:IconHourglass THEN RETURN 7.
+            WHEN DominionSprite:IconMoon THEN RETURN 7.
+            WHEN DominionSprite:IconSun THEN RETURN 7.
+            WHEN DominionSprite:IconFan THEN RETURN 7.
+            WHEN DominionSprite:IconTicket THEN RETURN 7.
+            WHEN DominionSprite:IconEye THEN RETURN 7.
+            WHEN DominionSprite:Debt13 THEN RETURN 13.
+            WHEN DominionSprite:Debt16 THEN RETURN 16.
+            WHEN DominionSprite:CntDebt1 THEN RETURN 12.
+            WHEN DominionSprite:CntDebt2 THEN RETURN 12.
+            WHEN DominionSprite:Debt9 THEN RETURN 9.
+            WHEN DominionSprite:TokDebt THEN RETURN 5.
+            WHEN DominionSprite:Owe THEN RETURN 9.
+            WHEN DominionSprite:Sun1 THEN RETURN 9.
+            WHEN DominionSprite:Sun0 THEN RETURN 9.
+            WHEN DominionSprite:SunPip THEN RETURN 5.
             OTHERWISE UNDO, THROW NEW GridException("Dominion has no sprite " + STRING(poSprite)).
         END CASE.
     END METHOD.
@@ -406,6 +682,144 @@ CLASS ProGriddle.Games.Dominion.DominionArt FINAL:
             WHEN DominionSprite:FaceCautiousThink THEN RETURN 0.
             WHEN DominionSprite:FaceScheming THEN RETURN 0.
             WHEN DominionSprite:FaceSchemingThink THEN RETURN 0.
+            WHEN DominionSprite:FrameDurationTable THEN RETURN 0.
+            WHEN DominionSprite:FrameShadowTable THEN RETURN 0.
+            WHEN DominionSprite:FrameOmenTable THEN RETURN 0.
+            WHEN DominionSprite:FrameCommandTable THEN RETURN 0.
+            WHEN DominionSprite:FrameDurationZoom THEN RETURN 0.
+            WHEN DominionSprite:FrameShadowZoom THEN RETURN 0.
+            WHEN DominionSprite:FrameOmenZoom THEN RETURN 0.
+            WHEN DominionSprite:FrameCommandZoom THEN RETURN 0.
+            WHEN DominionSprite:FrameEventLandTable THEN RETURN 0.
+            WHEN DominionSprite:FrameEventLandZoom THEN RETURN 0.
+            WHEN DominionSprite:FrameProphecyLandTable THEN RETURN 0.
+            WHEN DominionSprite:FrameProphecyLandZoom THEN RETURN 0.
+            WHEN DominionSprite:BackShadowTable THEN RETURN 0.
+            WHEN DominionSprite:BackShadowZoom THEN RETURN 0.
+            WHEN DominionSprite:PicAlleyZoom THEN RETURN 0.
+            WHEN DominionSprite:PicAlleyTable THEN RETURN 0.
+            WHEN DominionSprite:PicAristocratZoom THEN RETURN 0.
+            WHEN DominionSprite:PicAristocratTable THEN RETURN 0.
+            WHEN DominionSprite:PicArtistZoom THEN RETURN 0.
+            WHEN DominionSprite:PicArtistTable THEN RETURN 0.
+            WHEN DominionSprite:PicChangeZoom THEN RETURN 0.
+            WHEN DominionSprite:PicChangeTable THEN RETURN 0.
+            WHEN DominionSprite:PicCraftsmanZoom THEN RETURN 0.
+            WHEN DominionSprite:PicCraftsmanTable THEN RETURN 0.
+            WHEN DominionSprite:PicDaimyoZoom THEN RETURN 0.
+            WHEN DominionSprite:PicDaimyoTable THEN RETURN 0.
+            WHEN DominionSprite:PicFishmongerZoom THEN RETURN 0.
+            WHEN DominionSprite:PicFishmongerTable THEN RETURN 0.
+            WHEN DominionSprite:PicGoldmineZoom THEN RETURN 0.
+            WHEN DominionSprite:PicGoldmineTable THEN RETURN 0.
+            WHEN DominionSprite:PicImperialenvoyZoom THEN RETURN 0.
+            WHEN DominionSprite:PicImperialenvoyTable THEN RETURN 0.
+            WHEN DominionSprite:PicKitsuneZoom THEN RETURN 0.
+            WHEN DominionSprite:PicKitsuneTable THEN RETURN 0.
+            WHEN DominionSprite:PicLitterZoom THEN RETURN 0.
+            WHEN DominionSprite:PicLitterTable THEN RETURN 0.
+            WHEN DominionSprite:PicMountainshrineZoom THEN RETURN 0.
+            WHEN DominionSprite:PicMountainshrineTable THEN RETURN 0.
+            WHEN DominionSprite:PicNinjaZoom THEN RETURN 0.
+            WHEN DominionSprite:PicNinjaTable THEN RETURN 0.
+            WHEN DominionSprite:PicPoetZoom THEN RETURN 0.
+            WHEN DominionSprite:PicPoetTable THEN RETURN 0.
+            WHEN DominionSprite:PicRiceZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRiceTable THEN RETURN 0.
+            WHEN DominionSprite:PicRicebrokerZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRicebrokerTable THEN RETURN 0.
+            WHEN DominionSprite:PicRivershrineZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRivershrineTable THEN RETURN 0.
+            WHEN DominionSprite:PicRiverboatZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRiverboatTable THEN RETURN 0.
+            WHEN DominionSprite:PicRoninZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRoninTable THEN RETURN 0.
+            WHEN DominionSprite:PicRootcellarZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRootcellarTable THEN RETURN 0.
+            WHEN DominionSprite:PicRusticvillageZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRusticvillageTable THEN RETURN 0.
+            WHEN DominionSprite:PicSamuraiZoom THEN RETURN 0.
+            WHEN DominionSprite:PicSamuraiTable THEN RETURN 0.
+            WHEN DominionSprite:PicSnakewitchZoom THEN RETURN 0.
+            WHEN DominionSprite:PicSnakewitchTable THEN RETURN 0.
+            WHEN DominionSprite:PicTanukiZoom THEN RETURN 0.
+            WHEN DominionSprite:PicTanukiTable THEN RETURN 0.
+            WHEN DominionSprite:PicTeahouseZoom THEN RETURN 0.
+            WHEN DominionSprite:PicTeahouseTable THEN RETURN 0.
+            WHEN DominionSprite:PicArtisanZoom THEN RETURN 0.
+            WHEN DominionSprite:PicArtisanTable THEN RETURN 0.
+            WHEN DominionSprite:PicHarbingerZoom THEN RETURN 0.
+            WHEN DominionSprite:PicHarbingerTable THEN RETURN 0.
+            WHEN DominionSprite:PicMerchantZoom THEN RETURN 0.
+            WHEN DominionSprite:PicMerchantTable THEN RETURN 0.
+            WHEN DominionSprite:PicPoacherZoom THEN RETURN 0.
+            WHEN DominionSprite:PicPoacherTable THEN RETURN 0.
+            WHEN DominionSprite:PicAmassZoom THEN RETURN 0.
+            WHEN DominionSprite:PicAmassTable THEN RETURN 0.
+            WHEN DominionSprite:PicAsceticismZoom THEN RETURN 0.
+            WHEN DominionSprite:PicAsceticismTable THEN RETURN 0.
+            WHEN DominionSprite:PicContinueZoom THEN RETURN 0.
+            WHEN DominionSprite:PicContinueTable THEN RETURN 0.
+            WHEN DominionSprite:PicCreditZoom THEN RETURN 0.
+            WHEN DominionSprite:PicCreditTable THEN RETURN 0.
+            WHEN DominionSprite:PicForesightZoom THEN RETURN 0.
+            WHEN DominionSprite:PicForesightTable THEN RETURN 0.
+            WHEN DominionSprite:PicGatherZoom THEN RETURN 0.
+            WHEN DominionSprite:PicGatherTable THEN RETURN 0.
+            WHEN DominionSprite:PicKintsugiZoom THEN RETURN 0.
+            WHEN DominionSprite:PicKintsugiTable THEN RETURN 0.
+            WHEN DominionSprite:PicPracticeZoom THEN RETURN 0.
+            WHEN DominionSprite:PicPracticeTable THEN RETURN 0.
+            WHEN DominionSprite:PicReceivetributeZoom THEN RETURN 0.
+            WHEN DominionSprite:PicReceivetributeTable THEN RETURN 0.
+            WHEN DominionSprite:PicSeatradeZoom THEN RETURN 0.
+            WHEN DominionSprite:PicSeatradeTable THEN RETURN 0.
+            WHEN DominionSprite:PicApproachingarmyZoom THEN RETURN 0.
+            WHEN DominionSprite:PicApproachingarmyTable THEN RETURN 0.
+            WHEN DominionSprite:PicBidingtimeZoom THEN RETURN 0.
+            WHEN DominionSprite:PicBidingtimeTable THEN RETURN 0.
+            WHEN DominionSprite:PicBureaucracyZoom THEN RETURN 0.
+            WHEN DominionSprite:PicBureaucracyTable THEN RETURN 0.
+            WHEN DominionSprite:PicDivinewindZoom THEN RETURN 0.
+            WHEN DominionSprite:PicDivinewindTable THEN RETURN 0.
+            WHEN DominionSprite:PicEnlightenmentZoom THEN RETURN 0.
+            WHEN DominionSprite:PicEnlightenmentTable THEN RETURN 0.
+            WHEN DominionSprite:PicFlourishingtradeZoom THEN RETURN 0.
+            WHEN DominionSprite:PicFlourishingtradeTable THEN RETURN 0.
+            WHEN DominionSprite:PicGoodharvestZoom THEN RETURN 0.
+            WHEN DominionSprite:PicGoodharvestTable THEN RETURN 0.
+            WHEN DominionSprite:PicGreatleaderZoom THEN RETURN 0.
+            WHEN DominionSprite:PicGreatleaderTable THEN RETURN 0.
+            WHEN DominionSprite:PicGrowthZoom THEN RETURN 0.
+            WHEN DominionSprite:PicGrowthTable THEN RETURN 0.
+            WHEN DominionSprite:PicHarshwinterZoom THEN RETURN 0.
+            WHEN DominionSprite:PicHarshwinterTable THEN RETURN 0.
+            WHEN DominionSprite:PicKindemperorZoom THEN RETURN 0.
+            WHEN DominionSprite:PicKindemperorTable THEN RETURN 0.
+            WHEN DominionSprite:PicPanicZoom THEN RETURN 0.
+            WHEN DominionSprite:PicPanicTable THEN RETURN 0.
+            WHEN DominionSprite:PicProgressZoom THEN RETURN 0.
+            WHEN DominionSprite:PicProgressTable THEN RETURN 0.
+            WHEN DominionSprite:PicRapidexpansionZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRapidexpansionTable THEN RETURN 0.
+            WHEN DominionSprite:PicSicknessZoom THEN RETURN 0.
+            WHEN DominionSprite:PicSicknessTable THEN RETURN 0.
+            WHEN DominionSprite:IconHourglass THEN RETURN 0.
+            WHEN DominionSprite:IconMoon THEN RETURN 0.
+            WHEN DominionSprite:IconSun THEN RETURN 0.
+            WHEN DominionSprite:IconFan THEN RETURN 0.
+            WHEN DominionSprite:IconTicket THEN RETURN 0.
+            WHEN DominionSprite:IconEye THEN RETURN 0.
+            WHEN DominionSprite:Debt13 THEN RETURN 0.
+            WHEN DominionSprite:Debt16 THEN RETURN 0.
+            WHEN DominionSprite:CntDebt1 THEN RETURN 0.
+            WHEN DominionSprite:CntDebt2 THEN RETURN 0.
+            WHEN DominionSprite:Debt9 THEN RETURN 0.
+            WHEN DominionSprite:TokDebt THEN RETURN 0.
+            WHEN DominionSprite:Owe THEN RETURN 0.
+            WHEN DominionSprite:Sun1 THEN RETURN 0.
+            WHEN DominionSprite:Sun0 THEN RETURN 0.
+            WHEN DominionSprite:SunPip THEN RETURN 0.
             OTHERWISE UNDO, THROW NEW GridException("Dominion has no sprite " + STRING(poSprite)).
         END CASE.
     END METHOD.
@@ -537,6 +951,144 @@ CLASS ProGriddle.Games.Dominion.DominionArt FINAL:
             WHEN DominionSprite:FaceCautiousThink THEN RETURN 0.
             WHEN DominionSprite:FaceScheming THEN RETURN 0.
             WHEN DominionSprite:FaceSchemingThink THEN RETURN 0.
+            WHEN DominionSprite:FrameDurationTable THEN RETURN 0.
+            WHEN DominionSprite:FrameShadowTable THEN RETURN 0.
+            WHEN DominionSprite:FrameOmenTable THEN RETURN 0.
+            WHEN DominionSprite:FrameCommandTable THEN RETURN 0.
+            WHEN DominionSprite:FrameDurationZoom THEN RETURN 0.
+            WHEN DominionSprite:FrameShadowZoom THEN RETURN 0.
+            WHEN DominionSprite:FrameOmenZoom THEN RETURN 0.
+            WHEN DominionSprite:FrameCommandZoom THEN RETURN 0.
+            WHEN DominionSprite:FrameEventLandTable THEN RETURN 0.
+            WHEN DominionSprite:FrameEventLandZoom THEN RETURN 0.
+            WHEN DominionSprite:FrameProphecyLandTable THEN RETURN 0.
+            WHEN DominionSprite:FrameProphecyLandZoom THEN RETURN 0.
+            WHEN DominionSprite:BackShadowTable THEN RETURN 0.
+            WHEN DominionSprite:BackShadowZoom THEN RETURN 0.
+            WHEN DominionSprite:PicAlleyZoom THEN RETURN 0.
+            WHEN DominionSprite:PicAlleyTable THEN RETURN 0.
+            WHEN DominionSprite:PicAristocratZoom THEN RETURN 0.
+            WHEN DominionSprite:PicAristocratTable THEN RETURN 0.
+            WHEN DominionSprite:PicArtistZoom THEN RETURN 0.
+            WHEN DominionSprite:PicArtistTable THEN RETURN 0.
+            WHEN DominionSprite:PicChangeZoom THEN RETURN 0.
+            WHEN DominionSprite:PicChangeTable THEN RETURN 0.
+            WHEN DominionSprite:PicCraftsmanZoom THEN RETURN 0.
+            WHEN DominionSprite:PicCraftsmanTable THEN RETURN 0.
+            WHEN DominionSprite:PicDaimyoZoom THEN RETURN 0.
+            WHEN DominionSprite:PicDaimyoTable THEN RETURN 0.
+            WHEN DominionSprite:PicFishmongerZoom THEN RETURN 0.
+            WHEN DominionSprite:PicFishmongerTable THEN RETURN 0.
+            WHEN DominionSprite:PicGoldmineZoom THEN RETURN 0.
+            WHEN DominionSprite:PicGoldmineTable THEN RETURN 0.
+            WHEN DominionSprite:PicImperialenvoyZoom THEN RETURN 0.
+            WHEN DominionSprite:PicImperialenvoyTable THEN RETURN 0.
+            WHEN DominionSprite:PicKitsuneZoom THEN RETURN 0.
+            WHEN DominionSprite:PicKitsuneTable THEN RETURN 0.
+            WHEN DominionSprite:PicLitterZoom THEN RETURN 0.
+            WHEN DominionSprite:PicLitterTable THEN RETURN 0.
+            WHEN DominionSprite:PicMountainshrineZoom THEN RETURN 0.
+            WHEN DominionSprite:PicMountainshrineTable THEN RETURN 0.
+            WHEN DominionSprite:PicNinjaZoom THEN RETURN 0.
+            WHEN DominionSprite:PicNinjaTable THEN RETURN 0.
+            WHEN DominionSprite:PicPoetZoom THEN RETURN 0.
+            WHEN DominionSprite:PicPoetTable THEN RETURN 0.
+            WHEN DominionSprite:PicRiceZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRiceTable THEN RETURN 0.
+            WHEN DominionSprite:PicRicebrokerZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRicebrokerTable THEN RETURN 0.
+            WHEN DominionSprite:PicRivershrineZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRivershrineTable THEN RETURN 0.
+            WHEN DominionSprite:PicRiverboatZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRiverboatTable THEN RETURN 0.
+            WHEN DominionSprite:PicRoninZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRoninTable THEN RETURN 0.
+            WHEN DominionSprite:PicRootcellarZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRootcellarTable THEN RETURN 0.
+            WHEN DominionSprite:PicRusticvillageZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRusticvillageTable THEN RETURN 0.
+            WHEN DominionSprite:PicSamuraiZoom THEN RETURN 0.
+            WHEN DominionSprite:PicSamuraiTable THEN RETURN 0.
+            WHEN DominionSprite:PicSnakewitchZoom THEN RETURN 0.
+            WHEN DominionSprite:PicSnakewitchTable THEN RETURN 0.
+            WHEN DominionSprite:PicTanukiZoom THEN RETURN 0.
+            WHEN DominionSprite:PicTanukiTable THEN RETURN 0.
+            WHEN DominionSprite:PicTeahouseZoom THEN RETURN 0.
+            WHEN DominionSprite:PicTeahouseTable THEN RETURN 0.
+            WHEN DominionSprite:PicArtisanZoom THEN RETURN 0.
+            WHEN DominionSprite:PicArtisanTable THEN RETURN 0.
+            WHEN DominionSprite:PicHarbingerZoom THEN RETURN 0.
+            WHEN DominionSprite:PicHarbingerTable THEN RETURN 0.
+            WHEN DominionSprite:PicMerchantZoom THEN RETURN 0.
+            WHEN DominionSprite:PicMerchantTable THEN RETURN 0.
+            WHEN DominionSprite:PicPoacherZoom THEN RETURN 0.
+            WHEN DominionSprite:PicPoacherTable THEN RETURN 0.
+            WHEN DominionSprite:PicAmassZoom THEN RETURN 0.
+            WHEN DominionSprite:PicAmassTable THEN RETURN 0.
+            WHEN DominionSprite:PicAsceticismZoom THEN RETURN 0.
+            WHEN DominionSprite:PicAsceticismTable THEN RETURN 0.
+            WHEN DominionSprite:PicContinueZoom THEN RETURN 0.
+            WHEN DominionSprite:PicContinueTable THEN RETURN 0.
+            WHEN DominionSprite:PicCreditZoom THEN RETURN 0.
+            WHEN DominionSprite:PicCreditTable THEN RETURN 0.
+            WHEN DominionSprite:PicForesightZoom THEN RETURN 0.
+            WHEN DominionSprite:PicForesightTable THEN RETURN 0.
+            WHEN DominionSprite:PicGatherZoom THEN RETURN 0.
+            WHEN DominionSprite:PicGatherTable THEN RETURN 0.
+            WHEN DominionSprite:PicKintsugiZoom THEN RETURN 0.
+            WHEN DominionSprite:PicKintsugiTable THEN RETURN 0.
+            WHEN DominionSprite:PicPracticeZoom THEN RETURN 0.
+            WHEN DominionSprite:PicPracticeTable THEN RETURN 0.
+            WHEN DominionSprite:PicReceivetributeZoom THEN RETURN 0.
+            WHEN DominionSprite:PicReceivetributeTable THEN RETURN 0.
+            WHEN DominionSprite:PicSeatradeZoom THEN RETURN 0.
+            WHEN DominionSprite:PicSeatradeTable THEN RETURN 0.
+            WHEN DominionSprite:PicApproachingarmyZoom THEN RETURN 0.
+            WHEN DominionSprite:PicApproachingarmyTable THEN RETURN 0.
+            WHEN DominionSprite:PicBidingtimeZoom THEN RETURN 0.
+            WHEN DominionSprite:PicBidingtimeTable THEN RETURN 0.
+            WHEN DominionSprite:PicBureaucracyZoom THEN RETURN 0.
+            WHEN DominionSprite:PicBureaucracyTable THEN RETURN 0.
+            WHEN DominionSprite:PicDivinewindZoom THEN RETURN 0.
+            WHEN DominionSprite:PicDivinewindTable THEN RETURN 0.
+            WHEN DominionSprite:PicEnlightenmentZoom THEN RETURN 0.
+            WHEN DominionSprite:PicEnlightenmentTable THEN RETURN 0.
+            WHEN DominionSprite:PicFlourishingtradeZoom THEN RETURN 0.
+            WHEN DominionSprite:PicFlourishingtradeTable THEN RETURN 0.
+            WHEN DominionSprite:PicGoodharvestZoom THEN RETURN 0.
+            WHEN DominionSprite:PicGoodharvestTable THEN RETURN 0.
+            WHEN DominionSprite:PicGreatleaderZoom THEN RETURN 0.
+            WHEN DominionSprite:PicGreatleaderTable THEN RETURN 0.
+            WHEN DominionSprite:PicGrowthZoom THEN RETURN 0.
+            WHEN DominionSprite:PicGrowthTable THEN RETURN 0.
+            WHEN DominionSprite:PicHarshwinterZoom THEN RETURN 0.
+            WHEN DominionSprite:PicHarshwinterTable THEN RETURN 0.
+            WHEN DominionSprite:PicKindemperorZoom THEN RETURN 0.
+            WHEN DominionSprite:PicKindemperorTable THEN RETURN 0.
+            WHEN DominionSprite:PicPanicZoom THEN RETURN 0.
+            WHEN DominionSprite:PicPanicTable THEN RETURN 0.
+            WHEN DominionSprite:PicProgressZoom THEN RETURN 0.
+            WHEN DominionSprite:PicProgressTable THEN RETURN 0.
+            WHEN DominionSprite:PicRapidexpansionZoom THEN RETURN 0.
+            WHEN DominionSprite:PicRapidexpansionTable THEN RETURN 0.
+            WHEN DominionSprite:PicSicknessZoom THEN RETURN 0.
+            WHEN DominionSprite:PicSicknessTable THEN RETURN 0.
+            WHEN DominionSprite:IconHourglass THEN RETURN 0.
+            WHEN DominionSprite:IconMoon THEN RETURN 0.
+            WHEN DominionSprite:IconSun THEN RETURN 0.
+            WHEN DominionSprite:IconFan THEN RETURN 0.
+            WHEN DominionSprite:IconTicket THEN RETURN 0.
+            WHEN DominionSprite:IconEye THEN RETURN 0.
+            WHEN DominionSprite:Debt13 THEN RETURN 0.
+            WHEN DominionSprite:Debt16 THEN RETURN 0.
+            WHEN DominionSprite:CntDebt1 THEN RETURN 0.
+            WHEN DominionSprite:CntDebt2 THEN RETURN 0.
+            WHEN DominionSprite:Debt9 THEN RETURN 0.
+            WHEN DominionSprite:TokDebt THEN RETURN 0.
+            WHEN DominionSprite:Owe THEN RETURN 0.
+            WHEN DominionSprite:Sun1 THEN RETURN 0.
+            WHEN DominionSprite:Sun0 THEN RETURN 0.
+            WHEN DominionSprite:SunPip THEN RETURN 0.
             OTHERWISE UNDO, THROW NEW GridException("Dominion has no sprite " + STRING(poSprite)).
         END CASE.
     END METHOD.
@@ -668,6 +1220,144 @@ CLASS ProGriddle.Games.Dominion.DominionArt FINAL:
             WHEN DominionSprite:FaceCautiousThink THEN RETURN "A=2A1A1C;B=FFF8E6;E=1E1416;H=C9C2B4;L=D9C9A3;S=F2C9A0;T=D9A070".
             WHEN DominionSprite:FaceScheming THEN RETURN "A=2A1A1C;B=FFF8E6;E=1E1416;H=2E2226;I=2E2226;S=B07A52;T=7E5234".
             WHEN DominionSprite:FaceSchemingThink THEN RETURN "A=2A1A1C;B=FFF8E6;E=1E1416;H=2E2226;I=2E2226;S=B07A52;T=7E5234".
+            WHEN DominionSprite:FrameDurationTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3;D=FFF8E6".
+            WHEN DominionSprite:FrameShadowTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3;D=FFF8E6".
+            WHEN DominionSprite:FrameOmenTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3;D=FFF8E6".
+            WHEN DominionSprite:FrameCommandTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3;D=FFF8E6".
+            WHEN DominionSprite:FrameDurationZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3;D=FFF8E6".
+            WHEN DominionSprite:FrameShadowZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3;D=FFF8E6".
+            WHEN DominionSprite:FrameOmenZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3;D=FFF8E6".
+            WHEN DominionSprite:FrameCommandZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3;D=FFF8E6".
+            WHEN DominionSprite:FrameEventLandTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3;D=FFF8E6".
+            WHEN DominionSprite:FrameEventLandZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3;D=FFF8E6".
+            WHEN DominionSprite:FrameProphecyLandTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3;D=FFF8E6".
+            WHEN DominionSprite:FrameProphecyLandZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3;D=FFF8E6".
+            WHEN DominionSprite:BackShadowTable THEN RETURN "A=2A1A1C".
+            WHEN DominionSprite:BackShadowZoom THEN RETURN "A=2A1A1C".
+            WHEN DominionSprite:PicAlleyZoom THEN RETURN "A=2A1A1C;C=C9DDD8;D=9EC0C2;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicAlleyTable THEN RETURN "A=2A1A1C;C=C9DDD8;D=9EC0C2;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicAristocratZoom THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicAristocratTable THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicArtistZoom THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicArtistTable THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicChangeZoom THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicChangeTable THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicCraftsmanZoom THEN RETURN "A=2A1A1C;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;Q=F0A27A;R=C46A3E;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicCraftsmanTable THEN RETURN "A=2A1A1C;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;Q=F0A27A;R=C46A3E;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicDaimyoZoom THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicDaimyoTable THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicFishmongerZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;N=FFE69A;O=E8AE3E;P=A8692A;S=D65A4C;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicFishmongerTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;N=FFE69A;O=E8AE3E;P=A8692A;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicGoldmineZoom THEN RETURN "A=2A1A1C;C=C9DDD8;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;X=3E2F38".
+            WHEN DominionSprite:PicGoldmineTable THEN RETURN "A=2A1A1C;C=C9DDD8;H=DDA466;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;X=3E2F38".
+            WHEN DominionSprite:PicImperialenvoyZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicImperialenvoyTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicKitsuneZoom THEN RETURN "A=2A1A1C;B=F4E8CB;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;Q=F0A27A;S=D65A4C;U=8EC3D8;V=4F86B2;X=3E2F38".
+            WHEN DominionSprite:PicKitsuneTable THEN RETURN "A=2A1A1C;B=F4E8CB;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;Q=F0A27A;S=D65A4C;U=8EC3D8;V=4F86B2;X=3E2F38".
+            WHEN DominionSprite:PicLitterZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicLitterTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicMountainshrineZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;Q=F0A27A;S=D65A4C;T=8E3238".
+            WHEN DominionSprite:PicMountainshrineTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;Q=F0A27A;T=8E3238".
+            WHEN DominionSprite:PicNinjaZoom THEN RETURN "A=2A1A1C;B=F4E8CB;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;X=3E2F38".
+            WHEN DominionSprite:PicNinjaTable THEN RETURN "A=2A1A1C;B=F4E8CB;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;X=3E2F38".
+            WHEN DominionSprite:PicPoetZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;Q=F0A27A;S=D65A4C;X=3E2F38".
+            WHEN DominionSprite:PicPoetTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;Q=F0A27A;S=D65A4C;X=3E2F38".
+            WHEN DominionSprite:PicRiceZoom THEN RETURN "A=2A1A1C;J=6E4028;N=FFE69A;O=E8AE3E;P=A8692A;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicRiceTable THEN RETURN "A=2A1A1C;J=6E4028;N=FFE69A;O=E8AE3E;P=A8692A;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicRicebrokerZoom THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;X=3E2F38".
+            WHEN DominionSprite:PicRicebrokerTable THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;N=FFE69A;O=E8AE3E;P=A8692A;X=3E2F38".
+            WHEN DominionSprite:PicRivershrineZoom THEN RETURN "A=2A1A1C;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;L=A39A8C;M=6A625C;Q=F0A27A;S=D65A4C;T=8E3238;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicRivershrineTable THEN RETURN "A=2A1A1C;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;L=A39A8C;M=6A625C;Q=F0A27A;T=8E3238;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicRiverboatZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;U=8EC3D8;V=4F86B2;W=2F527A".
+            WHEN DominionSprite:PicRiverboatTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;N=FFE69A;O=E8AE3E;P=A8692A;S=D65A4C;U=8EC3D8;V=4F86B2;W=2F527A".
+            WHEN DominionSprite:PicRoninZoom THEN RETURN "A=2A1A1C;C=C9DDD8;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;X=3E2F38".
+            WHEN DominionSprite:PicRoninTable THEN RETURN "A=2A1A1C;C=C9DDD8;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;X=3E2F38".
+            WHEN DominionSprite:PicRootcellarZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;R=C46A3E;X=3E2F38".
+            WHEN DominionSprite:PicRootcellarTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;J=6E4028;K=D6CFC0;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;R=C46A3E;X=3E2F38".
+            WHEN DominionSprite:PicRusticvillageZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;N=FFE69A;O=E8AE3E;P=A8692A;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicRusticvillageTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;N=FFE69A;O=E8AE3E;P=A8692A;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicSamuraiZoom THEN RETURN "A=2A1A1C;H=DDA466;I=B06E3E;J=6E4028;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;S=D65A4C;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicSamuraiTable THEN RETURN "A=2A1A1C;H=DDA466;I=B06E3E;J=6E4028;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;S=D65A4C;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicSnakewitchZoom THEN RETURN "A=2A1A1C;B=F4E8CB;E=B5C46A;F=7C9A43;G=46612D;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicSnakewitchTable THEN RETURN "A=2A1A1C;B=F4E8CB;E=B5C46A;F=7C9A43;G=46612D;I=B06E3E;K=D6CFC0;L=A39A8C;M=6A625C;S=D65A4C;X=3E2F38".
+            WHEN DominionSprite:PicTanukiZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicTanukiTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicTeahouseZoom THEN RETURN "A=2A1A1C;B=F4E8CB;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicTeahouseTable THEN RETURN "A=2A1A1C;B=F4E8CB;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicArtisanZoom THEN RETURN "A=2A1A1C;H=DDA466;I=B06E3E;J=6E4028;L=A39A8C;N=FFE69A;O=E8AE3E;P=A8692A;X=3E2F38".
+            WHEN DominionSprite:PicArtisanTable THEN RETURN "A=2A1A1C;H=DDA466;I=B06E3E;J=6E4028;L=A39A8C;N=FFE69A;P=A8692A;X=3E2F38".
+            WHEN DominionSprite:PicHarbingerZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;X=3E2F38".
+            WHEN DominionSprite:PicHarbingerTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;X=3E2F38".
+            WHEN DominionSprite:PicMerchantZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;X=3E2F38".
+            WHEN DominionSprite:PicMerchantTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;X=3E2F38".
+            WHEN DominionSprite:PicPoacherZoom THEN RETURN "A=2A1A1C;B=F4E8CB;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;N=FFE69A;O=E8AE3E;P=A8692A;X=3E2F38".
+            WHEN DominionSprite:PicPoacherTable THEN RETURN "A=2A1A1C;B=F4E8CB;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;L=A39A8C;N=FFE69A;O=E8AE3E;X=3E2F38".
+            WHEN DominionSprite:PicAmassZoom THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;N=FFE69A;O=E8AE3E;S=D65A4C;X=3E2F38".
+            WHEN DominionSprite:PicAmassTable THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;N=FFE69A;O=E8AE3E;S=D65A4C;X=3E2F38".
+            WHEN DominionSprite:PicAsceticismZoom THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;X=3E2F38".
+            WHEN DominionSprite:PicAsceticismTable THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;X=3E2F38".
+            WHEN DominionSprite:PicContinueZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;Q=F0A27A;S=D65A4C;T=8E3238;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicContinueTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;Q=F0A27A;S=D65A4C;T=8E3238;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicCreditZoom THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicCreditTable THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicForesightZoom THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicForesightTable THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicGatherZoom THEN RETURN "A=2A1A1C;C=C9DDD8;D=9EC0C2;J=6E4028;N=FFE69A;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;U=8EC3D8;V=4F86B2;W=2F527A".
+            WHEN DominionSprite:PicGatherTable THEN RETURN "A=2A1A1C;C=C9DDD8;D=9EC0C2;J=6E4028;N=FFE69A;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;U=8EC3D8;V=4F86B2;W=2F527A".
+            WHEN DominionSprite:PicKintsugiZoom THEN RETURN "A=2A1A1C;B=F4E8CB;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicKintsugiTable THEN RETURN "A=2A1A1C;K=D6CFC0;L=A39A8C;M=6A625C;O=E8AE3E;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicPracticeZoom THEN RETURN "A=2A1A1C;C=C9DDD8;D=9EC0C2;H=DDA466;I=B06E3E;J=6E4028;N=FFE69A;O=E8AE3E;P=A8692A;S=D65A4C;X=3E2F38".
+            WHEN DominionSprite:PicPracticeTable THEN RETURN "A=2A1A1C;C=C9DDD8;D=9EC0C2;H=DDA466;I=B06E3E;J=6E4028;N=FFE69A;O=E8AE3E;P=A8692A;S=D65A4C".
+            WHEN DominionSprite:PicReceivetributeZoom THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicReceivetributeTable THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicSeatradeZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;Q=F0A27A;S=D65A4C;T=8E3238;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicSeatradeTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;Q=F0A27A;S=D65A4C;T=8E3238;U=8EC3D8;V=4F86B2;W=2F527A".
+            WHEN DominionSprite:PicApproachingarmyZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;K=D6CFC0;L=A39A8C;M=6A625C;Q=F0A27A;S=D65A4C;T=8E3238;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicApproachingarmyTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;L=A39A8C;M=6A625C;Q=F0A27A;T=8E3238;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicBidingtimeZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;P=A8692A;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicBidingtimeTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;N=FFE69A;P=A8692A;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicBureaucracyZoom THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;M=6A625C;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicBureaucracyTable THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicDivinewindZoom THEN RETURN "A=2A1A1C;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicDivinewindTable THEN RETURN "A=2A1A1C;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;I=B06E3E;K=D6CFC0;L=A39A8C;M=6A625C;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicEnlightenmentZoom THEN RETURN "A=2A1A1C;D=9EC0C2;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;X=3E2F38".
+            WHEN DominionSprite:PicEnlightenmentTable THEN RETURN "A=2A1A1C;D=9EC0C2;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;X=3E2F38".
+            WHEN DominionSprite:PicFlourishingtradeZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicFlourishingtradeTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicGoodharvestZoom THEN RETURN "A=2A1A1C;C=C9DDD8;J=6E4028;N=FFE69A;O=E8AE3E;P=A8692A".
+            WHEN DominionSprite:PicGoodharvestTable THEN RETURN "A=2A1A1C;C=C9DDD8;D=9EC0C2;J=6E4028;N=FFE69A;O=E8AE3E;P=A8692A".
+            WHEN DominionSprite:PicGreatleaderZoom THEN RETURN "A=2A1A1C;C=C9DDD8;D=9EC0C2;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;M=6A625C;O=E8AE3E;Q=F0A27A;S=D65A4C;T=8E3238;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicGreatleaderTable THEN RETURN "A=2A1A1C;C=C9DDD8;D=9EC0C2;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;M=6A625C;O=E8AE3E;Q=F0A27A;S=D65A4C;T=8E3238;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicGrowthZoom THEN RETURN "C=C9DDD8;D=9EC0C2;E=B5C46A;F=7C9A43;G=46612D;N=FFE69A;O=E8AE3E;U=8EC3D8;V=4F86B2;W=2F527A".
+            WHEN DominionSprite:PicGrowthTable THEN RETURN "C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;U=8EC3D8;V=4F86B2;W=2F527A".
+            WHEN DominionSprite:PicHarshwinterZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;X=3E2F38".
+            WHEN DominionSprite:PicHarshwinterTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;X=3E2F38".
+            WHEN DominionSprite:PicKindemperorZoom THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;K=D6CFC0;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238".
+            WHEN DominionSprite:PicKindemperorTable THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;K=D6CFC0;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238".
+            WHEN DominionSprite:PicPanicZoom THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;K=D6CFC0;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicPanicTable THEN RETURN "A=2A1A1C;B=F4E8CB;H=DDA466;L=A39A8C;M=6A625C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;X=3E2F38".
+            WHEN DominionSprite:PicProgressZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicProgressTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;H=DDA466;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicRapidexpansionZoom THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicRapidexpansionTable THEN RETURN "A=2A1A1C;B=F4E8CB;C=C9DDD8;D=9EC0C2;F=7C9A43;G=46612D;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;N=FFE69A;O=E8AE3E;P=A8692A;Q=F0A27A;S=D65A4C;T=8E3238;X=3E2F38".
+            WHEN DominionSprite:PicSicknessZoom THEN RETURN "A=2A1A1C;B=F4E8CB;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;Q=F0A27A;R=C46A3E;T=8E3238;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:PicSicknessTable THEN RETURN "A=2A1A1C;B=F4E8CB;E=B5C46A;F=7C9A43;G=46612D;H=DDA466;I=B06E3E;J=6E4028;K=D6CFC0;L=A39A8C;M=6A625C;Q=F0A27A;R=C46A3E;U=8EC3D8;V=4F86B2;W=2F527A;X=3E2F38".
+            WHEN DominionSprite:IconHourglass THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3".
+            WHEN DominionSprite:IconMoon THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3".
+            WHEN DominionSprite:IconSun THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3".
+            WHEN DominionSprite:IconFan THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3".
+            WHEN DominionSprite:IconTicket THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3".
+            WHEN DominionSprite:IconEye THEN RETURN "A=2A1A1C;B=F4E8CB;C=D9C9A3".
+            WHEN DominionSprite:Debt13 THEN RETURN "A=2A1A1C;D=3A1418;R=E0533F;T=FFB8A0".
+            WHEN DominionSprite:Debt16 THEN RETURN "A=2A1A1C;D=3A1418;R=E0533F;T=FFB8A0".
+            WHEN DominionSprite:CntDebt1 THEN RETURN "A=2A1A1C;D=3A1418;R=E0533F;T=FFB8A0".
+            WHEN DominionSprite:CntDebt2 THEN RETURN "D=3A1418;I=FFFBE0;J=FFD15C;R=E0533F;T=FFB8A0".
+            WHEN DominionSprite:Debt9 THEN RETURN "A=2A1A1C;D=3A1418;R=E0533F;T=FFB8A0".
+            WHEN DominionSprite:TokDebt THEN RETURN "A=2A1A1C;D=3A1418;R=E0533F".
+            WHEN DominionSprite:Owe THEN RETURN "A=2A1A1C;B=F4E8CB;D=3A1418;R=E0533F".
+            WHEN DominionSprite:Sun1 THEN RETURN "A=2A1A1C;S=FFF8E6".
+            WHEN DominionSprite:Sun0 THEN RETURN "A=2A1A1C;E=5A4440;F=AE9C88".
+            WHEN DominionSprite:SunPip THEN RETURN "A=2A1A1C;S=FFF8E6".
             OTHERWISE UNDO, THROW NEW GridException("Dominion has no sprite " + STRING(poSprite)).
         END CASE.
     END METHOD.
@@ -677,8 +1367,14 @@ CLASS ProGriddle.Games.Dominion.DominionArt FINAL:
         RETURN STRING(poSprite) BEGINS "Pic".
     END METHOD.
 
-    /* The cells of a sprite, Width times Height characters, unpacked: the tones are the digits 1 to 5. */
+    /* The cells of a sprite, Width times Height characters, unpacked: the tones are the digits 1 to 5. A CHARACTER holds no more than
+       about 32000, so the biggest sprites (the zoomed landscape frames) must be read a band of rows at a time with CellRows. */
     METHOD PUBLIC STATIC CHARACTER Cells(INPUT poSprite AS DominionSprite):
+        RETURN CellRows(poSprite, 0, Height(poSprite)).
+    END METHOD.
+
+    /* The cells of piRows rows of a sprite from row piFirst (the top row is 0). */
+    METHOD PUBLIC STATIC CHARACTER CellRows(INPUT poSprite AS DominionSprite, INPUT piFirst AS INTEGER, INPUT piRows AS INTEGER):
         VAR CHARACTER packed = (IF IsPicture(poSprite) THEN DominionPackedPictures:Packed(poSprite) ELSE DominionPackedFrames:Packed(poSprite)).
         VAR CHARACTER cells = "".
         VAR CHARACTER symbol.
@@ -687,7 +1383,14 @@ CLASS ProGriddle.Games.Dominion.DominionArt FINAL:
         VAR INTEGER repeats.
         VAR INTEGER code.
         VAR INTEGER tone.
-        DO WHILE pos <= total:
+        VAR INTEGER passOver.
+        VAR INTEGER wanted.
+        VAR INTEGER passed.
+        IF piFirst < 0 OR piRows < 1 OR piFirst + piRows > Height(poSprite) THEN
+            UNDO, THROW NEW GridException(SUBSTITUTE("&1 has no rows &2 to &3", poSprite, piFirst, piFirst + piRows - 1)).
+        passOver = piFirst * Width(poSprite).
+        wanted = piRows * Width(poSprite).
+        DO WHILE pos <= total AND wanted > 0:
             symbol = SUBSTRING(packed, pos, 1).
             pos = pos + 1.
             repeats = 0.
@@ -698,6 +1401,11 @@ CLASS ProGriddle.Games.Dominion.DominionArt FINAL:
                 pos = pos + 1.
             END.
             IF repeats = 0 THEN repeats = 1.
+            passed = MINIMUM(repeats, passOver).
+            passOver = passOver - passed.
+            repeats = MINIMUM(repeats - passed, wanted).
+            IF repeats = 0 THEN NEXT.
+            wanted = wanted - repeats.
             tone = INDEX("!#$%&", symbol).
             cells = cells + FILL((IF tone > 0 THEN STRING(tone) ELSE symbol), repeats).
         END.

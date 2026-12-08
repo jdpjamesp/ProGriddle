@@ -81,6 +81,7 @@ for s in [
     '`dominion-pictures.png` (3x): the 17 card pictures, zoom size above, table size below.',
     '`dominion-sprites.png` (4x): every small sprite in this file and the six table frames.',
     '`dominion-colour-check.png` (half size): the table and the details screen as drawn, through deuteranopia, protanopia and tritanopia, and in grey scale.',
+    'Rising Sun: `dominion-preview-risingsun*.png` and `dominion-risingsun-*.png`, listed in section 14.',
 ]:
     P_('- ' + s)
 P_('')
@@ -486,6 +487,10 @@ for s in [
 ]:
     P_('- ' + s)
 P_('')
+
+# ---------------------------------------------------------------------------------------------------------------- 14
+import doc_rs
+doc_rs.section(P_, para, table, block, spr_block, FR_LEGEND)
 
 text = '\n'.join(out)
 assert chr(0x2014) not in text and chr(0x2013) not in text, 'em or en dash in the doc'

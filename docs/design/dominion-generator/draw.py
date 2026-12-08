@@ -87,7 +87,10 @@ def type_line(types):
     return '-'.join(t.upper() for t in types)
 
 
-def draw_card(cv, kind, x, y, zoom=False, dim=False, lock=False):
+def draw_card(cv, kind, x, y, zoom=False, dim=False, lock=False, **rs):
+    if kind not in CARD:
+        import draw_rs
+        return draw_rs.draw_card_rs(cv, kind, x, y, zoom, dim, lock, **rs)
     k, title, types, cost, f = CARD[kind]
     t = F.frame_type(types)
     geo = F.ZOOM if zoom else F.TABLE

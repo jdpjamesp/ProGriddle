@@ -29,7 +29,11 @@ CLASS ProGriddle.Games.Dominion.SpriteBuffer FINAL:
         VAR INTEGER i.
         VAR INTEGER[128] colourOfCode.
         VAR CHARACTER pair.
-        VAR CHARACTER cells = DominionArt:Cells(poSprite).
+        VAR CHARACTER cells.
+        VAR INTEGER tall = DominionArt:Height(poSprite).
+        VAR INTEGER bandRows.
+        VAR INTEGER firstRow.
+        VAR PixelBuffer band.
         VAR CHARACTER palette = DominionArt:Palette(poSprite).
         VAR PixelBuffer made = NEW PixelBuffer(DominionArt:Width(poSprite), DominionArt:Height(poSprite)).
         /* every character is a colour that must not appear, until the sprite says what it is */
@@ -37,19 +41,31 @@ CLASS ProGriddle.Games.Dominion.SpriteBuffer FINAL:
             colourOfCode[i] = -2.
         END.
         colourOfCode[ASC(".") + 1] = -1.
-        IF INDEX(cells, "1") > 0 OR INDEX(cells, "2") > 0 OR INDEX(cells, "3") > 0 OR INDEX(cells, "4") > 0 OR INDEX(cells, "5") > 0 THEN
-        DO:
-            IF NOT VALID-OBJECT(poRow) THEN UNDO, THROW NEW GridException(STRING(poSprite) + " has tones and needs a tone row").
+        IF VALID-OBJECT(poRow) THEN
             DO i = 1 TO 5:
                 colourOfCode[ASC(STRING(i)) + 1] = DominionLook:Tone(poRow, i).
             END.
-        END.
         IF LENGTH(palette) > 0 THEN
         DO i = 1 TO NUM-ENTRIES(palette, ";"):
             pair = ENTRY(i, palette, ";").
             colourOfCode[ASC(SUBSTRING(pair, 1, 1)) + 1] = HexValue(SUBSTRING(pair, 3, 6)).
         END.
-        made:FillFromCells(cells, colourOfCode).
+        /* as many rows at a time as a CHARACTER can hold: all of them, for all but the biggest sprites */
+        bandRows = MINIMUM(INTEGER(TRUNCATE(30000 / made:Width, 0)), tall).
+        DO WHILE firstRow < tall:
+            cells = DominionArt:CellRows(poSprite, firstRow, MINIMUM(bandRows, tall - firstRow)).
+            IF NOT VALID-OBJECT(poRow) AND (INDEX(cells, "1") > 0 OR INDEX(cells, "2") > 0 OR INDEX(cells, "3") > 0 OR INDEX(cells, "4") > 0 OR INDEX(cells, "5") > 0) THEN
+                UNDO, THROW NEW GridException(STRING(poSprite) + " has tones and needs a tone row").
+            IF bandRows = tall THEN made:FillFromCells(cells, colourOfCode).
+            ELSE
+            DO:
+                band = NEW PixelBuffer(made:Width, MINIMUM(bandRows, tall - firstRow)).
+                band:FillFromCells(cells, colourOfCode).
+                made:DrawBuffer(band, 0, firstRow).
+                band:Dispose().
+            END.
+            firstRow = firstRow + bandRows.
+        END.
         RETURN made.
     END METHOD.
 

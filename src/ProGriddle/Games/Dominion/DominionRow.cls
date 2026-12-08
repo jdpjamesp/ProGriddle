@@ -18,6 +18,12 @@ ENUM ProGriddle.Games.Dominion.DominionRow:
                 Brass
                 Panel
                 Button
-                Lit.
+                Lit
+                Duration
+                Shadow
+                Omen
+                Command
+                Event
+                Prophecy.
 
 END ENUM.

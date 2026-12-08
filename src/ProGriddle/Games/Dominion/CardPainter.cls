@@ -12,14 +12,14 @@ BLOCK-LEVEL ON ERROR UNDO, THROW.
 
 CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
 
-    /* the frame of each type's row at each size, built the first time it is wanted and copied for every card after that: slots 1 to 6 are
-       the table frames, 7 to 12 the zoom frames, in the order of the first six rows */
-    VAR PRIVATE PixelBuffer[12] mFrame.
+    /* the frame of each type's row at each size, built the first time it is wanted and copied for every card after that: a table frame's
+       slot is its row's number plus one, a zoom frame's is 19 more */
+    VAR PRIVATE PixelBuffer[38] mFrame.
 
     /* Frees the frames kept for copying. Safe to call more than once. */
     METHOD PUBLIC VOID Dispose():
         VAR INTEGER i.
-        DO i = 1 TO 12:
+        DO i = 1 TO 38:
             IF VALID-OBJECT(mFrame[i]) THEN mFrame[i]:Dispose().
             mFrame[i] = ?.
         END.
@@ -31,8 +31,9 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
 
     /* A fresh copy of the frame of a tone row at a size, ready to draw a card on. */
     METHOD PRIVATE PixelBuffer FrameCopy(INPUT poRow AS DominionRow, INPUT plZoom AS LOGICAL):
-        VAR INTEGER slot = INTEGER(poRow) + (IF plZoom THEN 6 ELSE 0) + 1.
-        IF INTEGER(poRow) > 5 THEN UNDO, THROW NEW GridException(STRING(poRow) + " is not the row of a card type").
+        VAR INTEGER slot = INTEGER(poRow) + (IF plZoom THEN 19 ELSE 0) + 1.
+        IF INTEGER(poRow) > INTEGER(DominionRow:Curse) AND (INTEGER(poRow) < INTEGER(DominionRow:Duration) OR INTEGER(poRow) > INTEGER(DominionRow:Command)) THEN
+            UNDO, THROW NEW GridException(STRING(poRow) + " is not the row of a card type").
         IF NOT VALID-OBJECT(mFrame[slot]) THEN mFrame[slot] = SpriteBuffer:Build(FrameSprite(poRow, plZoom), poRow).
         RETURN mFrame[slot]:Duplicate().
     END METHOD.
@@ -59,54 +60,23 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
         RETURN DominionSprite:GetEnum("Frame" + STRING(poRow) + (IF plZoom THEN "Zoom" ELSE "Table")).
     END METHOD.
 
-     /* True when the card's picture has been drawn by the designer. */
-    METHOD PUBLIC STATIC LOGICAL HasPicture(INPUT piCard AS INTEGER):
-        RETURN CardInfo:SetOf(piCard) <> CardSet:RisingSunSet.
-    END METHOD.
-
-    /* Puts the card's picture in its window, or for a card still waiting for art a plain sky with a sun and the sea. */
-    METHOD PRIVATE STATIC VOID DrawPicture(INPUT poCard AS PixelBuffer, INPUT piCard AS INTEGER, INPUT plZoom AS LOGICAL, INPUT piLeft AS INTEGER, INPUT piTop AS INTEGER):
-        VAR INTEGER wide = (IF plZoom THEN 112 ELSE 48).
-        VAR INTEGER high = (IF plZoom THEN 72 ELSE 28).
-        VAR INTEGER radius = (IF plZoom THEN 18 ELSE 7).
-        VAR INTEGER sea.
-        VAR INTEGER x.
-        VAR INTEGER y.
-        VAR INTEGER dx.
-        VAR INTEGER dy.
-        VAR INTEGER sky = DominionLook:Colour(DominionTint:Paper).
-        VAR INTEGER sun = DominionLook:Tone(DominionRow:Victory, 3).
-        VAR INTEGER water = DominionLook:Tone(DominionRow:Action, 3).
-        IF HasPicture(piCard) THEN
+    /* The cost badge: the coin, or for a card that costs only Debt the Debt diamond, with its number. */
+    METHOD PRIVATE STATIC VOID DrawCost(INPUT poCard AS PixelBuffer, INPUT piCard AS INTEGER, INPUT plZoom AS LOGICAL):
+        VAR LOGICAL owed = (CardInfo:Debt(piCard) > 0 AND CardInfo:Cost(piCard) = 0).
+        VAR CHARACTER digits = STRING((IF owed THEN CardInfo:Debt(piCard) ELSE CardInfo:Cost(piCard))).
+        VAR INTEGER ink = DominionLook:Colour((IF owed THEN DominionTint:DebtText ELSE DominionTint:Ink)).
+        IF plZoom THEN
         DO:
-            SpriteBuffer:Put(poCard, PictureSprite(piCard, plZoom), ?, piLeft, piTop).
-            RETURN.
+            IF owed THEN SpriteBuffer:Put(poCard, DominionSprite:Debt16, ?, 7, 6).
+            ELSE SpriteBuffer:Put(poCard, DominionSprite:Cost16, DominionRow:Treasure, 7, 6).
+            CardText:Big(poCard, digits, 12, 11, ink, 1).
         END.
-        sea = INTEGER(TRUNCATE(high * 2 / 3, 0)).
-        DO y = 0 TO high - 1:
-            DO x = 0 TO wide - 1:
-                dx = x - INTEGER(TRUNCATE(wide / 2, 0)).
-                dy = y - sea.
-                poCard:SetPixel(piLeft + x, piTop + y, (IF y >= sea THEN water ELSE IF dx * dx + dy * dy <= radius * radius THEN sun ELSE sky)).
-            END.
+        ELSE
+        DO:
+            IF owed THEN SpriteBuffer:Put(poCard, DominionSprite:Debt13, ?, 5, 47).
+            ELSE SpriteBuffer:Put(poCard, DominionSprite:Cost13, DominionRow:Treasure, 5, 47).
+            CardText:Small(poCard, digits, 10, 51, ink, 1).
         END.
-    END METHOD.
-
-    /* The cost badge shows the coins, or for a card that costs only Debt the Debt, in red. */
-    METHOD PRIVATE STATIC LOGICAL DebtOnly(INPUT piCard AS INTEGER):
-        RETURN CardInfo:Debt(piCard) > 0 AND CardInfo:Cost(piCard) = 0.
-    END METHOD.
-
-    METHOD PRIVATE STATIC DominionRow CostRow(INPUT piCard AS INTEGER):
-        RETURN (IF DebtOnly(piCard) THEN DominionRow:Victory ELSE DominionRow:Treasure).
-    END METHOD.
-
-    METHOD PRIVATE STATIC INTEGER CostShown(INPUT piCard AS INTEGER):
-        RETURN (IF DebtOnly(piCard) THEN CardInfo:Debt(piCard) ELSE CardInfo:Cost(piCard)).
-    END METHOD.
-
-    METHOD PRIVATE STATIC INTEGER CostInk(INPUT piCard AS INTEGER):
-        RETURN DominionLook:Colour((IF DebtOnly(piCard) THEN DominionTint:Paper ELSE DominionTint:Ink)).
     END METHOD.
 
      /* The sprite of a card's picture at one of the two sizes. */
@@ -114,7 +84,7 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
         RETURN DominionSprite:GetEnum("Pic" + STRING(CardKind:GetEnum(piCard)) + (IF plZoom THEN "Zoom" ELSE "Table")).
     END METHOD.
 
-     /* The 7 x 7 icon of one type name (TREASURE, VICTORY, ACTION, ATTACK, REACTION or CURSE). */
+     /* The 7 x 7 icon of one type name (TREASURE, VICTORY, ACTION, ATTACK, REACTION, CURSE, DURATION, SHADOW, OMEN, COMMAND, EVENT or PROPHECY). */
     METHOD PUBLIC STATIC DominionSprite TypeIcon(INPUT pcType AS CHARACTER):
         CASE pcType:
             WHEN "TREASURE" THEN RETURN DominionSprite:IconCoin.
@@ -123,8 +93,12 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
             WHEN "ATTACK" THEN RETURN DominionSprite:IconSword.
             WHEN "REACTION" THEN RETURN DominionSprite:IconShield.
             WHEN "CURSE" THEN RETURN DominionSprite:IconSkull.
-            /* until the art for the new types is drawn */
-            WHEN "SHADOW" OR WHEN "OMEN" OR WHEN "DURATION" OR WHEN "COMMAND" THEN RETURN DominionSprite:IconScroll.
+            WHEN "DURATION" THEN RETURN DominionSprite:IconHourglass.
+            WHEN "SHADOW" THEN RETURN DominionSprite:IconMoon.
+            WHEN "OMEN" THEN RETURN DominionSprite:IconSun.
+            WHEN "COMMAND" THEN RETURN DominionSprite:IconFan.
+            WHEN "EVENT" THEN RETURN DominionSprite:IconTicket.
+            WHEN "PROPHECY" THEN RETURN DominionSprite:IconEye.
             OTHERWISE UNDO, THROW NEW GridException("No icon for the type " + pcType).
         END CASE.
     END METHOD.
@@ -139,19 +113,11 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
         VAR DominionRow frameRow = CardInfo:FrameRow(piCard).
         VAR PixelBuffer card = FrameCopy(frameRow, FALSE).
         VAR INTEGER ink = DominionLook:Colour(DominionTint:Ink).
-        VAR CHARACTER typeWord = CardInfo:FrameWord(piCard).
-        VAR INTEGER total.
-        VAR INTEGER startX.
-        DrawPicture(card, piCard, FALSE, 4, 14).
+        SpriteBuffer:Put(card, PictureSprite(piCard, FALSE), ?, 4, 14).
         CardText:SmallCentred(card, CAPS(CardInfo:ShortTitle(piCard)), 3, 50, 6, ink, 1).
-        SpriteBuffer:Put(card, DominionSprite:Cost13, CostRow(piCard), 5, 47).
-        CardText:Small(card, STRING(CostShown(piCard)), 10, 51, CostInk(piCard), 1).
+        DrawCost(card, piCard, FALSE).
         DrawGlance(card, piCard, 20, 45).
-         /* the type band: the icon, then the word, centred on the band */
-        total = 8 + 1 + CardText:SmallWidth(typeWord, 1).
-        startX = 28 - INTEGER(TRUNCATE(total / 2, 0)).
-        SpriteBuffer:Put(card, TypeIcon(typeWord), ?, startX, 64).
-        DrawBandWord(card, typeWord, frameRow, startX + 8 + 1, 66, FALSE).
+        DrawTableBand(card, piCard, frameRow).
         RETURN card.
     END METHOD.
 
@@ -167,9 +133,8 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
         VAR CHARACTER types = CardInfo:TypeNames(piCard).
         VAR CHARACTER typeLine.
         VAR LOGICAL roomy.
-        DrawPicture(card, piCard, TRUE, 8, 26).
-        SpriteBuffer:Put(card, DominionSprite:Cost16, CostRow(piCard), 7, 6).
-        CardText:Big(card, STRING(CostShown(piCard)), 12, 11, CostInk(piCard), 1).
+        SpriteBuffer:Put(card, PictureSprite(piCard, TRUE), ?, 8, 26).
+        DrawCost(card, piCard, TRUE).
          /* the title: the small font at twice the size, centred in x 26 to 120 */
         IF CardText:SmallWidth(cardTitle, 2) <= 95 THEN
             CardText:Small(card, cardTitle, 26 + INTEGER(TRUNCATE((95 - CardText:SmallWidth(cardTitle, 2)) / 2, 0)), 9, ink, 2).
@@ -179,6 +144,13 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
          /* the type band: an icon for each type, then the whole type line. Three types have no room for the icons. */
         typeLine = REPLACE(types, ",", "-").
         total = NUM-ENTRIES(types) * 9 + 2 + CardText:BigWidth(typeLine, 1).
+        /* a Rising Sun card with no room leaves out ACTION and its scroll: every such card is an action */
+        IF CardInfo:SetOf(piCard) = CardSet:RisingSunSet AND total > 104 AND NUM-ENTRIES(types) > 1 AND ENTRY(1, types) = "ACTION" THEN
+        DO:
+            types = SUBSTRING(types, INDEX(types, ",") + 1).
+            typeLine = REPLACE(types, ",", "-").
+            total = NUM-ENTRIES(types) * 9 + 2 + CardText:BigWidth(typeLine, 1).
+        END.
         IF total <= 118 THEN
         DO:
             startX = 64 - INTEGER(TRUNCATE(total / 2, 0)).
@@ -251,6 +223,7 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
             WHEN "card" THEN RETURN DominionSprite:TokCard.
             WHEN "action" THEN RETURN DominionSprite:TokAction.
             WHEN "buy" THEN RETURN DominionSprite:TokBuy.
+            WHEN "debt" THEN RETURN DominionSprite:TokDebt.
             OTHERWISE UNDO, THROW NEW GridException("No glance icon " + pcIcon).
         END CASE.
     END METHOD.
@@ -319,10 +292,10 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
         END.
     END METHOD.
 
-    /* The type word on the band: Ink on the light bands (Treasure, Action, Reaction, Curse), Paper with a tone 5 shadow one cell down and right
-       on the dark ones (Victory, Attack). The small font on a table card, the big one on a zoom card. */
+    /* The type word on the band: Ink on the light bands, Paper with a tone 5 shadow one cell down and right on the dark ones (Victory,
+       Attack, Shadow). The small font on a table card, the big one on a zoom card. */
     METHOD PRIVATE STATIC VOID DrawBandWord(INPUT poCard AS PixelBuffer, INPUT pcWord AS CHARACTER, INPUT poRow AS DominionRow, INPUT piX AS INTEGER, INPUT piY AS INTEGER, INPUT plBig AS LOGICAL):
-        VAR LOGICAL dark = (poRow = DominionRow:Victory OR poRow = DominionRow:Attack).
+        VAR LOGICAL dark = (poRow = DominionRow:Victory OR poRow = DominionRow:Attack OR poRow = DominionRow:Shadow).
         VAR INTEGER shade = DominionLook:Tone(poRow, 5).
         VAR INTEGER paper = DominionLook:Colour(DominionTint:Paper).
         VAR INTEGER ink = DominionLook:Colour(DominionTint:Ink).
@@ -342,6 +315,32 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
             CardText:Small(poCard, pcWord, piX + 1, piY + 1, shade, 1).
             CardText:Small(poCard, pcWord, piX, piY, paper, 1).
         END.
+    END METHOD.
+
+    /* The type band of a table card: the icon of the frame's type and its word. A Rising Sun card adds an icon for each other type (but
+       not for ACTION), and leaves the word out when there is no room for it. */
+    METHOD PRIVATE STATIC VOID DrawTableBand(INPUT poCard AS PixelBuffer, INPUT piCard AS INTEGER, INPUT poRow AS DominionRow):
+        VAR CHARACTER typeWord = CardInfo:FrameWord(piCard).
+        VAR CHARACTER types = CardInfo:TypeNames(piCard).
+        VAR CHARACTER icons.
+        VAR LOGICAL worded.
+        VAR INTEGER total.
+        VAR INTEGER startX.
+        VAR INTEGER i.
+        icons = typeWord.
+        IF CardInfo:SetOf(piCard) = CardSet:RisingSunSet THEN
+            DO i = 1 TO NUM-ENTRIES(types):
+                IF ENTRY(i, types) <> typeWord AND ENTRY(i, types) <> "ACTION" THEN icons = icons + "," + ENTRY(i, types).
+            END.
+        total = NUM-ENTRIES(icons) * 8 + 1 + CardText:SmallWidth(typeWord, 1).
+        worded = (NUM-ENTRIES(icons) = 1 OR total <= 44).
+        IF NOT worded THEN total = NUM-ENTRIES(icons) * 8 - 1.
+        startX = 28 - INTEGER(TRUNCATE(total / 2, 0)).
+        DO i = 1 TO NUM-ENTRIES(icons):
+            SpriteBuffer:Put(poCard, TypeIcon(ENTRY(i, icons)), ?, startX, 64).
+            startX = startX + 8.
+        END.
+        IF worded THEN DrawBandWord(poCard, typeWord, poRow, startX + 1, 66, FALSE).
     END METHOD.
 
      /* The middle of a zoom card: for a treasure, its value; for a victory card or a curse, its points; for an action (and Gardens), its rules text. */

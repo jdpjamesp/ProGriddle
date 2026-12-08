@@ -192,11 +192,15 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
         END CASE.
     END METHOD.
 
-    /* The tone row of the card's frame: the most specific type wins, so an attack has the Attack frame and a reaction the Reaction frame,
-       whatever else they are. */
+    /* The tone row of the card's frame: the most specific type wins. A duration card comes first (it stays on the table, so the frame must
+       say so), then attack, reaction, shadow, omen and command, then the plain types. */
     METHOD PUBLIC STATIC DominionRow FrameRow(INPUT piCard AS INTEGER):
+        IF IsDuration(piCard) THEN RETURN DominionRow:Duration.
         IF IsAttack(piCard) THEN RETURN DominionRow:Attack.
         IF IsReaction(piCard) THEN RETURN DominionRow:Reaction.
+        IF IsShadow(piCard) THEN RETURN DominionRow:Shadow.
+        IF IsOmen(piCard) THEN RETURN DominionRow:Omen.
+        IF IsCommand(piCard) THEN RETURN DominionRow:Command.
         CASE TypeOf(piCard):
             WHEN CardType:TreasureCard THEN RETURN DominionRow:Treasure.
             WHEN CardType:VictoryCard THEN RETURN DominionRow:Victory.
@@ -205,12 +209,8 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
         END CASE.
     END METHOD.
 
-    /* The word of the card's frame type on a table card: TREASURE, VICTORY, ACTION, ATTACK, REACTION or CURSE. */
+    /* The word of the card's frame type on a table card: the name of its frame's row, in capitals. */
     METHOD PUBLIC STATIC CHARACTER FrameWord(INPUT piCard AS INTEGER):
-        IF IsDuration(piCard) AND NOT IsAttack(piCard) THEN RETURN "DURATION".
-        IF IsCommand(piCard) THEN RETURN "COMMAND".
-        IF IsShadow(piCard) AND NOT IsAttack(piCard) THEN RETURN "SHADOW".
-        IF IsOmen(piCard) AND NOT IsAttack(piCard) THEN RETURN "OMEN".
         RETURN CAPS(STRING(FrameRow(piCard))).
     END METHOD.
 
@@ -224,7 +224,7 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
         END CASE.
     END METHOD.
 
-    /* What the card does, as the short line on a table card: a comma list of tokens, each "text:icon" with the icon one of coin, vp, card, action or buy, or empty for a word. For example "+1:card,+2:action" or "TRASH:,+2:". */
+    /* What the card does, as the short line on a table card: a comma list of tokens, each "text:icon" with the icon one of coin, vp, card, action, buy or debt, or empty for a word. For example "+1:card,+2:action" or "TRASH:,+2:". */
     METHOD PUBLIC STATIC CHARACTER Glance(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
             WHEN CardKind:Copper THEN RETURN "+1:coin".
@@ -258,10 +258,10 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:Laboratory THEN RETURN "+2:card,+1:action".
             WHEN CardKind:Chapel THEN RETURN "TRASH:,4:card".
             WHEN CardKind:Adventurer THEN RETURN "FIND:,2:coin".
-            WHEN CardKind:Litter THEN RETURN "+2:card,+2:action,+1D:".
-            WHEN CardKind:RootCellar THEN RETURN "+3:card,+1:action,+3D:".
-            WHEN CardKind:ImperialEnvoy THEN RETURN "+5:card,+1:buy,+2D:".
-            WHEN CardKind:Craftsman THEN RETURN "+2D:,GAIN:,5:coin".
+            WHEN CardKind:Litter THEN RETURN "+2:card,+2:action,+1:debt".
+            WHEN CardKind:RootCellar THEN RETURN "+3:card,+1:action,+3:debt".
+            WHEN CardKind:ImperialEnvoy THEN RETURN "+5:card,+1:buy,+2:debt".
+            WHEN CardKind:Craftsman THEN RETURN "+2:debt,GAIN:,5:coin".
             WHEN CardKind:GoldMine THEN RETURN "+1:card,+1:action,+1:buy,GOLD:".
             WHEN CardKind:Change THEN RETURN "SWAP:,+3:coin".
             WHEN CardKind:Artist THEN RETURN "+1:action,DRAW:".
