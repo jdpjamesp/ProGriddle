@@ -64,9 +64,14 @@ CLASS ProGriddle.Games.Dominion.DominionPages FINAL:
         RETURN NEW DominionBox(74 + 62 * (piLevel - 1), 84 + 62 * (piSeat - 1) + 30, 58, 18).
     END METHOD.
 
-    /* The chip for a set of kingdom cards (1 to 4). */
+    /* The chip for a set of kingdom cards of the chosen variant (1 onwards). */
     METHOD PUBLIC STATIC DominionBox KingdomChip(INPUT piKingdom AS INTEGER):
         RETURN NEW DominionBox(412 + 91 * (piKingdom - 1), 58, 87, 18).
+    END METHOD.
+
+    /* The chip for a variant (1 classic, 2 Rising Sun). */
+    METHOD PUBLIC STATIC DominionBox VariantChip(INPUT piVariant AS INTEGER):
+        RETURN NEW DominionBox(592 + 98 * (piVariant - 1), 12, 94, 18).
     END METHOD.
 
     /* The chip for a pace (1 to 4). */

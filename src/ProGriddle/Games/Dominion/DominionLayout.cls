@@ -132,6 +132,11 @@ CLASS ProGriddle.Games.Dominion.DominionLayout FINAL:
         RETURN 221.
     END METHOD.
 
+    /* The button that pays off Debt, at the right end of the hint line. */
+    METHOD PUBLIC STATIC DominionBox PayDebtBox():
+        RETURN NEW DominionBox(552, 223, 104, 17).
+    END METHOD.
+
     /* The panel of the cards in play (412 x 120) and the log (224 x 120) below the status bar. */
     METHOD PUBLIC STATIC INTEGER InPlayX():
         RETURN 148.

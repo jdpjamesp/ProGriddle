@@ -19,6 +19,9 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
     /* the strength each seat of the game dealt last plays at, and the game once it has been rated */
     VAR PRIVATE CHARACTER mSkills.
     VAR PRIVATE DominionWorld mRated.
+    /* the kingdom last chosen for each variant */
+    VAR PRIVATE DominionKingdom mClassicKingdom.
+    VAR PRIVATE DominionKingdom mRisingKingdom.
     /* the ten drawn for a random kingdom, as card names */
     VAR PRIVATE CHARACTER mDrawn.
     /* where the choices are kept, once there is somewhere */
@@ -80,6 +83,8 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         Pace = DominionPace:Normal.
         Animation = DominionAnimation:Full.
         Kingdom = DominionKingdom:FirstGame.
+        mClassicKingdom = DominionKingdom:FirstGame.
+        mRisingKingdom = DominionKingdom:RisingRandom.
         mLevel[2] = DominionLevel:Easy.
         mLevel[3] = DominionLevel:Medium.
         mLevel[4] = DominionLevel:Hard.
@@ -174,7 +179,49 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         END CASE.
     END METHOD.
 
-    /* Chooses the set of kingdom cards. Choosing the random one draws ten afresh from the random source, so choosing it again shuffles. */
+    METHOD PUBLIC DominionVariant Variant():
+        RETURN (IF INTEGER(Kingdom) >= INTEGER(DominionKingdom:RisingRandom) THEN DominionVariant:RisingSun ELSE DominionVariant:Classic).
+    END METHOD.
+
+    /* Changes to the other game, with the kingdom last chosen for it. */
+    METHOD PUBLIC VOID ChooseVariant(INPUT poVariant AS DominionVariant, INPUT poDice AS IRandom):
+        IF poVariant = Variant() THEN RETURN.
+        ChooseKingdom((IF poVariant = DominionVariant:RisingSun THEN mRisingKingdom ELSE mClassicKingdom), poDice).
+    END METHOD.
+
+    /* How many kingdoms the chosen variant offers. */
+    METHOD PUBLIC INTEGER KingdomChips():
+        RETURN (IF Variant() = DominionVariant:RisingSun THEN 2 ELSE 4).
+    END METHOD.
+
+    /* The kingdom of a chip (1 onwards) of the chosen variant. */
+    METHOD PUBLIC DominionKingdom KingdomOfChip(INPUT piChip AS INTEGER):
+        IF piChip < 1 OR piChip > KingdomChips() THEN UNDO, THROW NEW GridException("There is no kingdom chip " + STRING(piChip)).
+        RETURN DominionKingdom:GetEnum((IF Variant() = DominionVariant:RisingSun THEN INTEGER(DominionKingdom:RisingRandom) - 1 ELSE 0) + piChip).
+    END METHOD.
+
+    /* True when the chosen kingdom is one drawn at random, so that it can be shuffled. */
+    METHOD PUBLIC LOGICAL IsDrawn():
+        RETURN DrawsAtRandom(Kingdom).
+    END METHOD.
+
+    METHOD PRIVATE LOGICAL DrawsAtRandom(INPUT poKingdom AS DominionKingdom):
+        CASE poKingdom:
+            WHEN DominionKingdom:RandomTen OR WHEN DominionKingdom:RisingRandom OR WHEN DominionKingdom:RisingMixed THEN RETURN TRUE.
+            OTHERWISE RETURN FALSE.
+        END CASE.
+    END METHOD.
+
+    /* True when a random kingdom may hold the card. */
+    METHOD PRIVATE LOGICAL InPool(INPUT poKingdom AS DominionKingdom, INPUT piCard AS INTEGER):
+        CASE poKingdom:
+            WHEN DominionKingdom:RisingRandom THEN RETURN CardInfo:SetOf(piCard) = CardSet:RisingSunSet.
+            WHEN DominionKingdom:RisingMixed THEN RETURN CardInfo:SetOf(piCard) <> CardSet:BasicSet.
+            OTHERWISE RETURN CardInfo:SetOf(piCard) = CardSet:ClassicSet.
+        END CASE.
+    END METHOD.
+
+    /* Chooses the set of kingdom cards. Choosing a random one draws ten afresh from the random source, so choosing it again shuffles. */
     METHOD PUBLIC VOID ChooseKingdom(INPUT poKingdom AS DominionKingdom, INPUT poDice AS IRandom):
         VAR INTEGER i.
         VAR INTEGER j.
@@ -182,11 +229,11 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         VAR INTEGER[100] pool.
         VAR INTEGER poolSize.
         VAR CHARACTER drawn = "".
-        IF poKingdom = DominionKingdom:RandomTen THEN
+        IF DrawsAtRandom(poKingdom) THEN
         DO:
             IF NOT VALID-OBJECT(poDice) THEN UNDO, THROW NEW GridException("A random kingdom needs a random source").
             DO i = CardInfo:FirstKingdom() TO CardInfo:LastKingdom():
-                IF CardInfo:SetOf(i) <> CardSet:ClassicSet THEN NEXT.
+                IF NOT InPool(poKingdom, i) THEN NEXT.
                 poolSize = poolSize + 1.
                 pool[poolSize] = i.
             END.
@@ -200,7 +247,13 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
             mDrawn = drawn.
         END.
         Kingdom = poKingdom.
+        Remember().
         Changed().
+    END METHOD.
+
+    METHOD PRIVATE VOID Remember():
+        IF Variant() = DominionVariant:RisingSun THEN mRisingKingdom = Kingdom.
+        ELSE mClassicKingdom = Kingdom.
     END METHOD.
 
     /* The ten cards of the chosen kingdom as a comma list of names. */
@@ -223,7 +276,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         IF piPlace < 1 OR piPlace > DominionRules:KingdomSize() THEN UNDO, THROW NEW GridException("A kingdom has places 1 to 10, not " + STRING(piPlace)).
         DO cost = 0 TO 8:
             DO card = CardInfo:FirstKingdom() TO CardInfo:LastKingdom():
-                IF CardInfo:Cost(card) <> cost THEN NEXT.
+                IF CardInfo:Cost(card) + CardInfo:Debt(card) <> cost THEN NEXT.
                 DO i = 1 TO NUM-ENTRIES(chosen):
                     IF ENTRY(i, chosen) = STRING(CardKind:GetEnum(card)) THEN
                     DO:
@@ -276,8 +329,12 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         drawn = poSettings:GetString("dominion.setup.drawn", "").
         IF IsKingdom(drawn) THEN mDrawn = drawn.
         saved = poSettings:GetInteger("dominion.setup.kingdom", INTEGER(Kingdom)).
-        IF saved >= 1 AND saved <= 4 THEN
-            IF saved <> INTEGER(DominionKingdom:RandomTen) OR LENGTH(mDrawn) > 0 THEN Kingdom = DominionKingdom:GetEnum(saved).
+        IF saved >= 1 AND saved <= INTEGER(DominionKingdom:RisingMixed) THEN
+            IF NOT DrawsAtRandom(DominionKingdom:GetEnum(saved)) OR LENGTH(mDrawn) > 0 THEN
+            DO:
+                Kingdom = DominionKingdom:GetEnum(saved).
+                Remember().
+            END.
         who = poSettings:GetString("dominion.name", PlayerName).
         IF LENGTH(NameRefusal(who)) = 0 THEN SetPlayerName(who).
         mSettings = poSettings.

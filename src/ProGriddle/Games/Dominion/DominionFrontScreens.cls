@@ -167,6 +167,27 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         mBank:DrawTextCentred(mCanvas, FALSE, "PROGRIDDLE ARCADE", 0, 800, 466, mWidgets:Hue(DominionTint:TextDim), 1).
     END METHOD.
 
+    METHOD PRIVATE CHARACTER KingdomWord(INPUT poKingdom AS DominionKingdom):
+        CASE poKingdom:
+            WHEN DominionKingdom:FirstGame THEN RETURN "FIRST GAME".
+            WHEN DominionKingdom:MarketDay THEN RETURN "MARKET DAY".
+            WHEN DominionKingdom:HardTimes THEN RETURN "HARD TIMES".
+            WHEN DominionKingdom:RisingMixed THEN RETURN "MIXED".
+            OTHERWISE RETURN "RANDOM".
+        END CASE.
+    END METHOD.
+
+    METHOD PRIVATE CHARACTER KingdomBlurb(INPUT poKingdom AS DominionKingdom):
+        CASE poKingdom:
+            WHEN DominionKingdom:FirstGame THEN RETURN "A GENTLE MIX TO LEARN WITH".
+            WHEN DominionKingdom:MarketDay THEN RETURN "MONEY AND CLEVER PLAYS".
+            WHEN DominionKingdom:HardTimes THEN RETURN "ATTACKS FROM ALL SIDES".
+            WHEN DominionKingdom:RandomTen THEN RETURN "TEN OF THE TWENTY FOUR CARDS".
+            WHEN DominionKingdom:RisingRandom THEN RETURN "TEN RISING SUN CARDS".
+            OTHERWISE RETURN "TEN FROM RISING SUN AND CLASSIC".
+        END CASE.
+    END METHOD.
+
     METHOD PRIVATE VOID DrawSetup():
         VAR DominionChoices choices = mUi:Choices.
         VAR INTEGER i.
@@ -175,6 +196,10 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         VAR INTEGER cardX.
         VAR INTEGER cardY.
         mBank:DrawTextCentred(mCanvas, TRUE, "NEW GAME", 0, 800, 12, mWidgets:Hue(DominionTint:TextHi), 2).
+        mBank:DrawText(mCanvas, TRUE, "VARIANT", 528, 18, mWidgets:Hue(DominionTint:TextDim), 1).
+        DO i = 1 TO 2:
+            DrawChip(DominionPages:VariantChip(i), ENTRY(i, "CLASSIC,RISING SUN"), INTEGER(choices:Variant()) = i).
+        END.
         mWidgets:Panel(16, 40, 372, 300, "PLAYERS", 3).
         mBank:DrawText(mCanvas, TRUE, "OPPONENTS", 28, 62, mWidgets:Hue(DominionTint:TextDim), 1).
         DO i = 1 TO 3:
@@ -200,8 +225,8 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         DrawChip(DominionPages:AdaptChip(), "ADAPT TO ME", choices:Adaptive).
         mBank:DrawText(mCanvas, TRUE, SUBSTITUTE("YOUR RATING &1 OF 100, GAMES &2", choices:Rating:Level, choices:Rating:Games), 28, 329, mWidgets:Hue(DominionTint:TextDim), 1).
         mWidgets:Panel(400, 40, 384, 300, "THE KINGDOM", 3).
-        DO i = 1 TO 4:
-            DrawChip(DominionPages:KingdomChip(i), ENTRY(i, "FIRST GAME,MARKET DAY,HARD TIMES,RANDOM"), INTEGER(choices:Kingdom) = i).
+        DO i = 1 TO choices:KingdomChips():
+            DrawChip(DominionPages:KingdomChip(i), KingdomWord(choices:KingdomOfChip(i)), choices:Kingdom = choices:KingdomOfChip(i)).
         END.
         DO i = 0 TO DominionRules:KingdomSize() - 1:
             cardX = 414 + 72 * (i MODULO 5).
@@ -209,10 +234,9 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
             mWidgets:Shadow(cardX, cardY, 56, 80).
             mBank:TableStamp(choices:KingdomCard(i + 1)):DrawFastTo(mCanvas, cardX, cardY).
         END.
-        mBank:DrawTextCentred(mCanvas, TRUE, ENTRY(INTEGER(choices:Kingdom), "A GENTLE MIX TO LEARN WITH,MONEY AND CLEVER PLAYS,ATTACKS FROM ALL SIDES,TEN OF THE TWENTY FOUR CARDS"),
-                               400, 384, 282, mWidgets:Hue(DominionTint:TextDim), 1).
+        mBank:DrawTextCentred(mCanvas, TRUE, KingdomBlurb(choices:Kingdom), 400, 384, 282, mWidgets:Hue(DominionTint:TextDim), 1).
         DrawPageButton(DominionButton:Details, "CARDS IN SUPPLY", FALSE, 1).
-        IF choices:Kingdom = DominionKingdom:RandomTen THEN DrawPageButton(DominionButton:Shuffle, "SHUFFLE", FALSE, 1).
+        IF choices:IsDrawn() THEN DrawPageButton(DominionButton:Shuffle, "SHUFFLE", FALSE, 1).
         mWidgets:Panel(16, 352, 768, 40, "", 3).
         mBank:DrawText(mCanvas, TRUE, "COMPUTER PACE", 32, 369, mWidgets:Hue(DominionTint:TextDim), 1).
         DO i = 1 TO 4:

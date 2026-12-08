@@ -35,6 +35,11 @@ CLASS ProGriddle.Games.Dominion.DominionSetup FINAL:
         Turn:Begin(poWorld).
     END METHOD.
 
+    /* A card that costs Debt is as dear as one that costs that many coins, for laying out. */
+    METHOD PRIVATE STATIC INTEGER SortCost(INPUT piCard AS INTEGER):
+        RETURN CardInfo:Cost(piCard) + CardInfo:Debt(piCard).
+    END METHOD.
+
     /* Fills the ten places of poKingdom with card numbers, cheapest first, from the list or at random. */
     METHOD PRIVATE STATIC VOID ChooseKingdom(INPUT poWorld AS DominionWorld, INPUT pcKingdom AS CHARACTER, INPUT-OUTPUT piKingdom AS INTEGER EXTENT 10):
         VAR INTEGER i.
@@ -72,7 +77,7 @@ CLASS ProGriddle.Games.Dominion.DominionSetup FINAL:
         DO i = 2 TO DominionRules:KingdomSize():
             held = piKingdom[i].
             j = i - 1.
-            DO WHILE j >= 1 AND (CardInfo:Cost(piKingdom[j]) > CardInfo:Cost(held) OR (CardInfo:Cost(piKingdom[j]) = CardInfo:Cost(held) AND piKingdom[j] > held)):
+            DO WHILE j >= 1 AND (SortCost(piKingdom[j]) > SortCost(held) OR (SortCost(piKingdom[j]) = SortCost(held) AND piKingdom[j] > held)):
                 piKingdom[j + 1] = piKingdom[j].
                 j = j - 1.
             END.

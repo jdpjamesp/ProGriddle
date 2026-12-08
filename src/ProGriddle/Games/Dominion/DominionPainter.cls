@@ -155,7 +155,7 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
         IF VALID-OBJECT(asked) THEN made = made + SUBSTITUTE(" ask &1 &2 &3 &4 &5 &6", INTEGER(asked:Kind), asked:Seat, asked:Source, asked:Stage, asked:Shown, asked:HintText).
         DO seat = 1 TO world:PlayerCount:
             who = world:PlayerAt(seat).
-            made = made + SUBSTITUTE(" &1 &2 &3 &4", who:Hand:Total, who:Deck:Total, who:Discard:Total, who:Played:Total).
+            made = made + SUBSTITUTE(" &1 &2 &3 &4 &5", who:Hand:Total, who:Deck:Total, who:Discard:Total, who:Played:Total, who:Debt).
         END.
         DO place = 1 TO world:SupplyTotal:
             stocked = stocked + world:PileCount(world:SupplyCardAt(place)).

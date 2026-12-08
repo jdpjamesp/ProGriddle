@@ -14,6 +14,14 @@ From the repository root, or from the Cookoff (`cookoff.bat`), under Strategy:
 
 Optional entries after the program name: a settings file (`default` for `%APPDATA%\ProGriddle\settings.json`), a number of seconds after which the window closes by itself, and a seed for the game (the last two are for scripted checks). The window takes a few seconds to appear while the card pictures are made.
 
+## Rising Sun
+
+The setup screen has a **Variant** switch: Classic is the game described here, Rising Sun adds the expansion. Each variant remembers the kingdom last chosen for it. Rising Sun offers two kingdoms, both drawn at random: **Random** (ten Rising Sun cards, the default) and **Mixed** (ten drawn from Rising Sun and the classic cards together).
+
+The expansion is being built in stages. So far it has Debt and ten kingdom cards: Litter, Root Cellar, Imperial Envoy, Craftsman, Gold Mine, Change, Artist, Rice, Rice Broker and Aristocrat. Their pictures are stand-ins until the art is drawn. Omens, Prophecies, Events and Shadow cards are not in yet.
+
+**Debt**: some cards give you Debt, and a card may cost Debt instead of coins (Artist costs 8 Debt, so it can be bought with no coins at all). While you owe any Debt you cannot buy. Pay it off in your Buy phase, one coin each, with the PAY DEBT button or B. A card that gains "a card costing up to" some number can never gain one that costs Debt. What each player owes is shown as a red token on their plate.
+
 ## Your name and your choices
 
 Click your row on the setup screen to type your name, then press Return (Escape keeps the old one, and a click elsewhere keeps what you typed). A name has up to 12 letters, digits, spaces and hyphens; the first letter of each word is a capital, and Shift gives a capital anywhere else. The opponents' names are not allowed, and an empty name goes back to "You".
@@ -43,6 +51,7 @@ The game ends after a turn in which the last Province was taken or a third suppl
 | Space or Return | start, end the phase, confirm |
 | E | end the phase |
 | T | play all treasures |
+| B | pay off Debt (Rising Sun) |
 | D | cards in supply |
 | H | help |
 | P | pause |

@@ -175,6 +175,23 @@ DO ON ERROR UNDO, THROW:
                 END.
             END CASE.
         END.
+        WHEN "rising" THEN DO:
+            ui:Mode = DominionMode:Setup.
+            ui:Choices:Opponents = 3.
+            ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).
+        END.
+        WHEN "debt" THEN DO:
+            ui:Choices:Opponents = 3.
+            ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).
+            ui:Choices:Apply(game, ui, "").
+            game:World:ActiveSeat = 1.
+            game:World:Phase = TurnPhase:Buying.
+            game:World:Coins = 3.
+            game:World:PlayerAt(1):Debt = 5.
+            game:World:PlayerAt(3):Debt = 8.
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Artist,Change,RiceBroker,Estate").
+            RUN FillZone(game:World:PlayerAt(1):Played, "Rice,Copper,Silver").
+        END.
         WHEN "naming" THEN DO:
             ui:Mode = DominionMode:Setup.
             ui:EditingName = TRUE.

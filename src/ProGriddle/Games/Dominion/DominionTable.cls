@@ -215,6 +215,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         mBank:DrawText(mCanvas, TRUE, STRING(who:Hand:Total), x + 54, y + 25, countColour, 1).
         mBank:DrawText(mCanvas, TRUE, STRING(who:Deck:Total), x + 94, y + 25, countColour, 1).
         mBank:DrawText(mCanvas, TRUE, STRING(who:Discard:Total), x + 134, y + 25, countColour, 1).
+        IF who:Debt > 0 THEN DebtBadge(x + 154, y + 23, who:Debt).
         IF isCurrent THEN
         DO:
             mWidgets:Ring(x, y, 196, 40, mWidgets:Shade(DominionRow:Lit, 3), 0, FALSE).
@@ -359,6 +360,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
                 penX = penX + 9.
             END.
         END.
+        IF actor:Debt > 0 THEN DebtBadge(penX + 8, y + 5, actor:Debt).
         /* the phase chips, with a small arrow between them */
         DO chip = 0 TO 2:
             chipState = (IF chip = phase AND NOT world:GameOver THEN "lit" ELSE (IF chip < phase THEN "done" ELSE "unlit")).
@@ -372,6 +374,26 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         /* the two buttons: the one that plays every treasure and the main one */
         mWidgets:Button(DominionLayout:ButtonX(), DominionLayout:AutoPlayY(), 124, 18, "AUTOPLAY TREASURES", ButtonState(DominionButton:AutoPlay, mine AND HasTreasure()), FALSE, 1).
         mWidgets:Button(DominionLayout:ButtonX(), DominionLayout:MainButtonY(), 124, 19, MainLabel(), ButtonState(DominionButton:Main, mine), TRUE, 1).
+        IF mine AND actor:Debt > 0 THEN DrawPayDebt(actor:Debt).
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawPayDebt(INPUT piDebt AS INTEGER):
+        VAR DominionBox box = DominionLayout:PayDebtBox().
+        mWidgets:Button(box:X, box:Y, box:Wide, box:High, "PAY DEBT (B)", ButtonState(DominionButton:PayDebt, mGame:World:Coins > 0), FALSE, 1).
+    END METHOD.
+
+    /* Debt owed: a red six sided token, 18 by 13, with the number on it. */
+    METHOD PRIVATE VOID DebtBadge(INPUT piX AS INTEGER, INPUT piY AS INTEGER, INPUT piDebt AS INTEGER):
+        VAR INTEGER across.
+        VAR INTEGER inset.
+        DO across = 0 TO 12:
+            inset = ABSOLUTE(across - 6).
+            inset = INTEGER(TRUNCATE((inset + 1) / 2, 0)).
+            mWidgets:Box(piX + inset, piY + across, 18 - 2 * inset, 1, mWidgets:Hue(DominionTint:Ink)).
+            IF across > 0 AND across < 12 THEN
+                mWidgets:Box(piX + inset + 1, piY + across, 16 - 2 * inset, 1, mWidgets:Shade(DominionRow:Victory, 4)).
+        END.
+        mBank:DrawTextCentred(mCanvas, TRUE, STRING(piDebt), piX, 18, piY + 3, mWidgets:Hue(DominionTint:TextHi), 1).
     END METHOD.
 
     METHOD PRIVATE LOGICAL HasTreasure():
@@ -404,6 +426,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         IF VALID-OBJECT(world:Pending) THEN RETURN CAPS(world:PlayerAt(world:Pending:Seat):PlayerName) + " IS DECIDING...".
         IF NOT mGame:IsHuman(world:ActiveSeat) THEN RETURN who + " IS " + (IF world:Phase = TurnPhase:Acting THEN "PLAYING..." ELSE "BUYING...").
         IF world:Phase = TurnPhase:Acting THEN RETURN "PLAY AN ACTION CARD, OR END ACTIONS".
+        IF world:PlayerAt(world:ActiveSeat):Debt > 0 THEN RETURN "PAY OFF YOUR DEBT BEFORE YOU BUY".
         RETURN (IF world:Buys > 0 THEN "YOU MAY BUY CARDS" ELSE "YOU HAVE NO BUYS LEFT, END YOUR TURN").
     END METHOD.
 

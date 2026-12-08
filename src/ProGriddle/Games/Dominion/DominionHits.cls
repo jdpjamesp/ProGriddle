@@ -58,6 +58,13 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
         RETURN DominionTarget:Nothing.
     END METHOD.
 
+    /* True when the human to move owes Debt, which is when the button to pay it is there. */
+    METHOD PRIVATE STATIC LOGICAL Owes(INPUT poGame AS DominionGame):
+        VAR DominionWorld world = poGame:World.
+        IF world:GameOver OR NOT poGame:IsHuman(world:ActiveSeat) THEN RETURN FALSE.
+        RETURN world:PlayerAt(world:ActiveSeat):Debt > 0.
+    END METHOD.
+
     METHOD PRIVATE STATIC DominionTarget OnSetup(INPUT poUi AS DominionUi, INPUT piX AS INTEGER, INPUT piY AS INTEGER, OUTPUT piIndex AS INTEGER):
         VAR INTEGER i.
         VAR INTEGER seat.
@@ -82,7 +89,14 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
                 END.
             END.
         END.
-        DO i = 1 TO 4:
+        DO i = 1 TO 2:
+            IF DominionPages:VariantChip(i):Holds(piX, piY) THEN
+            DO:
+                piIndex = i.
+                RETURN DominionTarget:VariantChip.
+            END.
+        END.
+        DO i = 1 TO poUi:Choices:KingdomChips():
             IF DominionPages:KingdomChip(i):Holds(piX, piY) THEN
             DO:
                 piIndex = i.
@@ -167,6 +181,7 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
         ELSE IF poUi:SoundOn <> ? AND Inside(piX, piY, DominionLayout:SideButtonX(), DominionLayout:SoundButtonY(), 112, 20) THEN piIndex = INTEGER(DominionButton:Sound).
         ELSE IF dialog = DominionDialog:NoDialog AND Inside(piX, piY, DominionLayout:ButtonX(), DominionLayout:AutoPlayY(), 124, 18) THEN piIndex = INTEGER(DominionButton:AutoPlay).
         ELSE IF Inside(piX, piY, DominionLayout:ButtonX(), DominionLayout:MainButtonY(), 124, 19) THEN piIndex = INTEGER(DominionButton:Main).
+        ELSE IF dialog = DominionDialog:NoDialog AND Owes(poGame) AND DominionLayout:PayDebtBox():Holds(piX, piY) THEN piIndex = INTEGER(DominionButton:PayDebt).
         ELSE IF NOT poGame:IsHuman(poUi:ViewedSeat) AND Inside(piX, piY, 600, 438, 188, 24) THEN piIndex = INTEGER(DominionButton:BackToHand).
         ELSE piIndex = ?.
         IF piIndex <> ? THEN RETURN DominionTarget:Button.

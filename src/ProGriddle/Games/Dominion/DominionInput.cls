@@ -132,7 +132,8 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         DO:
             CASE target:
                 WHEN DominionTarget:OpponentChip OR WHEN DominionTarget:LevelChip OR WHEN DominionTarget:PaceChip OR WHEN DominionTarget:KingdomChip
-                OR WHEN DominionTarget:AdaptChip OR WHEN DominionTarget:AnimationChip OR WHEN DominionTarget:NameBox OR WHEN DominionTarget:Plate THEN mUi:Click().
+                OR WHEN DominionTarget:AdaptChip OR WHEN DominionTarget:AnimationChip OR WHEN DominionTarget:NameBox OR WHEN DominionTarget:Plate
+                OR WHEN DominionTarget:VariantChip THEN mUi:Click().
             END CASE.
             CASE target:
                 WHEN DominionTarget:Button THEN Press(DominionButton:GetEnum(found)).
@@ -145,7 +146,8 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
                 WHEN DominionTarget:OpponentChip THEN mUi:Choices:Opponents = found.
                 WHEN DominionTarget:LevelChip THEN mUi:Choices:SetLevel(INTEGER(TRUNCATE(found / 10, 0)), DominionLevel:GetEnum(found MODULO 10)).
                 WHEN DominionTarget:PaceChip THEN mUi:Choices:Pace = DominionPace:GetEnum(found).
-                WHEN DominionTarget:KingdomChip THEN mUi:Choices:ChooseKingdom(DominionKingdom:GetEnum(found), mGame:World:Dice).
+                WHEN DominionTarget:KingdomChip THEN mUi:Choices:ChooseKingdom(mUi:Choices:KingdomOfChip(found), mGame:World:Dice).
+                WHEN DominionTarget:VariantChip THEN mUi:Choices:ChooseVariant(DominionVariant:GetEnum(found), mGame:World:Dice).
                 WHEN DominionTarget:AdaptChip THEN mUi:Choices:Adaptive = NOT mUi:Choices:Adaptive.
                 WHEN DominionTarget:AnimationChip THEN mUi:Choices:Animation = DominionAnimation:GetEnum(found).
                 WHEN DominionTarget:NameBox THEN EditName().
@@ -264,6 +266,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
                 Press((IF dialog = DominionDialog:NoDialog THEN DominionButton:Main ELSE DominionButton:Confirm)).
             WHEN "E" THEN Press(DominionButton:Main).
             WHEN "T" THEN Press(DominionButton:AutoPlay).
+            WHEN "B" THEN Press(DominionButton:PayDebt).
             WHEN "D" THEN OpenPage(DominionMode:Details).
             WHEN "H" THEN OpenPage(DominionMode:Help).
             WHEN "P" OR WHEN "Escape" THEN
@@ -408,6 +411,22 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         ELSE Turn:EndTurn(mGame:World).
     END METHOD.
 
+    /* Debt is paid in the Buy phase, so paying while still acting ends the actions. */
+    METHOD PRIVATE VOID PressPayDebt():
+        VAR DominionWorld world = mGame:World.
+        VAR CHARACTER reason.
+        IF DominionAsk:DialogOf(mGame) <> DominionDialog:NoDialog THEN RETURN.
+        reason = NotYourMove().
+        IF LENGTH(reason) > 0 THEN Refuse(reason).
+        ELSE IF world:PlayerAt(world:ActiveSeat):Debt < 1 THEN Refuse("YOU OWE NOTHING").
+        ELSE IF world:Coins < 1 THEN Refuse("YOU HAVE NO COINS TO PAY WITH").
+        ELSE
+        DO:
+            IF world:Phase = TurnPhase:Acting THEN Turn:EndActions(world).
+            Turn:PayDebt(world).
+        END.
+    END METHOD.
+
     METHOD PRIVATE VOID PressAutoPlay():
         VAR CHARACTER reason.
         IF DominionAsk:DialogOf(mGame) <> DominionDialog:NoDialog THEN RETURN.
@@ -450,6 +469,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
             WHEN DominionButton:Confirm OR WHEN DominionButton:Skip OR WHEN DominionButton:Undo THEN PressDialog(poButton).
             WHEN DominionButton:Main THEN PressMain().
             WHEN DominionButton:AutoPlay THEN PressAutoPlay().
+            WHEN DominionButton:PayDebt THEN PressPayDebt().
             WHEN DominionButton:BackToHand THEN mUi:ViewedSeat = 1.
             WHEN DominionButton:Details THEN OpenPage(DominionMode:Details).
             WHEN DominionButton:Help THEN OpenPage(DominionMode:Help).
@@ -464,7 +484,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
             WHEN DominionButton:SeeDecks THEN OpenViewer(DominionViewing:Owned, 1, 1).
             WHEN DominionButton:StartGame THEN mUi:Choices:Apply(mGame, mUi, "").
             WHEN DominionButton:Shuffle THEN
-                IF mUi:Choices:Kingdom = DominionKingdom:RandomTen THEN mUi:Choices:ChooseKingdom(DominionKingdom:RandomTen, mGame:World:Dice).
+                IF mUi:Choices:IsDrawn() THEN mUi:Choices:ChooseKingdom(mUi:Choices:Kingdom, mGame:World:Dice).
             WHEN DominionButton:PlayAgain THEN
             DO:
                 /* adapting opponents are seated again, at the strength the last game left */
