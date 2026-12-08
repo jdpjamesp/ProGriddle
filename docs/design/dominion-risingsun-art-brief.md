@@ -89,6 +89,21 @@ Propose positions on the 800 x 480 canvas. Our suggestions are below; change the
 - **Cards in supply screen**: where the Events and the Prophecy are read in full. Prophecy and Event rules run to about 150 letters, so check the longest ones fit.
 - **Title and end screens**: a small touch that says which variant is being played is enough.
 
+### What is already on screen
+
+Debt, Shadow cards, Omens and seven Prophecies are playable with stand-in art that we drew only to make them work. Treat it as a starting point to replace, not a design to keep:
+
+- every new card has the same stand-in picture, and Shadow and Omen cards borrow the Action frame with a scroll icon;
+- Debt is a plain red badge, and PAY DEBT is a button at (552, 223) 104 x 17;
+- the Prophecy shares the log panel: its title in the panel heading, three lines of rules, small square Sun tokens, then four log lines (with Events it will need more of that space);
+- the 11th pile is at (72, 292), with the Curse moved to (8, 292).
+
+Three questions on screen also need a design:
+
+- **Choose two of four** (Kitsune): a panel with four option buttons, the chosen ones lit, and a CONFIRM button.
+- **A question asked by a Prophecy** (Sickness: take a Curse or discard 3): there is no card to show beside it, so it shows the Prophecy's own words in a box.
+- **Gain any Action** (Kind Emperor): the status bar asks, with no price.
+
 ## 4. Effects
 
 As before, a handful of frames each, no full screen change every frame: a Sun token leaving, a Prophecy waking (the big moment of a game, give it a banner), Debt landing on you and being paid off, a Shadow card leaping out of the deck, the supply being swept away and dealt anew (Divine Wind), an Event being bought. Sounds are made separately: no need to design them.
