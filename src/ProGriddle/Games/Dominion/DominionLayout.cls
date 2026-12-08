@@ -180,13 +180,14 @@ CLASS ProGriddle.Games.Dominion.DominionLayout FINAL:
         RETURN 148 + INTEGER(TRUNCATE((644 - 4 - 56) * (piIndex - 1) / (piCount - 1), 0)).
     END METHOD.
 
-    /* Where the zoom card of a hovered card goes: over the right side when the card's middle is left of x 400, else on the left. */
-    METHOD PUBLIC STATIC INTEGER ZoomX(INPUT piCardMiddleX AS INTEGER):
-        RETURN (IF piCardMiddleX < 400 THEN 660 ELSE 12).
+    /* Where the zoom card of a hovered card goes, whichever card it is: at the right, over the log, clear of the buttons that end the phase
+       and play the treasures. */
+    METHOD PUBLIC STATIC INTEGER ZoomX():
+        RETURN 660.
     END METHOD.
 
     METHOD PUBLIC STATIC INTEGER ZoomY():
-        RETURN 196.
+        RETURN 246.
     END METHOD.
 
     METHOD PRIVATE STATIC VOID CheckPlace(INPUT piPlace AS INTEGER):

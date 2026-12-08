@@ -32,9 +32,10 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
         CASE poDialog:
             WHEN DominionDialog:FromHand THEN
                 CASE poButton:
-                    WHEN DominionButton:Confirm THEN found = NEW DominionBox(296, 336, 180, 24).
-                    WHEN DominionButton:Skip THEN found = NEW DominionBox(484, 336, 120, 24).
-                    WHEN DominionButton:Undo THEN found = NEW DominionBox(612, 336, 120, 24).
+                    /* all left of the zoom card */
+                    WHEN DominionButton:Confirm THEN found = NEW DominionBox(296, 336, 160, 24).
+                    WHEN DominionButton:Skip THEN found = NEW DominionBox(462, 336, 100, 24).
+                    WHEN DominionButton:Undo THEN found = NEW DominionBox(568, 336, 88, 24).
                 END CASE.
             WHEN DominionDialog:React THEN
                 CASE poButton:

@@ -597,37 +597,13 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         END CASE.
     END METHOD.
 
-    /* The middle of the card under the pointer, across, which decides on which side its zoom card goes. */
-    METHOD PRIVATE INTEGER HoverMiddle():
-        VAR DominionWorld world = mGame:World.
-        CASE mUi:HoverTarget:
-            WHEN DominionTarget:SupplyPile THEN
-            DO:
-                IF CardInfo:IsKingdomCard(mUi:HoverIndex) THEN RETURN DominionLayout:KingdomX(LookupPlace(mUi:HoverIndex)) + 28.
-                RETURN DominionLayout:FixedX(mUi:HoverIndex) + 28.
-            END.
-            WHEN DominionTarget:HandCard THEN RETURN DominionLayout:HandCardX(mUi:HoverIndex, world:PlayerAt(mUi:ViewedSeat):Hand:Total) + 28.
-            WHEN DominionTarget:InPlayCard THEN RETURN DominionLayout:InPlayCardX(mUi:HoverIndex, world:PlayerAt(mUi:ViewedSeat):Played:Total) + 28.
-            OTHERWISE RETURN DominionLayout:TrashX() + 28.
-        END CASE.
-    END METHOD.
-
-    /* The place from 1 to 10 of a kingdom card in the supply. */
-    METHOD PRIVATE INTEGER LookupPlace(INPUT piCard AS INTEGER):
-        VAR INTEGER place.
-        DO place = 8 TO mGame:World:SupplyTotal:
-            IF mGame:World:SupplyCardAt(place) = piCard THEN RETURN place - 7.
-        END.
-        RETURN 1.
-    END METHOD.
-
     /* Draws the zoom card of the card under the pointer, when it has rested there long enough. */
     METHOD PUBLIC VOID DrawZoom():
         VAR INTEGER card = ZoomedCard().
         VAR INTEGER x.
         VAR INTEGER y = DominionLayout:ZoomY().
         IF card = ? THEN RETURN.
-        x = DominionLayout:ZoomX(HoverMiddle()).
+        x = DominionLayout:ZoomX().
         /* the shadow of a floating card: a chessboard of Desk Dark, 4 cells right and down */
         mCanvas:CheckerRect(x + 4, y + 4, 128, 176, mWidgets:Hue(DominionTint:DeskDark), 0).
         mBank:ZoomStamp(card):DrawFastTo(mCanvas, x, y).

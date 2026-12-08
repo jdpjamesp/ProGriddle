@@ -34,7 +34,7 @@ The game ends after a turn in which the last Province was taken or a third suppl
 |---|---|
 | click a card in your hand | play it, or pick it when a card asks |
 | click a supply pile | buy it, or gain it when a card asks |
-| rest on a card, or right click | see it at full size |
+| rest on a card, or right click | see it at full size, always in the same place at the right, below the buttons |
 | click a player's plate | see their cards |
 | click the trash or a discard pile | see what is in it |
 

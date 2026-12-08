@@ -122,10 +122,14 @@ CLASS ProGriddle.Games.Dominion.DominionLayoutTests:
     END METHOD.
 
     @Test.
-    METHOD PUBLIC VOID TheZoomCardGoesOnTheOppositeSideFromTheHoveredCard():
-        Assert:Equals(660, DominionLayout:ZoomX(300)).
-        Assert:Equals(12, DominionLayout:ZoomX(500)).
-        Assert:Equals(196, DominionLayout:ZoomY()).
+    METHOD PUBLIC VOID TheZoomCardHasOnePlaceClearOfTheButtons():
+        VAR DominionBox box.
+        Assert:Equals(660, DominionLayout:ZoomX()).
+        Assert:Equals(246, DominionLayout:ZoomY()).
+        /* below the button that ends the phase (19 high), and right of the buttons of a question about the hand */
+        Assert:IsTrue(DominionLayout:ZoomY() >= DominionLayout:MainButtonY() + 19).
+        box = DominionAsk:ButtonBox(DominionDialog:FromHand, DominionButton:Undo).
+        Assert:IsTrue(box:X + box:Wide <= DominionLayout:ZoomX()).
     END METHOD.
 
     @Test.
