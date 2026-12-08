@@ -85,11 +85,11 @@ CLASS ProGriddle.Games.Dominion.DominionAskTests:
         VAR DominionBox box = DominionAsk:ButtonBox(DominionDialog:FromHand, DominionButton:Confirm).
         Assert:Equals(296, box:X).
         Assert:Equals(336, box:Y).
-        Assert:Equals(180, box:Wide).
+        Assert:Equals(160, box:Wide).
         Assert:Equals(24, box:High).
         Assert:IsTrue(box:Holds(296, 336)).
-        Assert:IsTrue(box:Holds(475, 359)).
-        Assert:IsFalse(box:Holds(476, 336)).
+        Assert:IsTrue(box:Holds(455, 359)).
+        Assert:IsFalse(box:Holds(456, 336)).
         Assert:IsFalse(box:Holds(296, 360)).
         Assert:IsFalse(VALID-OBJECT(DominionAsk:ButtonBox(DominionDialog:React, DominionButton:Undo))).
         Assert:IsFalse(VALID-OBJECT(DominionAsk:ButtonBox(DominionDialog:FromSupply, DominionButton:Confirm))).
