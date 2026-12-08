@@ -50,6 +50,11 @@ CLASS ProGriddle.Games.Dominion.DominionRules FINAL:
         RETURN 3.
     END METHOD.
 
+    /* The hand size a Ronin draws up to. */
+    METHOD PUBLIC STATIC INTEGER RoninHand():
+        RETURN 7.
+    END METHOD.
+
     /* The hand size a Militia makes the other players discard down to. */
     METHOD PUBLIC STATIC INTEGER MilitiaLimit():
         RETURN 3.

@@ -192,6 +192,18 @@ DO ON ERROR UNDO, THROW:
             RUN FillZone(game:World:PlayerAt(1):Hand, "Artist,Change,RiceBroker,Estate").
             RUN FillZone(game:World:PlayerAt(1):Played, "Rice,Copper,Silver").
         END.
+        WHEN "shadows" THEN DO:
+            ui:Choices:Opponents = 3.
+            ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).
+            ui:Choices:Apply(game, ui, "Alley,Fishmonger,SnakeWitch,Ninja,Ronin,Tanuki,Litter,Rice,Artist,Change").
+            game:World:ActiveSeat = 1.
+            game:World:Phase = TurnPhase:Acting.
+            game:World:Actions = 1.
+            RUN FillZone(game:World:PlayerAt(1):Hand, "SnakeWitch,Copper,Copper,Estate,Silver").
+            RUN FillZone(game:World:PlayerAt(1):Deck, "Ninja,Alley,Copper,Estate").
+            ui:Hover(DominionTarget:HandCard, 7).
+            ui:ZoomNow().
+        END.
         WHEN "naming" THEN DO:
             ui:Mode = DominionMode:Setup.
             ui:EditingName = TRUE.

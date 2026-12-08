@@ -47,6 +47,11 @@ CLASS ProGriddle.Games.Dominion.PendingChoice FINAL:
         GET.
         SET.
 
+    /* For a pick from the hand: true when the Shadow cards in the deck may be picked too, as for a card that plays one. */
+    DEFINE PUBLIC PROPERTY FromDeckToo AS LOGICAL NO-UNDO
+        GET.
+        SET.
+
     /* The hint line the screen shows while the question is open. */
     DEFINE PUBLIC PROPERTY HintText AS CHARACTER NO-UNDO
         GET.

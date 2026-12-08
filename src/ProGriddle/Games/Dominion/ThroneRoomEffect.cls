@@ -7,16 +7,17 @@ BLOCK-LEVEL ON ERROR UNDO, THROW.
 CLASS ProGriddle.Games.Dominion.ThroneRoomEffect FINAL IMPLEMENTS ICardEffect:
 
     METHOD PUBLIC VOID Play(INPUT poWorld AS DominionWorld):
-        IF poWorld:CountInHand(poWorld:ActiveSeat, CardFilter:ActionCards) = 0 THEN RETURN.
+        IF NOT Turn:HasActionToPlay(poWorld) THEN RETURN.
         poWorld:Ask(ChoiceKind:PickFromHand, poWorld:ActiveSeat, INTEGER(CardKind:ThroneRoom), 1, 0, 1, 0, "PICK AN ACTION TO PLAY TWICE").
         poWorld:Pending:Filter = CardFilter:ActionCards.
+        poWorld:Pending:FromDeckToo = TRUE.
     END METHOD.
 
     METHOD PUBLIC VOID Answer(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice, INPUT pcPicks AS CHARACTER):
         VAR INTEGER card.
         VAR DominionPlayer who = poWorld:PlayerAt(poAsked:Seat).
         IF Picks:Entries(pcPicks) = 0 THEN RETURN.
-        card = who:Hand:TakeAt(Picks:PickAt(pcPicks, 1)).
+        card = poWorld:TakeInReach(poAsked:Seat, Picks:PickAt(pcPicks, 1)).
         who:Played:AddCard(card).
         poWorld:Say(who:PlayerName + " plays " + CardInfo:Title(card) + " twice").
         poWorld:Events:Add(DominionDeed:Played, poAsked:Seat, card, who:Played:Total).

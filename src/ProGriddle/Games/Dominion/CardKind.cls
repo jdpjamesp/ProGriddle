@@ -41,6 +41,12 @@ ENUM ProGriddle.Games.Dominion.CardKind:
                 Artist
                 Rice
                 RiceBroker
-                Aristocrat.
+                Aristocrat
+                Alley
+                Fishmonger
+                Ninja
+                Ronin
+                Tanuki
+                SnakeWitch.
 
 END ENUM.

@@ -73,6 +73,16 @@ CLASS ProGriddle.Games.Dominion.CardZone FINAL:
         Total = 0.
     END METHOD.
 
+    /* Moves the card at a position to the bottom (the cards under it move up). */
+    METHOD PUBLIC VOID Sink(INPUT piPosition AS INTEGER):
+        VAR INTEGER i.
+        VAR INTEGER card = CardAt(piPosition).
+        DO i = piPosition TO 2 BY -1:
+            mCard[i] = mCard[i - 1].
+        END.
+        mCard[1] = card.
+    END METHOD.
+
     /* Takes every card out. */
     METHOD PUBLIC VOID RemoveAll():
         Total = 0.

@@ -20,23 +20,22 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         Settle(poWorld).
     END METHOD.
 
-    /* True when the active player has an action card in hand. */
-    METHOD PUBLIC STATIC LOGICAL HasActionInHand(INPUT poWorld AS DominionWorld):
+    /* True when the active player has an action card in hand, or a Shadow card in the deck. */
+    METHOD PUBLIC STATIC LOGICAL HasActionToPlay(INPUT poWorld AS DominionWorld):
         VAR INTEGER i.
-        VAR CardZone hand = poWorld:PlayerAt(poWorld:ActiveSeat):Hand.
-        DO i = 1 TO hand:Total:
-            IF CardInfo:IsAction(hand:CardAt(i)) THEN RETURN TRUE.
+        DO i = 1 TO poWorld:ReachTotal(poWorld:ActiveSeat):
+            IF CardInfo:IsAction(poWorld:CardInReach(poWorld:ActiveSeat, i)) THEN RETURN TRUE.
         END.
         RETURN FALSE.
     END METHOD.
 
-    /* Plays again whatever a Throne Room is owed, as far as a question allows, then moves the action phase on to the buy phase when there is nothing left to do in it (no action left or no action card in hand). Does nothing while a question is waiting. */
+    /* Plays again whatever a Throne Room is owed, as far as a question allows, then moves the action phase on to the buy phase when there is nothing left to do in it (no action left or no action card to play). Does nothing while a question is waiting. */
     METHOD PUBLIC STATIC VOID Settle(INPUT poWorld AS DominionWorld):
         DO WHILE poWorld:Replays:Total > 0 AND NOT VALID-OBJECT(poWorld:Pending) AND NOT poWorld:GameOver:
             Perform(poWorld, poWorld:Replays:TakeTop()).
         END.
         IF poWorld:GameOver OR VALID-OBJECT(poWorld:Pending) THEN RETURN.
-        IF poWorld:Phase = TurnPhase:Acting AND (poWorld:Actions < 1 OR NOT HasActionInHand(poWorld)) THEN
+        IF poWorld:Phase = TurnPhase:Acting AND (poWorld:Actions < 1 OR NOT HasActionToPlay(poWorld)) THEN
             poWorld:Phase = TurnPhase:Buying.
     END METHOD.
 
@@ -47,9 +46,9 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         Guard(poWorld).
         IF NOT (poWorld:Phase = TurnPhase:Acting) THEN UNDO, THROW NEW GridException("Action cards are played in the action phase").
         IF poWorld:Actions < 1 THEN UNDO, THROW NEW GridException("There are no actions left").
-        card = who:Hand:CardAt(piPosition).
+        card = poWorld:CardInReach(poWorld:ActiveSeat, piPosition).
         IF NOT CardInfo:IsAction(card) THEN UNDO, THROW NEW GridException(CardInfo:Title(card) + " is not an action card").
-        who:Hand:TakeAt(piPosition).
+        poWorld:TakeInReach(poWorld:ActiveSeat, piPosition).
         who:Played:AddCard(card).
         poWorld:Actions = poWorld:Actions - 1.
         poWorld:Say(who:PlayerName + " plays " + CardInfo:Title(card)).

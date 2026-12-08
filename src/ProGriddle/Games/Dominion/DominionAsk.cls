@@ -66,7 +66,8 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
             WHEN DominionDialog:FromHand THEN
                 CASE CardKind:GetEnum(asked:Source):
                     WHEN CardKind:Cellar THEN RETURN SUBSTITUTE("DISCARD &1, DRAW &1", picked).
-                    WHEN CardKind:Remodel OR WHEN CardKind:Mine OR WHEN CardKind:Moneylender OR WHEN CardKind:Change OR WHEN CardKind:RiceBroker THEN
+                    WHEN CardKind:Remodel OR WHEN CardKind:Mine OR WHEN CardKind:Moneylender OR WHEN CardKind:Change OR WHEN CardKind:RiceBroker
+                    OR WHEN CardKind:Tanuki THEN
                         RETURN (IF picked = 0 THEN "TRASH A CARD" ELSE "TRASH " + PickedTitle(poGame, poUi)).
                     WHEN CardKind:ThroneRoom THEN RETURN (IF picked = 0 THEN "PLAY IT TWICE" ELSE PickedTitle(poGame, poUi) + " TWICE").
                     WHEN CardKind:Chapel THEN RETURN SUBSTITUTE("TRASH &1", picked).
@@ -92,7 +93,7 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
     END METHOD.
 
     METHOD PRIVATE STATIC CHARACTER PickedTitle(INPUT poGame AS DominionGame, INPUT poUi AS DominionUi):
-        RETURN CAPS(CardInfo:Title(poGame:World:PlayerAt(poGame:World:Pending:Seat):Hand:CardAt(Picks:PickAt(poUi:Picks, 1)))).
+        RETURN CAPS(CardInfo:Title(poGame:World:CardInReach(poGame:World:Pending:Seat, Picks:PickAt(poUi:Picks, 1)))).
     END METHOD.
 
     /* True when the picks made so far are an answer the card will take. */

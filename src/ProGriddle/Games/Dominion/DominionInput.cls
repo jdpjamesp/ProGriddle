@@ -324,7 +324,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
 
     METHOD PRIVATE VOID ClickHand(INPUT piPlace AS INTEGER):
         VAR DominionWorld world = mGame:World.
-        VAR INTEGER card = world:PlayerAt(mUi:ViewedSeat):Hand:CardAt(piPlace).
+        VAR INTEGER card = world:CardInReach(mUi:ViewedSeat, piPlace).
         VAR CHARACTER reason.
         IF DominionAsk:DialogOf(mGame) = DominionDialog:FromHand THEN
         DO:
@@ -362,7 +362,8 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
             END.
             mUi:Picks = kept.
         END.
-        ELSE IF NOT asked:Allows(mGame:World:PlayerAt(asked:Seat):Hand:CardAt(piPlace)) THEN Refuse("THAT CARD WILL NOT DO HERE").
+        ELSE IF piPlace > mGame:World:PlayerAt(asked:Seat):Hand:Total AND NOT asked:FromDeckToo THEN Refuse("THAT CARD IS IN YOUR DECK").
+        ELSE IF NOT asked:Allows(mGame:World:CardInReach(asked:Seat, piPlace)) THEN Refuse("THAT CARD WILL NOT DO HERE").
         ELSE IF asked:MaxPicks > 1 AND Picks:Entries(chosen) >= asked:MaxPicks THEN Refuse("THAT IS AS MANY AS YOU MAY PICK").
         ELSE
         DO:

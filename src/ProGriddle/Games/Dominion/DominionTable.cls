@@ -520,7 +520,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         mBank:DrawText(mCanvas, FALSE, "DISCARD", DominionLayout:DiscardX() + 2, 384, mWidgets:Hue(DominionTint:TextDim), 1).
         DrawStack(DominionLayout:DeckX(), DominionLayout:HandY(), viewed:Deck, toneRow, 1).
         DrawStack(DominionLayout:DiscardX(), DominionLayout:HandY(), viewed:Discard, toneRow, 0).
-        IF ViewingHuman() THEN DrawHand(viewed:Hand).
+        IF ViewingHuman() THEN DrawHand().
         ELSE DrawOtherHand(viewed, toneRow).
         IF DominionAsk:DialogOf(mGame) = DominionDialog:FromSupply THEN mWidgets:Dim(148, 384, 644, 92).
     END METHOD.
@@ -529,11 +529,12 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
     METHOD PUBLIC CHARACTER HandState(INPUT piPosition AS INTEGER):
         VAR DominionWorld world = mGame:World.
         VAR PendingChoice asked = world:Pending.
-        VAR INTEGER card = world:PlayerAt(mUi:ViewedSeat):Hand:CardAt(piPosition).
+        VAR INTEGER card = world:CardInReach(mUi:ViewedSeat, piPosition).
         IF VALID-OBJECT(asked) AND mGame:IsHuman(asked:Seat) AND asked:Kind = ChoiceKind:PickFromHand THEN
         DO:
             IF LOOKUP(STRING(piPosition), mUi:Picks) > 0 THEN RETURN "selected".
             IF NOT asked:Allows(card) THEN RETURN "grey".
+            IF piPosition > world:PlayerAt(mUi:ViewedSeat):Hand:Total AND NOT asked:FromDeckToo THEN RETURN "grey".
             IF Picks:Entries(mUi:Picks) >= asked:MaxPicks THEN RETURN "grey".
             RETURN (IF mUi:HoverTarget = DominionTarget:HandCard AND mUi:HoverIndex = piPosition THEN "hover" ELSE "normal").
         END.
@@ -569,16 +570,26 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         END CASE.
     END METHOD.
 
-    METHOD PRIVATE VOID DrawHand(INPUT poHand AS CardZone):
+    /* The hand, followed by the Shadow cards still in the deck, framed to say where they are. */
+    METHOD PRIVATE VOID DrawHand():
         VAR INTEGER pass.
         VAR INTEGER i.
         VAR INTEGER lift.
+        VAR INTEGER inHand = mGame:World:PlayerAt(mUi:ViewedSeat):Hand:Total.
+        VAR INTEGER total = mGame:World:ReachTotal(mUi:ViewedSeat).
+        VAR INTEGER frameX.
+        IF total > inHand THEN
+        DO:
+            frameX = DominionLayout:HandCardX(inHand + 1, total) - 3.
+            mWidgets:Ring(frameX, DominionLayout:HandY(), DominionLayout:HandCardX(total, total) + 59 - frameX, 80, mWidgets:Hue(DominionTint:TextDim), 3, TRUE).
+            mBank:DrawText(mCanvas, FALSE, "IN DECK", frameX + 2, 380, mWidgets:Hue(DominionTint:TextDim), 1).
+        END.
         /* the cards that stay down are drawn first and the raised ones after them, so a raised card is never hidden by its neighbour */
         DO pass = 1 TO 2:
-            DO i = 1 TO poHand:Total:
+            DO i = 1 TO total:
                 lift = Lift(HandState(i)).
                 IF (pass = 1 AND lift > 0) OR (pass = 2 AND lift = 0) OR OnItsWay("h" + STRING(i)) THEN NEXT.
-                DrawHandCard(i, DominionLayout:HandCardX(i, poHand:Total)).
+                DrawHandCard(i, DominionLayout:HandCardX(i, total)).
             END.
         END.
     END METHOD.
@@ -589,7 +600,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         VAR INTEGER lift = Lift(state).
         VAR INTEGER y = DominionLayout:HandY() - lift.
         mWidgets:Shadow(piX, y + INTEGER(TRUNCATE(lift / 2, 0)), 56, 80).
-        mBank:TableStamp(mGame:World:PlayerAt(mUi:ViewedSeat):Hand:CardAt(piPosition)):DrawFastTo(mCanvas, piX, y).
+        mBank:TableStamp(mGame:World:CardInReach(mUi:ViewedSeat, piPosition)):DrawFastTo(mCanvas, piX, y).
         CASE state:
             WHEN "playable" THEN mWidgets:GlowRing(piX, y, 56, 80).
             WHEN "selected" THEN
@@ -637,8 +648,8 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
             WHEN DominionTarget:SupplyPile THEN RETURN mUi:HoverIndex.
             WHEN DominionTarget:HandCard THEN
             DO:
-                IF mUi:HoverIndex < 1 OR mUi:HoverIndex > world:PlayerAt(mUi:ViewedSeat):Hand:Total OR NOT ViewingHuman() THEN RETURN ?.
-                RETURN world:PlayerAt(mUi:ViewedSeat):Hand:CardAt(mUi:HoverIndex).
+                IF mUi:HoverIndex < 1 OR mUi:HoverIndex > world:ReachTotal(mUi:ViewedSeat) OR NOT ViewingHuman() THEN RETURN ?.
+                RETURN world:CardInReach(mUi:ViewedSeat, mUi:HoverIndex).
             END.
             WHEN DominionTarget:InPlayCard THEN
             DO:

@@ -56,11 +56,11 @@ CLASS ProGriddle.Games.Dominion.Picks FINAL:
         CASE poAsked:Kind:
             WHEN ChoiceKind:PickFromHand THEN
             DO:
-                handTotal = poWorld:PlayerAt(poAsked:Seat):Hand:Total.
+                handTotal = (IF poAsked:FromDeckToo THEN poWorld:ReachTotal(poAsked:Seat) ELSE poWorld:PlayerAt(poAsked:Seat):Hand:Total).
                 DO i = 1 TO n:
                     pick = PickAt(pcPicks, i).
                     IF pick < 1 OR pick > handTotal THEN RETURN "There is no card " + STRING(pick) + " in the hand".
-                    IF NOT poAsked:Allows(poWorld:PlayerAt(poAsked:Seat):Hand:CardAt(pick)) THEN RETURN "That card cannot be picked here".
+                    IF NOT poAsked:Allows(poWorld:CardInReach(poAsked:Seat, pick)) THEN RETURN "That card cannot be picked here".
                     DO j = 1 TO i - 1:
                         IF PickAt(pcPicks, j) = pick THEN RETURN "Card " + STRING(pick) + " is picked twice".
                     END.

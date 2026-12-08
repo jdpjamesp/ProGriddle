@@ -206,7 +206,7 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
     END METHOD.
 
     METHOD PRIVATE VOID AddDraw(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER, INPUT piPlace AS INTEGER, INPUT piBefore AS INTEGER):
-        VAR INTEGER total = mGame:World:PlayerAt(piSeat):Hand:Total.
+        VAR INTEGER total = mGame:World:ReachTotal(piSeat).
         IF piPlace > total THEN RETURN.
         AddMove(DominionEffect:DrawFlight, piSeat, piCard, DominionLayout:DeckX(), DominionLayout:HandY(),
                 DominionLayout:HandCardX(piPlace, total), DominionLayout:HandY(), 60 * piBefore, 160, "h" + STRING(piPlace)).
@@ -240,16 +240,14 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
         VAR INTEGER place.
         VAR INTEGER earlier.
         VAR INTEGER fromPlace.
-        VAR CardZone hand.
         IF seat > mGame:World:PlayerCount OR NOT mGame:IsHuman(seat) THEN
         DO:
             mHandSeat = 0.
             RETURN.
         END.
-        hand = mGame:World:PlayerAt(seat):Hand.
-        total = hand:Total.
+        total = mGame:World:ReachTotal(seat).
         DO place = 1 TO total:
-            held = held + (IF place = 1 THEN "" ELSE ",") + STRING(hand:CardAt(place)).
+            held = held + (IF place = 1 THEN "" ELSE ",") + STRING(mGame:World:CardInReach(seat, place)).
         END.
         IF seat = mHandSeat AND held <> mHand THEN
         DO:
@@ -264,7 +262,7 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
                     IF ENTRY(earlier, mHand) <> ENTRY(place, held) THEN NEXT.
                     fromPlace = earlier + 1.
                     IF DominionLayout:HandCardX(earlier, before) <> DominionLayout:HandCardX(place, total) THEN
-                        AddMove(DominionEffect:CloseUp, seat, hand:CardAt(place), DominionLayout:HandCardX(earlier, before), DominionLayout:HandY(),
+                        AddMove(DominionEffect:CloseUp, seat, mGame:World:CardInReach(seat, place), DominionLayout:HandCardX(earlier, before), DominionLayout:HandY(),
                                 DominionLayout:HandCardX(place, total), DominionLayout:HandY(), 0, 120, "h" + STRING(place)).
                     LEAVE.
                 END.
@@ -316,9 +314,9 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
         CASE mUi:RefusedTarget:
             WHEN DominionTarget:HandCard THEN
             DO:
-                total = mGame:World:PlayerAt(mUi:ViewedSeat):Hand:Total.
+                total = mGame:World:ReachTotal(mUi:ViewedSeat).
                 IF mUi:RefusedIndex < 1 OR mUi:RefusedIndex > total THEN RETURN.
-                card = mGame:World:PlayerAt(mUi:ViewedSeat):Hand:CardAt(mUi:RefusedIndex).
+                card = mGame:World:CardInReach(mUi:ViewedSeat, mUi:RefusedIndex).
                 AddMove(DominionEffect:Shake, 0, card, DominionLayout:HandCardX(mUi:RefusedIndex, total), DominionLayout:HandY(), 0, 0, 0, 300, "h" + STRING(mUi:RefusedIndex)).
             END.
             WHEN DominionTarget:SupplyPile THEN
@@ -516,7 +514,7 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
     /* A card of the hand on its way to its new place. */
     METHOD PRIVATE VOID DrawCloseUp(INPUT piElapsed AS INTEGER):
         VAR INTEGER place = INTEGER(SUBSTRING(ttMove.hideTag, 2)).
-        IF ttMove.seatNumber <> mUi:ViewedSeat OR place > mGame:World:PlayerAt(mUi:ViewedSeat):Hand:Total THEN RETURN.
+        IF ttMove.seatNumber <> mUi:ViewedSeat OR place > mGame:World:ReachTotal(mUi:ViewedSeat) THEN RETURN.
         mTable:DrawHandCard(place, Along(ttMove.fromX, ttMove.toX, Eased(piElapsed, ttMove.lengthMs))).
     END METHOD.
 

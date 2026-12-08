@@ -146,7 +146,7 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
         VAR INTEGER i.
         VAR INTEGER total.
         IF NOT poGame:IsHuman(poUi:ViewedSeat) THEN RETURN 0.
-        total = poGame:World:PlayerAt(poUi:ViewedSeat):Hand:Total.
+        total = (IF poGame:IsHuman(poUi:ViewedSeat) THEN poGame:World:ReachTotal(poUi:ViewedSeat) ELSE poGame:World:PlayerAt(poUi:ViewedSeat):Hand:Total).
         DO i = total TO 1 BY -1:
             IF Inside(piX, piY, DominionLayout:HandCardX(i, total), DominionLayout:HandY() - 8, 56, 88) THEN RETURN i.
         END.

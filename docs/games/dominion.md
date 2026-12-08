@@ -18,9 +18,11 @@ Optional entries after the program name: a settings file (`default` for `%APPDAT
 
 The setup screen has a **Variant** switch: Classic is the game described here, Rising Sun adds the expansion. Each variant remembers the kingdom last chosen for it. Rising Sun offers two kingdoms, both drawn at random: **Random** (ten Rising Sun cards, the default) and **Mixed** (ten drawn from Rising Sun and the classic cards together).
 
-The expansion is being built in stages. So far it has Debt and ten kingdom cards: Litter, Root Cellar, Imperial Envoy, Craftsman, Gold Mine, Change, Artist, Rice, Rice Broker and Aristocrat. Their pictures are stand-ins until the art is drawn. Omens, Prophecies, Events and Shadow cards are not in yet.
+The expansion is being built in stages. So far it has Debt, Shadow cards and sixteen kingdom cards: Litter, Root Cellar, Imperial Envoy, Craftsman, Gold Mine, Change, Artist, Rice, Rice Broker, Aristocrat, Alley, Fishmonger, Ninja, Ronin, Tanuki and Snake Witch. Their pictures are stand-ins until the art is drawn. Omens, Prophecies and Events are not in yet.
 
 **Debt**: some cards give you Debt, and a card may cost Debt instead of coins (Artist costs 8 Debt, so it can be bought with no coins at all). While you owe any Debt you cannot buy. Pay it off at any point in your turn, one coin each, with the PAY DEBT button or B. A card that gains "a card costing up to" some number can never gain one that costs Debt. What each player owes is shown as a red token on their plate.
+
+**Shadow cards** (Alley, Fishmonger, Ninja, Ronin, Tanuki) go to the bottom of your deck whenever it is shuffled, and can be played from anywhere in your deck as though they were in your hand. Yours are shown to the right of your hand, framed and marked IN DECK; click one to play it. They are not in your hand, so they cannot be discarded or trashed from there. A Throne Room can play one.
 
 ## Your name and your choices
 

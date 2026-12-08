@@ -49,11 +49,11 @@ CLASS ProGriddle.Games.Dominion.TurnTests:
     END METHOD.
 
     @Test.
-    METHOD PUBLIC VOID HasActionInHandLooksForAnActionCard():
+    METHOD PUBLIC VOID HasActionToPlayLooksForAnActionCard():
         DominionScene:Fill(mWorld:PlayerAt(1):Hand, "Copper,Estate").
-        Assert:IsFalse(Turn:HasActionInHand(mWorld)).
+        Assert:IsFalse(Turn:HasActionToPlay(mWorld)).
         DominionScene:Fill(mWorld:PlayerAt(1):Hand, "Copper,Village").
-        Assert:IsTrue(Turn:HasActionInHand(mWorld)).
+        Assert:IsTrue(Turn:HasActionToPlay(mWorld)).
     END METHOD.
 
     @Test.

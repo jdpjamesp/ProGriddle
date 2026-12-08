@@ -38,16 +38,18 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
         VAR INTEGER rank.
         VAR INTEGER bestRank = 99.
         VAR INTEGER bestAt = 0.
+        VAR INTEGER card.
         IF Slips(3) THEN
-            DO i = 1 TO hand:Total:
-                IF CardInfo:IsAction(hand:CardAt(i)) THEN RETURN i.
+            DO i = 1 TO poWorld:ReachTotal(poWorld:ActiveSeat):
+                IF CardInfo:IsAction(poWorld:CardInReach(poWorld:ActiveSeat, i)) THEN RETURN i.
             END.
-        DO i = 1 TO hand:Total:
-            IF CardInfo:IsAction(hand:CardAt(i)) THEN
+        DO i = 1 TO poWorld:ReachTotal(poWorld:ActiveSeat):
+            card = poWorld:CardInReach(poWorld:ActiveSeat, i).
+            IF CardInfo:IsAction(card) THEN
             DO:
-                rank = PlayRank(hand, hand:CardAt(i)).
+                rank = PlayRank(hand, card).
                 /* a Chapel goes before the lesser actions when it would trash two cards or more, and after everything when not */
-                IF hand:CardAt(i) = INTEGER(CardKind:Chapel) THEN
+                IF card = INTEGER(CardKind:Chapel) THEN
                     rank = (IF NUM-ENTRIES(mAnswers:ChapelPicks(poWorld, poWorld:ActiveSeat, 4)) >= 2 THEN 7 ELSE 25).
                 IF rank < bestRank THEN
                     ASSIGN bestRank = rank
@@ -136,6 +138,8 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
             IF roomForMore AND who:OwnedCount(INTEGER(CardKind:ImperialEnvoy)) < 2 AND InStock(poWorld, "ImperialEnvoy") THEN RETURN INTEGER(CardKind:ImperialEnvoy).
             IF who:OwnedCount(INTEGER(CardKind:GoldMine)) < 1 AND InStock(poWorld, "GoldMine") THEN RETURN INTEGER(CardKind:GoldMine).
             IF who:OwnedCount(INTEGER(CardKind:Litter)) < 2 AND InStock(poWorld, "Litter") THEN RETURN INTEGER(CardKind:Litter).
+            IF roomForMore AND who:OwnedCount(INTEGER(CardKind:Ronin)) < 2 AND InStock(poWorld, "Ronin") THEN RETURN INTEGER(CardKind:Ronin).
+            IF who:OwnedCount(INTEGER(CardKind:Tanuki)) < 1 AND InStock(poWorld, "Tanuki") THEN RETURN INTEGER(CardKind:Tanuki).
             RETURN FirstOf(poWorld, "Silver").
         END.
         IF coins = 4 THEN
@@ -143,14 +147,19 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
             IF roomForMore AND provincesLeft > 3 THEN
             DO:
                 IF who:OwnedCount(INTEGER(CardKind:Militia)) < 1 AND InStock(poWorld, "Militia") THEN RETURN INTEGER(CardKind:Militia).
+                IF who:OwnedCount(INTEGER(CardKind:Ninja)) < 1 AND InStock(poWorld, "Ninja") THEN RETURN INTEGER(CardKind:Ninja).
                 IF who:OwnedCount(INTEGER(CardKind:Smithy)) < 2 AND InStock(poWorld, "Smithy") THEN RETURN INTEGER(CardKind:Smithy).
             END.
+            IF who:OwnedCount(INTEGER(CardKind:Alley)) < 2 AND InStock(poWorld, "Alley") THEN RETURN INTEGER(CardKind:Alley).
             RETURN FirstOf(poWorld, "Silver").
         END.
         IF coins = 3 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:RootCellar)) < 1 AND InStock(poWorld, "RootCellar") THEN
             RETURN INTEGER(CardKind:RootCellar).
         IF coins = 3 THEN RETURN FirstOf(poWorld, (IF provincesLeft <= 2 THEN "Estate,Silver" ELSE "Silver")).
         IF coins = 2 AND provincesLeft <= 3 THEN RETURN FirstOf(poWorld, "Estate").
+        IF coins = 2 AND who:OwnedCount(INTEGER(CardKind:SnakeWitch)) < 2 AND InStock(poWorld, "SnakeWitch")
+           AND poWorld:PileCount(INTEGER(CardKind:Curse)) > 0 THEN RETURN INTEGER(CardKind:SnakeWitch).
+        IF coins = 2 AND who:OwnedCount(INTEGER(CardKind:Fishmonger)) < 2 AND InStock(poWorld, "Fishmonger") THEN RETURN INTEGER(CardKind:Fishmonger).
         RETURN ?.
     END METHOD.
 
@@ -205,7 +214,8 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
              + poPlayer:OwnedCount(INTEGER(CardKind:Library))
              + poPlayer:OwnedCount(INTEGER(CardKind:Feast)) + poPlayer:OwnedCount(INTEGER(CardKind:Adventurer))
              + poPlayer:OwnedCount(INTEGER(CardKind:ImperialEnvoy)) + poPlayer:OwnedCount(INTEGER(CardKind:Craftsman))
-             + poPlayer:OwnedCount(INTEGER(CardKind:Change)).
+             + poPlayer:OwnedCount(INTEGER(CardKind:Change)) + poPlayer:OwnedCount(INTEGER(CardKind:Ninja))
+             + poPlayer:OwnedCount(INTEGER(CardKind:Ronin)) + poPlayer:OwnedCount(INTEGER(CardKind:Tanuki)).
     END METHOD.
 
     /* True when buying the card would end the game with another player ahead. */
@@ -230,7 +240,11 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
             /* the Artist after the others, when there is most in play to count */
             WHEN CardKind:RiceBroker OR WHEN CardKind:Aristocrat THEN RETURN 3.
             WHEN CardKind:Artist THEN RETURN 4.
-            WHEN CardKind:ImperialEnvoy THEN RETURN 8.
+            WHEN CardKind:ImperialEnvoy OR WHEN CardKind:Ronin THEN RETURN 8.
+            WHEN CardKind:Alley OR WHEN CardKind:SnakeWitch THEN RETURN 2.
+            WHEN CardKind:Ninja THEN RETURN 6.
+            WHEN CardKind:Tanuki THEN RETURN 15.
+            WHEN CardKind:Fishmonger THEN RETURN 14.
             WHEN CardKind:Craftsman OR WHEN CardKind:Change THEN RETURN 15.
             WHEN CardKind:Cellar THEN RETURN 3.
             WHEN CardKind:ThroneRoom THEN RETURN (IF ActionsIn(poHand) > 1 THEN 4 ELSE 30).

@@ -19,11 +19,12 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
         VAR INTEGER rank.
         VAR INTEGER bestRank = 99.
         VAR INTEGER bestAt = 0.
-        VAR CardZone hand = poWorld:PlayerAt(poWorld:ActiveSeat):Hand.
-        DO i = 1 TO hand:Total:
-            IF CardInfo:IsAction(hand:CardAt(i)) THEN
+        VAR INTEGER card.
+        DO i = 1 TO poWorld:ReachTotal(poWorld:ActiveSeat):
+            card = poWorld:CardInReach(poWorld:ActiveSeat, i).
+            IF CardInfo:IsAction(card) THEN
             DO:
-                rank = ActionRank(hand:CardAt(i)).
+                rank = ActionRank(card).
                 IF rank < bestRank THEN
                     ASSIGN bestRank = rank
                            bestAt = i.
@@ -89,6 +90,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
                     RETURN (IF CardInfo:Cost(INTEGER(ENTRY(1, poAsked:Shown))) >= CardInfo:Cost(INTEGER(ENTRY(2, poAsked:Shown))) THEN "1" ELSE "2").
                 RETURN (IF INTEGER(poAsked:Shown) = INTEGER(CardKind:Copper) THEN "2" ELSE "1").
             END.
+            WHEN CardKind:SnakeWitch THEN RETURN (IF poWorld:PileCount(INTEGER(CardKind:Curse)) > 0 THEN "1" ELSE "2").
             /* a Gold early on is worth the Debt, but not on top of Debt already owed */
             WHEN CardKind:GoldMine THEN
                 RETURN (IF poWorld:PlayerAt(poAsked:Seat):Debt = 0 AND poWorld:PileCount(INTEGER(CardKind:Province)) > 4
@@ -131,10 +133,11 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
         VAR INTEGER rank.
         VAR INTEGER bestAt.
         VAR INTEGER bestRank = 99.
-        VAR CardZone hand = poWorld:PlayerAt(poAsked:Seat):Hand.
-        DO i = 1 TO hand:Total:
-            IF NOT poAsked:Allows(hand:CardAt(i)) THEN NEXT.
-            rank = DoubleRank(hand:CardAt(i)).
+        VAR INTEGER card.
+        DO i = 1 TO poWorld:ReachTotal(poAsked:Seat):
+            card = poWorld:CardInReach(poAsked:Seat, i).
+            IF NOT poAsked:Allows(card) THEN NEXT.
+            rank = DoubleRank(card).
             IF rank < bestRank THEN
                 ASSIGN bestRank = rank
                        bestAt = i.
@@ -233,6 +236,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
             WHEN CardKind:Cellar THEN RETURN 3.
             WHEN CardKind:Festival OR WHEN CardKind:Laboratory OR WHEN CardKind:Spy THEN RETURN 2.
             WHEN CardKind:Litter THEN RETURN 1.
+            WHEN CardKind:Alley OR WHEN CardKind:SnakeWitch THEN RETURN 2.
             WHEN CardKind:Artist OR WHEN CardKind:Aristocrat OR WHEN CardKind:GoldMine OR WHEN CardKind:RootCellar OR WHEN CardKind:RiceBroker THEN RETURN 2.
             WHEN CardKind:ThroneRoom THEN RETURN 3.
             OTHERWISE RETURN 4.

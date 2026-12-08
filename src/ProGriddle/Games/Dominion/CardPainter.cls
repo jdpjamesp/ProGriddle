@@ -123,6 +123,8 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
             WHEN "ATTACK" THEN RETURN DominionSprite:IconSword.
             WHEN "REACTION" THEN RETURN DominionSprite:IconShield.
             WHEN "CURSE" THEN RETURN DominionSprite:IconSkull.
+            /* until the art for the new types is drawn */
+            WHEN "SHADOW" THEN RETURN DominionSprite:IconScroll.
             OTHERWISE UNDO, THROW NEW GridException("No icon for the type " + pcType).
         END CASE.
     END METHOD.
@@ -164,6 +166,7 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
         VAR INTEGER startX.
         VAR CHARACTER types = CardInfo:TypeNames(piCard).
         VAR CHARACTER typeLine.
+        VAR LOGICAL roomy.
         DrawPicture(card, piCard, TRUE, 8, 26).
         SpriteBuffer:Put(card, DominionSprite:Cost16, CostRow(piCard), 7, 6).
         CardText:Big(card, STRING(CostShown(piCard)), 12, 11, CostInk(piCard), 1).
@@ -173,15 +176,24 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
         /* too long for the small font at twice the size: the big font */
         ELSE CardText:Big(card, cardTitle, 26 + INTEGER(TRUNCATE((95 - CardText:BigWidth(cardTitle, 1)) / 2, 0)), 11, ink, 1).
         DrawZoomBody(card, piCard, ink).
-         /* the type band: an icon for each type, then the whole type line */
+         /* the type band: an icon for each type, then the whole type line. Three types have no room for the icons. */
         typeLine = REPLACE(types, ",", "-").
         total = NUM-ENTRIES(types) * 9 + 2 + CardText:BigWidth(typeLine, 1).
-        startX = 64 - INTEGER(TRUNCATE(total / 2, 0)).
-        DO i = 1 TO NUM-ENTRIES(types):
-            SpriteBuffer:Put(card, TypeIcon(ENTRY(i, types)), ?, startX, 161).
-            startX = startX + 9.
+        IF total <= 118 THEN
+        DO:
+            startX = 64 - INTEGER(TRUNCATE(total / 2, 0)).
+            DO i = 1 TO NUM-ENTRIES(types):
+                SpriteBuffer:Put(card, TypeIcon(ENTRY(i, types)), ?, startX, 161).
+                startX = startX + 9.
+            END.
+            DrawBandWord(card, typeLine, frameRow, startX + 2, 162, TRUE).
         END.
-        DrawBandWord(card, typeLine, frameRow, startX + 2, 162, TRUE).
+        ELSE
+        DO:
+            roomy = CardText:BigWidth(typeLine, 1) <= 116.
+            total = (IF roomy THEN CardText:BigWidth(typeLine, 1) ELSE CardText:SmallWidth(typeLine, 1)).
+            DrawBandWord(card, typeLine, frameRow, 64 - INTEGER(TRUNCATE(total / 2, 0)), (IF roomy THEN 162 ELSE 163), roomy).
+        END.
         RETURN card.
     END METHOD.
 

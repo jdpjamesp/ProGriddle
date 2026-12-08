@@ -306,6 +306,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         IF who:Discard:Total = 0 THEN RETURN FALSE.
         who:Discard:MoveAllTo(who:Deck).
         who:Deck:ShuffleWith(Dice).
+        SinkShadows(who:Deck).
         Events:Add(DominionDeed:Shuffled, piSeat, 0, 0).
         RETURN TRUE.
     END METHOD.
@@ -339,6 +340,59 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
     END METHOD.
 
     /* Draws up to piHowMany cards into the seat's hand. When the deck runs out the discard pile is shuffled to make a new one, and when both are empty the drawing stops. Returns the cards drawn. */
+    METHOD PRIVATE VOID SinkShadows(INPUT poDeck AS CardZone):
+        VAR INTEGER i.
+        DO i = 1 TO poDeck:Total:
+            IF CardInfo:IsShadow(poDeck:CardAt(i)) THEN poDeck:Sink(i).
+        END.
+    END METHOD.
+
+    /* The Shadow cards in a deck, which can be played from there. */
+    METHOD PUBLIC INTEGER ShadowsInDeck(INPUT piSeat AS INTEGER):
+        VAR INTEGER i.
+        VAR INTEGER found.
+        VAR CardZone deck = PlayerAt(piSeat):Deck.
+        DO i = 1 TO deck:Total:
+            IF CardInfo:IsShadow(deck:CardAt(i)) THEN found = found + 1.
+        END.
+        RETURN found.
+    END METHOD.
+
+    /* What a seat can play from: the places of its hand, followed by the Shadow cards in its deck, the nearest the top first. */
+    METHOD PUBLIC INTEGER ReachTotal(INPUT piSeat AS INTEGER):
+        RETURN PlayerAt(piSeat):Hand:Total + ShadowsInDeck(piSeat).
+    END METHOD.
+
+    METHOD PUBLIC INTEGER CardInReach(INPUT piSeat AS INTEGER, INPUT piPlace AS INTEGER):
+        VAR DominionPlayer who = PlayerAt(piSeat).
+        IF piPlace <= who:Hand:Total THEN RETURN who:Hand:CardAt(piPlace).
+        RETURN who:Deck:CardAt(DeckPlace(piSeat, piPlace - who:Hand:Total)).
+    END METHOD.
+
+    /* Takes the card at a place in reach out of the hand or the deck, and returns it. */
+    METHOD PUBLIC INTEGER TakeInReach(INPUT piSeat AS INTEGER, INPUT piPlace AS INTEGER):
+        VAR DominionPlayer who = PlayerAt(piSeat).
+        IF piPlace <= who:Hand:Total THEN RETURN who:Hand:TakeAt(piPlace).
+        RETURN who:Deck:TakeAt(DeckPlace(piSeat, piPlace - who:Hand:Total)).
+    END METHOD.
+
+    /* The position in the deck of a Shadow card, counted from the top. */
+    METHOD PRIVATE INTEGER DeckPlace(INPUT piSeat AS INTEGER, INPUT piShadow AS INTEGER):
+        VAR INTEGER i.
+        VAR INTEGER found.
+        VAR CardZone deck = PlayerAt(piSeat):Deck.
+        DO i = deck:Total TO 1 BY -1:
+            IF CardInfo:IsShadow(deck:CardAt(i)) THEN found = found + 1.
+            IF found = piShadow THEN RETURN i.
+        END.
+        UNDO, THROW NEW GridException("There is no Shadow card " + STRING(piShadow) + " in the deck").
+    END METHOD.
+
+    /* A card goes back on its supply pile. */
+    METHOD PUBLIC VOID ReturnToPile(INPUT piCard AS INTEGER):
+        mPile[piCard + 1] = mPile[piCard + 1] + 1.
+    END METHOD.
+
     METHOD PUBLIC INTEGER DrawCards(INPUT piSeat AS INTEGER, INPUT piHowMany AS INTEGER):
         VAR INTEGER i.
         VAR INTEGER drawn.
