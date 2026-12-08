@@ -181,6 +181,7 @@ CLASS ProGriddle.Games.Dominion.CardPainterTests:
         Assert:IsTrue(CardPainter:FrameSprite(DominionRow:Attack, FALSE) = DominionSprite:FrameAttackTable).
         Assert:IsTrue(CardPainter:FrameSprite(DominionRow:Curse, TRUE) = DominionSprite:FrameCurseZoom).
         DO card = 0 TO CardInfo:LastKingdom():
+            IF NOT CardPainter:HasPicture(card) THEN NEXT.
             Assert:IsTrue(DominionArt:IsPicture(CardPainter:PictureSprite(card, TRUE))).
             Assert:Equals(112, DominionArt:Width(CardPainter:PictureSprite(card, TRUE))).
             Assert:Equals(48, DominionArt:Width(CardPainter:PictureSprite(card, FALSE))).

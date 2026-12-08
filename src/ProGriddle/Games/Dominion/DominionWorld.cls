@@ -183,6 +183,29 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         RETURN DebtOf(piCard) = 0 AND CostOf(piCard) <= piMaxCost.
     END METHOD.
 
+    /* True when some pile has a card costing at least piMinCost and up to piMaxCost. */
+    METHOD PUBLIC LOGICAL AnyBetween(INPUT piMinCost AS INTEGER, INPUT piMaxCost AS INTEGER):
+        VAR INTEGER i.
+        DO i = 1 TO SupplyTotal:
+            IF mPile[mSupplyCard[i] + 1] > 0 AND CostOf(mSupplyCard[i]) >= piMinCost AND CostsUpTo(mSupplyCard[i], piMaxCost) THEN RETURN TRUE.
+        END.
+        RETURN FALSE.
+    END METHOD.
+
+    /* True when a question about the supply may be answered with this card: its pile has one, its price is in the question's range and the
+       question allows that sort of card. */
+    METHOD PUBLIC LOGICAL Choosable(INPUT poAsked AS PendingChoice, INPUT piCard AS INTEGER):
+        RETURN PileCount(piCard) > 0 AND CostOf(piCard) >= poAsked:MinCost AND CostsUpTo(piCard, poAsked:Allowance) AND poAsked:Allows(piCard).
+    END METHOD.
+
+    /* Gives a player Debt. */
+    METHOD PUBLIC VOID TakeDebt(INPUT piSeat AS INTEGER, INPUT piDebt AS INTEGER):
+        VAR DominionPlayer who = PlayerAt(piSeat).
+        IF piDebt < 1 THEN RETURN.
+        who:Debt = who:Debt + piDebt.
+        Say(who:PlayerName + " takes " + STRING(piDebt) + " Debt").
+    END METHOD.
+
     /* The number of kingdom piles in the supply: ten, or more when a rule has added one. */
     METHOD PUBLIC INTEGER KingdomTotal():
         VAR INTEGER i.

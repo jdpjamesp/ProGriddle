@@ -179,14 +179,16 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         VAR INTEGER i.
         VAR INTEGER j.
         VAR INTEGER held.
-        VAR INTEGER[40] pool.
-        VAR INTEGER poolSize = CardInfo:LastKingdom() - CardInfo:FirstKingdom() + 1.
+        VAR INTEGER[100] pool.
+        VAR INTEGER poolSize.
         VAR CHARACTER drawn = "".
         IF poKingdom = DominionKingdom:RandomTen THEN
         DO:
             IF NOT VALID-OBJECT(poDice) THEN UNDO, THROW NEW GridException("A random kingdom needs a random source").
-            DO i = 1 TO poolSize:
-                pool[i] = CardInfo:FirstKingdom() + i - 1.
+            DO i = CardInfo:FirstKingdom() TO CardInfo:LastKingdom():
+                IF CardInfo:SetOf(i) <> CardSet:ClassicSet THEN NEXT.
+                poolSize = poolSize + 1.
+                pool[poolSize] = i.
             END.
             DO i = 1 TO DominionRules:KingdomSize():
                 j = i + poDice:NextInt(poolSize - i + 1).

@@ -62,7 +62,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
        a card that plays another), so that a rule about playing cards has one place to be. The card is already where it is played to. */
     METHOD PUBLIC STATIC VOID Perform(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
         IF CardInfo:IsTreasure(piCard) THEN poWorld:Coins = poWorld:Coins + CardInfo:Coins(piCard).
-        ELSE CardCatalog:EffectFor(piCard):Play(poWorld).
+        IF CardInfo:HasInstructions(piCard) THEN CardCatalog:EffectFor(piCard):Play(poWorld).
     END METHOD.
 
     /* Gives up the rest of the action phase and goes to the buy phase. */

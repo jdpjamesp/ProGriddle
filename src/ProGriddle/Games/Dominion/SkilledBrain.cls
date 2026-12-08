@@ -111,6 +111,11 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
         roomForMore = Terminals(who) < 1 + TRUNCATE(who:OwnedTotal() / 18, 0).
         IF OpensWithChapel(poWorld) THEN RETURN INTEGER(CardKind:Chapel).
         IF TakesGardens(poWorld) THEN RETURN INTEGER(CardKind:Gardens).
+        /* an Artist costs only Debt: it is taken when the coins in hand pay most of it */
+        IF coins >= 5 AND coins < 8 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:Artist)) < 2 AND InStock(poWorld, "Artist") THEN
+            RETURN INTEGER(CardKind:Artist).
+        IF coins = 7 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:Rice)) < 2 AND InStock(poWorld, "Rice") THEN
+            RETURN INTEGER(CardKind:Rice).
         IF coins >= 8 THEN
         DO:
             /* a Province too early, with nothing but Copper to pay for the next one, clogs the deck */
@@ -128,6 +133,9 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
             IF who:OwnedCount(INTEGER(CardKind:Laboratory)) < 6 AND InStock(poWorld, "Laboratory") THEN RETURN INTEGER(CardKind:Laboratory).
             IF who:OwnedCount(INTEGER(CardKind:Market)) < 6 AND InStock(poWorld, "Market") THEN RETURN INTEGER(CardKind:Market).
             IF roomForMore AND InStock(poWorld, "CouncilRoom") THEN RETURN INTEGER(CardKind:CouncilRoom).
+            IF roomForMore AND who:OwnedCount(INTEGER(CardKind:ImperialEnvoy)) < 2 AND InStock(poWorld, "ImperialEnvoy") THEN RETURN INTEGER(CardKind:ImperialEnvoy).
+            IF who:OwnedCount(INTEGER(CardKind:GoldMine)) < 1 AND InStock(poWorld, "GoldMine") THEN RETURN INTEGER(CardKind:GoldMine).
+            IF who:OwnedCount(INTEGER(CardKind:Litter)) < 2 AND InStock(poWorld, "Litter") THEN RETURN INTEGER(CardKind:Litter).
             RETURN FirstOf(poWorld, "Silver").
         END.
         IF coins = 4 THEN
@@ -139,6 +147,8 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
             END.
             RETURN FirstOf(poWorld, "Silver").
         END.
+        IF coins = 3 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:RootCellar)) < 1 AND InStock(poWorld, "RootCellar") THEN
+            RETURN INTEGER(CardKind:RootCellar).
         IF coins = 3 THEN RETURN FirstOf(poWorld, (IF provincesLeft <= 2 THEN "Estate,Silver" ELSE "Silver")).
         IF coins = 2 AND provincesLeft <= 3 THEN RETURN FirstOf(poWorld, "Estate").
         RETURN ?.
@@ -193,7 +203,9 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
              + poPlayer:OwnedCount(INTEGER(CardKind:Bureaucrat)) + poPlayer:OwnedCount(INTEGER(CardKind:Thief))
              + poPlayer:OwnedCount(INTEGER(CardKind:Moneylender)) + poPlayer:OwnedCount(INTEGER(CardKind:Mine))
              + poPlayer:OwnedCount(INTEGER(CardKind:Library))
-             + poPlayer:OwnedCount(INTEGER(CardKind:Feast)) + poPlayer:OwnedCount(INTEGER(CardKind:Adventurer)).
+             + poPlayer:OwnedCount(INTEGER(CardKind:Feast)) + poPlayer:OwnedCount(INTEGER(CardKind:Adventurer))
+             + poPlayer:OwnedCount(INTEGER(CardKind:ImperialEnvoy)) + poPlayer:OwnedCount(INTEGER(CardKind:Craftsman))
+             + poPlayer:OwnedCount(INTEGER(CardKind:Change)).
     END METHOD.
 
     /* True when buying the card would end the game with another player ahead. */
@@ -213,8 +225,13 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
        others. */
     METHOD PRIVATE INTEGER PlayRank(INPUT poHand AS CardZone, INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
-            WHEN CardKind:Village OR WHEN CardKind:Festival THEN RETURN 1.
-            WHEN CardKind:Laboratory OR WHEN CardKind:Market OR WHEN CardKind:Spy THEN RETURN 2.
+            WHEN CardKind:Village OR WHEN CardKind:Festival OR WHEN CardKind:Litter THEN RETURN 1.
+            WHEN CardKind:Laboratory OR WHEN CardKind:Market OR WHEN CardKind:Spy OR WHEN CardKind:GoldMine OR WHEN CardKind:RootCellar THEN RETURN 2.
+            /* the Artist after the others, when there is most in play to count */
+            WHEN CardKind:RiceBroker OR WHEN CardKind:Aristocrat THEN RETURN 3.
+            WHEN CardKind:Artist THEN RETURN 4.
+            WHEN CardKind:ImperialEnvoy THEN RETURN 8.
+            WHEN CardKind:Craftsman OR WHEN CardKind:Change THEN RETURN 15.
             WHEN CardKind:Cellar THEN RETURN 3.
             WHEN CardKind:ThroneRoom THEN RETURN (IF ActionsIn(poHand) > 1 THEN 4 ELSE 30).
             WHEN CardKind:Witch THEN RETURN 5.

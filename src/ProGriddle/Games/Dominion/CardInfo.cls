@@ -13,7 +13,14 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
     END METHOD.
 
     METHOD PUBLIC STATIC INTEGER LastKingdom():
-        RETURN INTEGER(CardKind:Adventurer).
+        RETURN INTEGER(CardKind:Aristocrat).
+    END METHOD.
+
+    /* Which box the card comes from. A game of the first set deals its random kingdom from ClassicSet only. */
+    METHOD PUBLIC STATIC CardSet SetOf(INPUT piCard AS INTEGER):
+        IF piCard < FirstKingdom() THEN RETURN CardSet:BasicSet.
+        IF piCard <= INTEGER(CardKind:Adventurer) THEN RETURN CardSet:ClassicSet.
+        RETURN CardSet:RisingSunSet.
     END METHOD.
 
     /* True for a kingdom card (one of those a game picks ten of), false for the seven fixed cards. */
@@ -26,14 +33,28 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
         CASE CardKind:GetEnum(piCard):
             WHEN CardKind:CouncilRoom THEN RETURN "Council Room".
             WHEN CardKind:ThroneRoom THEN RETURN "Throne Room".
+            WHEN CardKind:RootCellar THEN RETURN "Root Cellar".
+            WHEN CardKind:ImperialEnvoy THEN RETURN "Imperial Envoy".
+            WHEN CardKind:GoldMine THEN RETURN "Gold Mine".
+            WHEN CardKind:RiceBroker THEN RETURN "Rice Broker".
             OTHERWISE RETURN STRING(CardKind:GetEnum(piCard)).
         END CASE.
     END METHOD.
 
-    /* What the card costs to buy, 0 to 8 coins. */
+    /* The title for a table card, which has room for 12 letters. */
+    METHOD PUBLIC STATIC CHARACTER ShortTitle(INPUT piCard AS INTEGER):
+        IF piCard = INTEGER(CardKind:ImperialEnvoy) THEN RETURN "Imp. Envoy".
+        RETURN CardInfo:Title(piCard).
+    END METHOD.
+
+    /* What the card costs to buy in coins, 0 to 8. A card may cost Debt as well or instead: see Debt. */
     METHOD PUBLIC STATIC INTEGER Cost(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
-            WHEN CardKind:Copper OR WHEN CardKind:Curse THEN RETURN 0.
+            WHEN CardKind:Copper OR WHEN CardKind:Curse OR WHEN CardKind:Artist THEN RETURN 0.
+            WHEN CardKind:RootCellar OR WHEN CardKind:Craftsman OR WHEN CardKind:Aristocrat THEN RETURN 3.
+            WHEN CardKind:Change THEN RETURN 4.
+            WHEN CardKind:Litter OR WHEN CardKind:ImperialEnvoy OR WHEN CardKind:GoldMine OR WHEN CardKind:RiceBroker THEN RETURN 5.
+            WHEN CardKind:Rice THEN RETURN 7.
             WHEN CardKind:Estate OR WHEN CardKind:Cellar OR WHEN CardKind:Moat OR WHEN CardKind:Chapel THEN RETURN 2.
             WHEN CardKind:Silver OR WHEN CardKind:Village OR WHEN CardKind:Woodcutter OR WHEN CardKind:Workshop THEN RETURN 3.
             WHEN CardKind:Smithy OR WHEN CardKind:Militia OR WHEN CardKind:Remodel OR WHEN CardKind:Gardens OR WHEN CardKind:Feast OR
@@ -48,13 +69,13 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
 
     /* The Debt in the card's cost, 0 for most cards. */
     METHOD PUBLIC STATIC INTEGER Debt(INPUT piCard AS INTEGER):
-        RETURN 0.
+        RETURN (IF piCard = INTEGER(CardKind:Artist) THEN 8 ELSE 0).
     END METHOD.
 
     /* The main type, which decides the frame. */
     METHOD PUBLIC STATIC CardType TypeOf(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
-            WHEN CardKind:Copper OR WHEN CardKind:Silver OR WHEN CardKind:Gold THEN RETURN CardType:TreasureCard.
+            WHEN CardKind:Copper OR WHEN CardKind:Silver OR WHEN CardKind:Gold OR WHEN CardKind:Rice THEN RETURN CardType:TreasureCard.
             WHEN CardKind:Estate OR WHEN CardKind:Duchy OR WHEN CardKind:Province OR WHEN CardKind:Gardens THEN RETURN CardType:VictoryCard.
             WHEN CardKind:Curse THEN RETURN CardType:CurseCard.
             OTHERWISE RETURN CardType:ActionCard.
@@ -101,6 +122,11 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:Gold THEN RETURN 3.
             OTHERWISE RETURN 0.
         END CASE.
+    END METHOD.
+
+    /* True when playing the card does more than give its coins: every action, and a treasure with words of its own. */
+    METHOD PUBLIC STATIC LOGICAL HasInstructions(INPUT piCard AS INTEGER):
+        RETURN IsAction(piCard) OR piCard = INTEGER(CardKind:Rice).
     END METHOD.
 
     /* The victory points a card is worth at the end of the game (a curse is minus 1), 0 for any other card. Gardens is 0 here because its worth depends on how many cards its owner has: see Scoring. */
@@ -176,6 +202,16 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:Laboratory THEN RETURN "+2:card,+1:action".
             WHEN CardKind:Chapel THEN RETURN "TRASH:,4:card".
             WHEN CardKind:Adventurer THEN RETURN "FIND:,2:coin".
+            WHEN CardKind:Litter THEN RETURN "+2:card,+2:action,+1D:".
+            WHEN CardKind:RootCellar THEN RETURN "+3:card,+1:action,+3D:".
+            WHEN CardKind:ImperialEnvoy THEN RETURN "+5:card,+1:buy,+2D:".
+            WHEN CardKind:Craftsman THEN RETURN "+2D:,GAIN:,5:coin".
+            WHEN CardKind:GoldMine THEN RETURN "+1:card,+1:action,+1:buy,GOLD:".
+            WHEN CardKind:Change THEN RETURN "SWAP:,+3:coin".
+            WHEN CardKind:Artist THEN RETURN "+1:action,DRAW:".
+            WHEN CardKind:Rice THEN RETURN "+1:buy,TYPES:".
+            WHEN CardKind:RiceBroker THEN RETURN "+1:action,TRASH:".
+            WHEN CardKind:Aristocrat THEN RETURN "+3:,?:".
             OTHERWISE UNDO, THROW NEW GridException("No glance line for card " + STRING(piCard)).
         END CASE.
     END METHOD.
@@ -214,6 +250,16 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:Laboratory THEN RETURN "+2 Cards|+1 Action".
             WHEN CardKind:Chapel THEN RETURN "Trash up to 4 cards from your hand.".
             WHEN CardKind:Adventurer THEN RETURN "Reveal cards until you find 2 Treasures. Keep those, discard the rest.".
+            WHEN CardKind:Litter THEN RETURN "+2 Cards|+2 Actions|+1 Debt".
+            WHEN CardKind:RootCellar THEN RETURN "+3 Cards|+1 Action|+3 Debt".
+            WHEN CardKind:ImperialEnvoy THEN RETURN "+5 Cards|+1 Buy|+2 Debt".
+            WHEN CardKind:Craftsman THEN RETURN "+2 Debt|Gain a card costing up to 5 Coins.".
+            WHEN CardKind:GoldMine THEN RETURN "+1 Card|+1 Action|+1 Buy|May gain a Gold and get 4 Debt.".
+            WHEN CardKind:Change THEN RETURN "In Debt: +3 Coins.|Else trash a card, gain a dearer one, owe the difference.".
+            WHEN CardKind:Artist THEN RETURN "+1 Action|+1 Card for each card you have exactly one of in play.".
+            WHEN CardKind:Rice THEN RETURN "+1 Buy|+1 Coin for each different type you have in play.".
+            WHEN CardKind:RiceBroker THEN RETURN "+1 Action|Trash a card. Treasure: +2 Cards. Action: +5 Cards.".
+            WHEN CardKind:Aristocrat THEN RETURN "Aristocrats out:|1 or 5: +3 Actions|2 or 6: +3 Cards|3 or 7: +3 Coins|4 or 8: +3 Buys".
             OTHERWISE UNDO, THROW NEW GridException("No rules text for card " + STRING(piCard)).
         END CASE.
     END METHOD.

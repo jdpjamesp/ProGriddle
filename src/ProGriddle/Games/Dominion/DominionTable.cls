@@ -75,10 +75,10 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         VAR INTEGER count = world:PileCount(piCard).
         IF count = 0 THEN RETURN "empty".
         IF VALID-OBJECT(asked) AND asked:Kind = ChoiceKind:PickFromSupply AND mGame:IsHuman(asked:Seat) THEN
-            RETURN (IF world:CostsUpTo(piCard, asked:Allowance) AND asked:Allows(piCard) THEN "afford" ELSE "grey").
+            RETURN (IF world:Choosable(asked, piCard) THEN "afford" ELSE "grey").
         IF HumanPlays() AND world:Phase = TurnPhase:Buying THEN
         DO:
-            IF world:Buys > 0 AND world:CostsUpTo(piCard, world:Coins) THEN RETURN "afford".
+            IF Turn:CanBuy(world, piCard) THEN RETURN "afford".
             RETURN "dear".
         END.
         IF mUi:HoverTarget = DominionTarget:SupplyPile AND mUi:HoverIndex = piCard THEN RETURN "hover".
@@ -281,13 +281,13 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         VAR INTEGER x = DominionLayout:StatusX().
         VAR INTEGER y = DominionLayout:StatusY().
         VAR INTEGER penX = x + 28.
-        VAR CHARACTER question = CAPS(CardInfo:Title(asked:Source)) + ": GAIN A " + (IF asked:Filter = CardFilter:TreasureCards THEN "TREASURE" ELSE "CARD") + " COSTING UP TO".
+        VAR CHARACTER question = CAPS(CardInfo:Title(asked:Source)) + ": GAIN A " + (IF asked:Filter = CardFilter:TreasureCards THEN "TREASURE" ELSE "CARD") + (IF asked:MinCost > 0 THEN " COSTING AT LEAST" ELSE " COSTING UP TO").
         mWidgets:Panel(x, y, DominionLayout:StatusWide(), DominionLayout:StatusHigh(), "", 2).
         mBank:SpriteStamp(DominionSprite:IconScroll, CardInfo:FrameRow(asked:Source)):DrawFastTo(mCanvas, x + 8, y + 7).
         mBank:DrawText(mCanvas, TRUE, question, penX, y + 8, mWidgets:Hue(DominionTint:TextHi), 1).
         penX = penX + CardText:BigWidth(question, 1) + 8.
         mBank:SpriteStamp(DominionSprite:CntCoin1, DominionRow:Treasure):DrawFastTo(mCanvas, penX, y + 5).
-        mBank:DrawText(mCanvas, TRUE, STRING(asked:Allowance), penX + 16, y + 4, mWidgets:Hue(DominionTint:TextHi), 2).
+        mBank:DrawText(mCanvas, TRUE, STRING((IF asked:MinCost > 0 THEN asked:MinCost ELSE asked:Allowance)), penX + 16, y + 4, mWidgets:Hue(DominionTint:TextHi), 2).
         mBank:DrawText(mCanvas, TRUE, (IF mUi:HasHint() THEN mUi:HintText ELSE "CLICK ONE OF THE LIT PILES"), x + 28, y + 31,
                        mWidgets:Hue((IF mUi:HasHint() THEN DominionTint:TextWarn ELSE DominionTint:TextDim)), 1).
         mWidgets:Button(DominionLayout:ButtonX(), DominionLayout:MainButtonY(), 124, 19, MainLabel(), ButtonState(DominionButton:Main, HoveredGain() <> ?), TRUE, 1).

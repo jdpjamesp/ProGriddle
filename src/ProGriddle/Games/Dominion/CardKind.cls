@@ -31,6 +31,16 @@ ENUM ProGriddle.Games.Dominion.CardKind:
                 Festival
                 Laboratory
                 Chapel
-                Adventurer.
+                Adventurer
+                Litter
+                RootCellar
+                ImperialEnvoy
+                Craftsman
+                GoldMine
+                Change
+                Artist
+                Rice
+                RiceBroker
+                Aristocrat.
 
 END ENUM.

@@ -282,4 +282,27 @@ CLASS ProGriddle.Games.Dominion.DominionWorldTests:
         Assert:IsTrue(refused).
     END METHOD.
 
+    @Test.
+    METHOD PUBLIC VOID TakeDebtAddsToWhatThePlayerOwesAndNothingForNothing():
+        mWorld:TakeDebt(2, 3).
+        mWorld:TakeDebt(2, 0).
+        mWorld:TakeDebt(2, 1).
+        Assert:Equals(4, mWorld:PlayerAt(2):Debt).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID AnyBetweenLooksForAPileInThePriceRange():
+        Assert:IsTrue(mWorld:AnyBetween(7, 99)).
+        Assert:IsFalse(mWorld:AnyBetween(9, 99)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID ChoosableHoldsACardToTheQuestionsPriceRange():
+        mWorld:Ask(ChoiceKind:PickFromSupply, 1, INTEGER(CardKind:Remodel), 1, 1, 1, 5, "x").
+        mWorld:Pending:MinCost = 4.
+        Assert:IsTrue(mWorld:Choosable(mWorld:Pending, INTEGER(CardKind:Smithy))).
+        Assert:IsFalse(mWorld:Choosable(mWorld:Pending, INTEGER(CardKind:Village))).
+        Assert:IsFalse(mWorld:Choosable(mWorld:Pending, INTEGER(CardKind:Gold))).
+    END METHOD.
+
 END CLASS.

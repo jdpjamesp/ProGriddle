@@ -59,6 +59,56 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
         RETURN DominionSprite:GetEnum("Frame" + STRING(poRow) + (IF plZoom THEN "Zoom" ELSE "Table")).
     END METHOD.
 
+     /* True when the card's picture has been drawn by the designer. */
+    METHOD PUBLIC STATIC LOGICAL HasPicture(INPUT piCard AS INTEGER):
+        RETURN CardInfo:SetOf(piCard) <> CardSet:RisingSunSet.
+    END METHOD.
+
+    /* Puts the card's picture in its window, or for a card still waiting for art a plain sky with a sun and the sea. */
+    METHOD PRIVATE STATIC VOID DrawPicture(INPUT poCard AS PixelBuffer, INPUT piCard AS INTEGER, INPUT plZoom AS LOGICAL, INPUT piLeft AS INTEGER, INPUT piTop AS INTEGER):
+        VAR INTEGER wide = (IF plZoom THEN 112 ELSE 48).
+        VAR INTEGER high = (IF plZoom THEN 72 ELSE 28).
+        VAR INTEGER radius = (IF plZoom THEN 18 ELSE 7).
+        VAR INTEGER sea.
+        VAR INTEGER x.
+        VAR INTEGER y.
+        VAR INTEGER dx.
+        VAR INTEGER dy.
+        VAR INTEGER sky = DominionLook:Colour(DominionTint:Paper).
+        VAR INTEGER sun = DominionLook:Tone(DominionRow:Victory, 3).
+        VAR INTEGER water = DominionLook:Tone(DominionRow:Action, 3).
+        IF HasPicture(piCard) THEN
+        DO:
+            SpriteBuffer:Put(poCard, PictureSprite(piCard, plZoom), ?, piLeft, piTop).
+            RETURN.
+        END.
+        sea = INTEGER(TRUNCATE(high * 2 / 3, 0)).
+        DO y = 0 TO high - 1:
+            DO x = 0 TO wide - 1:
+                dx = x - INTEGER(TRUNCATE(wide / 2, 0)).
+                dy = y - sea.
+                poCard:SetPixel(piLeft + x, piTop + y, (IF y >= sea THEN water ELSE IF dx * dx + dy * dy <= radius * radius THEN sun ELSE sky)).
+            END.
+        END.
+    END METHOD.
+
+    /* The cost badge shows the coins, or for a card that costs only Debt the Debt, in red. */
+    METHOD PRIVATE STATIC LOGICAL DebtOnly(INPUT piCard AS INTEGER):
+        RETURN CardInfo:Debt(piCard) > 0 AND CardInfo:Cost(piCard) = 0.
+    END METHOD.
+
+    METHOD PRIVATE STATIC DominionRow CostRow(INPUT piCard AS INTEGER):
+        RETURN (IF DebtOnly(piCard) THEN DominionRow:Victory ELSE DominionRow:Treasure).
+    END METHOD.
+
+    METHOD PRIVATE STATIC INTEGER CostShown(INPUT piCard AS INTEGER):
+        RETURN (IF DebtOnly(piCard) THEN CardInfo:Debt(piCard) ELSE CardInfo:Cost(piCard)).
+    END METHOD.
+
+    METHOD PRIVATE STATIC INTEGER CostInk(INPUT piCard AS INTEGER):
+        RETURN DominionLook:Colour((IF DebtOnly(piCard) THEN DominionTint:Paper ELSE DominionTint:Ink)).
+    END METHOD.
+
      /* The sprite of a card's picture at one of the two sizes. */
     METHOD PUBLIC STATIC DominionSprite PictureSprite(INPUT piCard AS INTEGER, INPUT plZoom AS LOGICAL):
         RETURN DominionSprite:GetEnum("Pic" + STRING(CardKind:GetEnum(piCard)) + (IF plZoom THEN "Zoom" ELSE "Table")).
@@ -87,14 +137,13 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
         VAR DominionRow frameRow = CardInfo:FrameRow(piCard).
         VAR PixelBuffer card = FrameCopy(frameRow, FALSE).
         VAR INTEGER ink = DominionLook:Colour(DominionTint:Ink).
-        VAR CHARACTER cardTitle = CAPS(CardInfo:Title(piCard)).
         VAR CHARACTER typeWord = CardInfo:FrameWord(piCard).
         VAR INTEGER total.
         VAR INTEGER startX.
-        SpriteBuffer:Put(card, PictureSprite(piCard, FALSE), ?, 4, 14).
-        CardText:SmallCentred(card, cardTitle, 3, 50, 6, ink, 1).
-        SpriteBuffer:Put(card, DominionSprite:Cost13, DominionRow:Treasure, 5, 47).
-        CardText:Small(card, STRING(CardInfo:Cost(piCard)), 10, 51, ink, 1).
+        DrawPicture(card, piCard, FALSE, 4, 14).
+        CardText:SmallCentred(card, CAPS(CardInfo:ShortTitle(piCard)), 3, 50, 6, ink, 1).
+        SpriteBuffer:Put(card, DominionSprite:Cost13, CostRow(piCard), 5, 47).
+        CardText:Small(card, STRING(CostShown(piCard)), 10, 51, CostInk(piCard), 1).
         DrawGlance(card, piCard, 20, 45).
          /* the type band: the icon, then the word, centred on the band */
         total = 8 + 1 + CardText:SmallWidth(typeWord, 1).
@@ -115,11 +164,14 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
         VAR INTEGER startX.
         VAR CHARACTER types = CardInfo:TypeNames(piCard).
         VAR CHARACTER typeLine.
-        SpriteBuffer:Put(card, PictureSprite(piCard, TRUE), ?, 8, 26).
-        SpriteBuffer:Put(card, DominionSprite:Cost16, DominionRow:Treasure, 7, 6).
-        CardText:Big(card, STRING(CardInfo:Cost(piCard)), 12, 11, ink, 1).
+        DrawPicture(card, piCard, TRUE, 8, 26).
+        SpriteBuffer:Put(card, DominionSprite:Cost16, CostRow(piCard), 7, 6).
+        CardText:Big(card, STRING(CostShown(piCard)), 12, 11, CostInk(piCard), 1).
          /* the title: the small font at twice the size, centred in x 26 to 120 */
-        CardText:Small(card, cardTitle, 26 + INTEGER(TRUNCATE((95 - CardText:SmallWidth(cardTitle, 2)) / 2, 0)), 9, ink, 2).
+        IF CardText:SmallWidth(cardTitle, 2) <= 95 THEN
+            CardText:Small(card, cardTitle, 26 + INTEGER(TRUNCATE((95 - CardText:SmallWidth(cardTitle, 2)) / 2, 0)), 9, ink, 2).
+        /* too long for the small font at twice the size: the big font */
+        ELSE CardText:Big(card, cardTitle, 26 + INTEGER(TRUNCATE((95 - CardText:BigWidth(cardTitle, 1)) / 2, 0)), 11, ink, 1).
         DrawZoomBody(card, piCard, ink).
          /* the type band: an icon for each type, then the whole type line */
         typeLine = REPLACE(types, ",", "-").
@@ -289,8 +341,8 @@ CLASS ProGriddle.Games.Dominion.CardPainter FINAL:
         VAR CHARACTER ruleLines.
         VAR CHARACTER digits.
         VAR CHARACTER oneLine.
-        /* Gardens has no fixed worth, so it says what it does like an action */
-        CASE (IF piCard = INTEGER(CardKind:Gardens) THEN CardType:ActionCard ELSE CardInfo:TypeOf(piCard)):
+        /* Gardens and Rice have no fixed worth, so they say what they do like an action */
+        CASE (IF piCard = INTEGER(CardKind:Gardens) OR CardInfo:HasInstructions(piCard) THEN CardType:ActionCard ELSE CardInfo:TypeOf(piCard)):
             WHEN CardType:TreasureCard THEN
             DO:
                 digits = STRING(CardInfo:Coins(piCard)).

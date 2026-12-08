@@ -66,6 +66,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
             WHEN CardKind:Mine THEN RETURN TreasureToUpgrade(poWorld, poAsked).
             WHEN CardKind:Moneylender THEN RETURN FirstAllowed(poWorld, poAsked).
             WHEN CardKind:Chapel THEN RETURN ChapelPicks(poWorld, poAsked:Seat, poAsked:MaxPicks).
+            WHEN CardKind:RiceBroker THEN RETURN BrokerPick(poWorld, poAsked).
             OTHERWISE RETURN WorstCards(poWorld, poAsked).
         END CASE.
     END METHOD.
@@ -88,8 +89,30 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
                     RETURN (IF CardInfo:Cost(INTEGER(ENTRY(1, poAsked:Shown))) >= CardInfo:Cost(INTEGER(ENTRY(2, poAsked:Shown))) THEN "1" ELSE "2").
                 RETURN (IF INTEGER(poAsked:Shown) = INTEGER(CardKind:Copper) THEN "2" ELSE "1").
             END.
+            /* a Gold early on is worth the Debt, but not on top of Debt already owed */
+            WHEN CardKind:GoldMine THEN
+                RETURN (IF poWorld:PlayerAt(poAsked:Seat):Debt = 0 AND poWorld:PileCount(INTEGER(CardKind:Province)) > 4
+                           AND poWorld:PlayerAt(poAsked:Seat):OwnedCount(INTEGER(CardKind:Gold)) < 3 THEN "1" ELSE "2").
             OTHERWISE RETURN "1".
         END CASE.
+    END METHOD.
+
+    /* For a Rice Broker: an Action that will not get played (+5 cards), else a Copper (+2), else the worst card. */
+    METHOD PRIVATE CHARACTER BrokerPick(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice):
+        VAR INTEGER i.
+        VAR INTEGER actions.
+        VAR INTEGER spare.
+        VAR INTEGER copper.
+        VAR CardZone hand = poWorld:PlayerAt(poAsked:Seat):Hand.
+        DO i = 1 TO hand:Total:
+            IF CardInfo:IsAction(hand:CardAt(i)) THEN
+                ASSIGN actions = actions + 1
+                       spare = i.
+        END.
+        IF actions > poWorld:Actions THEN RETURN STRING(spare).
+        copper = hand:FindCard(INTEGER(CardKind:Copper)).
+        IF copper > 0 THEN RETURN STRING(copper).
+        RETURN WorstCards(poWorld, poAsked).
     END METHOD.
 
     /* The hand position of the first card the question allows, or empty. */
@@ -209,6 +232,8 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
             WHEN CardKind:Market THEN RETURN 2.
             WHEN CardKind:Cellar THEN RETURN 3.
             WHEN CardKind:Festival OR WHEN CardKind:Laboratory OR WHEN CardKind:Spy THEN RETURN 2.
+            WHEN CardKind:Litter THEN RETURN 1.
+            WHEN CardKind:Artist OR WHEN CardKind:Aristocrat OR WHEN CardKind:GoldMine OR WHEN CardKind:RootCellar OR WHEN CardKind:RiceBroker THEN RETURN 2.
             WHEN CardKind:ThroneRoom THEN RETURN 3.
             OTHERWISE RETURN 4.
         END CASE.
@@ -221,7 +246,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
             WHEN CardKind:Estate OR WHEN CardKind:Duchy OR WHEN CardKind:Province OR WHEN CardKind:Gardens THEN RETURN 1.
             WHEN CardKind:Copper THEN RETURN 2.
             WHEN CardKind:Silver THEN RETURN 4.
-            WHEN CardKind:Gold THEN RETURN 5.
+            WHEN CardKind:Gold OR WHEN CardKind:Rice THEN RETURN 5.
             OTHERWISE RETURN 3.
         END CASE.
     END METHOD.
@@ -244,6 +269,9 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
                 OTHERWISE card = INTEGER(CardKind:Estate).
             END CASE.
             IF card = INTEGER(CardKind:Gardens) AND NOT WantsGardens(poWorld, poAsked:Seat) THEN NEXT.
+            /* a Change into a Province early would be paid for over many turns */
+            IF card = INTEGER(CardKind:Province) AND poAsked:Source = INTEGER(CardKind:Change)
+               AND poWorld:PileCount(card) > 4 THEN NEXT.
             IF Gainable(poWorld, poAsked, card) THEN RETURN card.
         END.
         DO i = 1 TO poWorld:SupplyTotal:
@@ -253,7 +281,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
     END METHOD.
 
     METHOD PRIVATE LOGICAL Gainable(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice, INPUT piCard AS INTEGER):
-        RETURN poWorld:PileCount(piCard) > 0 AND poWorld:CostsUpTo(piCard, poAsked:Allowance) AND poAsked:Allows(piCard).
+        RETURN poWorld:Choosable(poAsked, piCard).
     END METHOD.
 
     /* The hand positions to give up: the fewest allowed, the worst cards first, and when more are allowed also any card worth no more than a victory card. */

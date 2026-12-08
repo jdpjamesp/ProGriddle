@@ -12,7 +12,7 @@ CLASS ProGriddle.Games.Dominion.CardCatalogTests:
     METHOD PUBLIC VOID EveryActionCardHasAnEffect():
         VAR INTEGER i.
         DO i = CardInfo:FirstKingdom() TO CardInfo:LastKingdom():
-            IF CardInfo:IsAction(i) THEN Assert:IsTrue(VALID-OBJECT(CardCatalog:EffectFor(i))).
+            IF CardInfo:HasInstructions(i) THEN Assert:IsTrue(VALID-OBJECT(CardCatalog:EffectFor(i))).
         END.
     END METHOD.
 

@@ -44,7 +44,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
     DEFINE PUBLIC PROPERTY Choice AS CHARACTER NO-UNDO
         GET.
         SET(INPUT pcChoice AS CHARACTER):
-            UNDO, THROW NEW GridException("Dominion has no choices to pick from").
+            UNDO, THROW NEW GridException("Dominion has no choices to pick from, so not " + pcChoice).
         END SET.
 
     DEFINE PUBLIC PROPERTY CommandNames AS CHARACTER NO-UNDO
@@ -105,7 +105,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
     END METHOD.
 
     /* A right click looks at the card under the pointer at once. */
-    METHOD PUBLIC VOID SecondaryAction(INPUT piX AS INTEGER, INPUT piY AS INTEGER).
+    METHOD PUBLIC VOID SecondaryAction(INPUT piX AS INTEGER, INPUT piY AS INTEGER):
         HoverAction(piX, piY).
         mUi:ZoomNow().
     END METHOD.
@@ -376,6 +376,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         DO:
             IF NOT mUi:AskReady() THEN RETURN.
             IF world:PileCount(piCard) < 1 THEN Refuse("THAT PILE IS EMPTY").
+            ELSE IF world:CostOf(piCard) < world:Pending:MinCost THEN Refuse(panelName + " COSTS TOO LITTLE").
             ELSE IF NOT world:CostsUpTo(piCard, world:Pending:Allowance) THEN Refuse(panelName + " COSTS TOO MUCH").
             ELSE IF NOT world:Pending:Allows(piCard) THEN Refuse("ONLY A TREASURE WILL DO").
             ELSE Answer(STRING(piCard)).
@@ -386,6 +387,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         ELSE IF world:Phase = TurnPhase:Acting THEN Refuse("END ACTIONS BEFORE YOU BUY").
         ELSE IF world:Buys < 1 THEN Refuse("YOU HAVE NO BUYS LEFT").
         ELSE IF world:PileCount(piCard) < 1 THEN Refuse("THAT PILE IS EMPTY").
+        ELSE IF world:PlayerAt(world:ActiveSeat):Debt > 0 THEN Refuse("PAY OFF YOUR DEBT FIRST").
         ELSE IF world:CostOf(piCard) > world:Coins THEN Refuse(SUBSTITUTE("&1 COSTS &2, YOU HAVE &3", panelName, world:CostOf(piCard), world:Coins)).
         ELSE Turn:Buy(world, piCard).
     END METHOD.

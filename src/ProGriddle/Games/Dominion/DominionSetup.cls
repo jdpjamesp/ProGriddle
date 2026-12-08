@@ -40,8 +40,8 @@ CLASS ProGriddle.Games.Dominion.DominionSetup FINAL:
         VAR INTEGER i.
         VAR INTEGER j.
         VAR INTEGER held.
-        VAR INTEGER poolSize = CardInfo:LastKingdom() - CardInfo:FirstKingdom() + 1.
-        VAR INTEGER[40] pool.
+        VAR INTEGER poolSize.
+        VAR INTEGER[100] pool.
         IF LENGTH(TRIM(pcKingdom)) > 0 THEN
         DO:
             IF NUM-ENTRIES(pcKingdom) <> DominionRules:KingdomSize() THEN
@@ -54,10 +54,12 @@ CLASS ProGriddle.Games.Dominion.DominionSetup FINAL:
         END.
         ELSE
         DO:
-            IF poolSize < DominionRules:KingdomSize() THEN UNDO, THROW NEW GridException("There are not enough kingdom cards to pick ten").
-            DO i = 1 TO poolSize:
-                pool[i] = CardInfo:FirstKingdom() + i - 1.
+            DO i = CardInfo:FirstKingdom() TO CardInfo:LastKingdom():
+                IF CardInfo:SetOf(i) <> CardSet:ClassicSet THEN NEXT.
+                poolSize = poolSize + 1.
+                pool[poolSize] = i.
             END.
+            IF poolSize < DominionRules:KingdomSize() THEN UNDO, THROW NEW GridException("There are not enough kingdom cards to pick ten").
             DO i = 1 TO DominionRules:KingdomSize():
                 j = i + poWorld:Dice:NextInt(poolSize - i + 1).
                 held = pool[i].

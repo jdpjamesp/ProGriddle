@@ -7,7 +7,7 @@ BLOCK-LEVEL ON ERROR UNDO, THROW.
 
 CLASS ProGriddle.Games.Dominion.CardCatalog FINAL:
 
-    /* The effect of an action card. Throws GridException for a card that has none (a treasure, a victory card or a curse). */
+    /* The effect of a card with instructions. Throws GridException for a card that has none (a plain treasure, a victory card or a curse). */
     METHOD PUBLIC STATIC ICardEffect EffectFor(INPUT piCard AS INTEGER):
         CASE CardKind:GetEnum(piCard):
             WHEN CardKind:Cellar THEN RETURN NEW CellarEffect().
@@ -33,6 +33,16 @@ CLASS ProGriddle.Games.Dominion.CardCatalog FINAL:
             WHEN CardKind:Laboratory THEN RETURN NEW LaboratoryEffect().
             WHEN CardKind:Chapel THEN RETURN NEW ChapelEffect().
             WHEN CardKind:Adventurer THEN RETURN NEW AdventurerEffect().
+            WHEN CardKind:Litter THEN RETURN NEW LitterEffect().
+            WHEN CardKind:RootCellar THEN RETURN NEW RootCellarEffect().
+            WHEN CardKind:ImperialEnvoy THEN RETURN NEW ImperialEnvoyEffect().
+            WHEN CardKind:Craftsman THEN RETURN NEW CraftsmanEffect().
+            WHEN CardKind:GoldMine THEN RETURN NEW GoldMineEffect().
+            WHEN CardKind:Change THEN RETURN NEW ChangeEffect().
+            WHEN CardKind:Artist THEN RETURN NEW ArtistEffect().
+            WHEN CardKind:Rice THEN RETURN NEW RiceEffect().
+            WHEN CardKind:RiceBroker THEN RETURN NEW RiceBrokerEffect().
+            WHEN CardKind:Aristocrat THEN RETURN NEW AristocratEffect().
             OTHERWISE UNDO, THROW NEW GridException(CardInfo:Title(piCard) + " has no effect to play").
         END CASE.
     END METHOD.

@@ -72,6 +72,7 @@ CLASS ProGriddle.Games.Dominion.Picks FINAL:
                     pick = PickAt(pcPicks, i).
                     IF poWorld:PileCount(pick) < 1 THEN RETURN "That pile is empty or not in the game".
                     IF NOT poWorld:CostsUpTo(pick, poAsked:Allowance) THEN RETURN "That card costs more than " + STRING(poAsked:Allowance).
+                    IF poWorld:CostOf(pick) < poAsked:MinCost THEN RETURN "That card costs less than " + STRING(poAsked:MinCost).
                     IF NOT poAsked:Allows(pick) THEN RETURN "That card cannot be picked here".
                 END.
             END.

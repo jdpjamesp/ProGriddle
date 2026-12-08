@@ -11,7 +11,7 @@ CLASS ProGriddle.Games.Dominion.CardInfoTests:
     @Test.
     METHOD PUBLIC VOID TheKingdomCardsAreTheOnesAfterTheSevenFixedOnes():
         Assert:Equals(7, CardInfo:FirstKingdom()).
-        Assert:Equals(30, CardInfo:LastKingdom()).
+        Assert:Equals(40, CardInfo:LastKingdom()).
         Assert:IsTrue(CardInfo:IsKingdomCard(INTEGER(CardKind:Cellar))).
         Assert:IsTrue(CardInfo:IsKingdomCard(INTEGER(CardKind:CouncilRoom))).
         Assert:IsFalse(CardInfo:IsKingdomCard(INTEGER(CardKind:Curse))).
@@ -159,7 +159,7 @@ CLASS ProGriddle.Games.Dominion.CardInfoTests:
     @Test.
     METHOD PUBLIC VOID NoneOfTheFirstCardsCostsDebt():
         VAR INTEGER card.
-        DO card = INTEGER(CardKind:Copper) TO CardInfo:LastKingdom():
+        DO card = INTEGER(CardKind:Copper) TO INTEGER(CardKind:Adventurer):
             Assert:Equals(0, CardInfo:Debt(card)).
         END.
     END METHOD.

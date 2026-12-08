@@ -28,6 +28,11 @@ CLASS ProGriddle.Games.Dominion.DominionRules FINAL:
     END METHOD.
 
     /* Kingdom piles in a game. */
+    /* A limit no card's price reaches, for a question with no upper one. */
+    METHOD PUBLIC STATIC INTEGER AnyCost():
+        RETURN 99.
+    END METHOD.
+
     METHOD PUBLIC STATIC INTEGER KingdomSize():
         RETURN 10.
     END METHOD.
