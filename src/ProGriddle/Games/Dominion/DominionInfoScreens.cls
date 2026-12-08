@@ -109,7 +109,7 @@ CLASS ProGriddle.Games.Dominion.DominionInfoScreens FINAL:
         DrawLines("CLICK A CARD       PLAY IT|CLICK A PILE       BUY IT|RIGHT CLICK        LOOK AT A CARD|CLICK A PLAYER     SEE THEIR CARDS", 40, 280, 20).
         DrawLines("E OR SPACE    END THE PHASE|T             PLAY ALL TREASURES|D             CARDS IN SUPPLY|H             THIS HELP|P OR ESCAPE   PAUSE OR BACK", 420, 280, 20).
         IF mUi:Choices:Variant() = DominionVariant:RisingSun THEN
-            DrawLines("RISING SUN: SOME CARDS GIVE YOU DEBT. YOU CANNOT BUY WHILE YOU OWE ANY.|PAY IT OFF IN YOUR BUY PHASE, ONE COIN EACH, WITH PAY DEBT OR B.", 40, 386, 16).
+            DrawLines("RISING SUN: SOME CARDS GIVE YOU DEBT. YOU CANNOT BUY WHILE YOU OWE ANY.|PAY IT OFF AT ANY POINT OF YOUR TURN, ONE COIN EACH, WITH PAY DEBT OR B.", 40, 386, 16).
         mBank:DrawTextCentred(mCanvas, TRUE, "THE GAME ENDS WHEN THE PROVINCES, OR ANY THREE PILES, RUN OUT. MOST POINTS WINS.", 0, 800, 432, mWidgets:Hue(DominionTint:TextDim), 1).
         DrawPageButton(DominionButton:Back, "BACK", TRUE).
     END METHOD.

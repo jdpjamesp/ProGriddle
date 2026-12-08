@@ -195,7 +195,8 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
     /* True when a question about the supply may be answered with this card: its pile has one, its price is in the question's range and the
        question allows that sort of card. */
     METHOD PUBLIC LOGICAL Choosable(INPUT poAsked AS PendingChoice, INPUT piCard AS INTEGER):
-        RETURN PileCount(piCard) > 0 AND CostOf(piCard) >= poAsked:MinCost AND CostsUpTo(piCard, poAsked:Allowance) AND poAsked:Allows(piCard).
+        RETURN PileCount(piCard) > 0 AND CostOf(piCard) >= poAsked:MinCost AND CostOf(piCard) <= poAsked:Allowance AND DebtOf(piCard) <= poAsked:MaxDebt
+               AND poAsked:Allows(piCard).
     END METHOD.
 
     /* Gives a player Debt. */

@@ -289,6 +289,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         penX = penX + CardText:BigWidth(question, 1) + 8.
         mBank:SpriteStamp(DominionSprite:CntCoin1, DominionRow:Treasure):DrawFastTo(mCanvas, penX, y + 5).
         mBank:DrawText(mCanvas, TRUE, STRING((IF asked:MinCost > 0 THEN asked:MinCost ELSE asked:Allowance)), penX + 16, y + 4, mWidgets:Hue(DominionTint:TextHi), 2).
+        IF asked:MaxDebt > 0 THEN DebtBadge(penX + 40, y + 5, asked:MaxDebt).
         mBank:DrawText(mCanvas, TRUE, (IF mUi:HasHint() THEN mUi:HintText ELSE "CLICK ONE OF THE LIT PILES"), x + 28, y + 31,
                        mWidgets:Hue((IF mUi:HasHint() THEN DominionTint:TextWarn ELSE DominionTint:TextDim)), 1).
         mWidgets:Button(DominionLayout:ButtonX(), DominionLayout:MainButtonY(), 124, 19, MainLabel(), ButtonState(DominionButton:Main, HoveredGain() <> ?), TRUE, 1).

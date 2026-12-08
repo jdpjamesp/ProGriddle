@@ -129,11 +129,11 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
     END METHOD.
 
     @Test.
-    METHOD PUBLIC VOID PayingWhileStillActingEndsTheActionsFirst():
+    METHOD PUBLIC VOID DebtCanBePaidWhileStillActing():
         Owing(2, 2).
         mWorld:Phase = TurnPhase:Acting.
         Assert:IsTrue(mClicks:HandleKey("B")).
-        Assert:IsTrue(mWorld:Phase = TurnPhase:Buying).
+        Assert:IsTrue(mWorld:Phase = TurnPhase:Acting).
         Assert:Equals(0, mWorld:PlayerAt(1):Debt).
     END METHOD.
 

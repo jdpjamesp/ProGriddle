@@ -42,6 +42,11 @@ CLASS ProGriddle.Games.Dominion.PendingChoice FINAL:
         GET.
         SET.
 
+    /* For a pile to gain from: the most Debt its cost may hold, 0 unless the card sets it. "Up to 4" never includes Debt. */
+    DEFINE PUBLIC PROPERTY MaxDebt AS INTEGER NO-UNDO
+        GET.
+        SET.
+
     /* The hint line the screen shows while the question is open. */
     DEFINE PUBLIC PROPERTY HintText AS CHARACTER NO-UNDO
         GET.

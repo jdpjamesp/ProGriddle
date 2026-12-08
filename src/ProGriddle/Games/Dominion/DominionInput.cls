@@ -380,7 +380,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
             IF NOT mUi:AskReady() THEN RETURN.
             IF world:PileCount(piCard) < 1 THEN Refuse("THAT PILE IS EMPTY").
             ELSE IF world:CostOf(piCard) < world:Pending:MinCost THEN Refuse(panelName + " COSTS TOO LITTLE").
-            ELSE IF NOT world:CostsUpTo(piCard, world:Pending:Allowance) THEN Refuse(panelName + " COSTS TOO MUCH").
+            ELSE IF world:CostOf(piCard) > world:Pending:Allowance OR world:DebtOf(piCard) > world:Pending:MaxDebt THEN Refuse(panelName + " COSTS TOO MUCH").
             ELSE IF NOT world:Pending:Allows(piCard) THEN Refuse("ONLY A TREASURE WILL DO").
             ELSE Answer(STRING(piCard)).
             RETURN.
@@ -411,7 +411,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         ELSE Turn:EndTurn(mGame:World).
     END METHOD.
 
-    /* Debt is paid in the Buy phase, so paying while still acting ends the actions. */
+    /* Debt may be paid at any point of your turn, with whatever coins you have by then. */
     METHOD PRIVATE VOID PressPayDebt():
         VAR DominionWorld world = mGame:World.
         VAR CHARACTER reason.
@@ -420,11 +420,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         IF LENGTH(reason) > 0 THEN Refuse(reason).
         ELSE IF world:PlayerAt(world:ActiveSeat):Debt < 1 THEN Refuse("YOU OWE NOTHING").
         ELSE IF world:Coins < 1 THEN Refuse("YOU HAVE NO COINS TO PAY WITH").
-        ELSE
-        DO:
-            IF world:Phase = TurnPhase:Acting THEN Turn:EndActions(world).
-            Turn:PayDebt(world).
-        END.
+        ELSE Turn:PayDebt(world).
     END METHOD.
 
     METHOD PRIVATE VOID PressAutoPlay():

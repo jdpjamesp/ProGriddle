@@ -120,6 +120,18 @@ CLASS ProGriddle.Games.Dominion.RisingDebtCardTests:
         Assert:Equals(1, mWorld:TrashPile:Total).
     END METHOD.
 
+    /* "Up to 2 more than it" carries the trashed card's Debt with it. */
+    @Test.
+    METHOD PUBLIC VOID RemodellingACardThatCostsDebtMayGainOneThatCostsAsMuchDebt():
+        PlayFirst("Remodel,Artist").
+        Turn:Choose(mWorld, "1").
+        Assert:Equals(8, mWorld:Pending:MaxDebt).
+        Assert:IsTrue(Refuses(STRING(INTEGER(CardKind:Province)))).
+        Turn:Choose(mWorld, STRING(INTEGER(CardKind:Artist))).
+        Assert:Equals(1, mWho:Discard:CountOf(INTEGER(CardKind:Artist))).
+        Assert:Equals(0, mWho:Debt).
+    END METHOD.
+
     @Test.
     METHOD PUBLIC VOID ArtistDrawsForEveryCardThatIsAloneInPlay():
         DominionScene:Fill(mWho:Played, "Village,Smithy,Smithy").

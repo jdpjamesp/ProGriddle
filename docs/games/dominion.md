@@ -20,7 +20,7 @@ The setup screen has a **Variant** switch: Classic is the game described here, R
 
 The expansion is being built in stages. So far it has Debt and ten kingdom cards: Litter, Root Cellar, Imperial Envoy, Craftsman, Gold Mine, Change, Artist, Rice, Rice Broker and Aristocrat. Their pictures are stand-ins until the art is drawn. Omens, Prophecies, Events and Shadow cards are not in yet.
 
-**Debt**: some cards give you Debt, and a card may cost Debt instead of coins (Artist costs 8 Debt, so it can be bought with no coins at all). While you owe any Debt you cannot buy. Pay it off in your Buy phase, one coin each, with the PAY DEBT button or B. A card that gains "a card costing up to" some number can never gain one that costs Debt. What each player owes is shown as a red token on their plate.
+**Debt**: some cards give you Debt, and a card may cost Debt instead of coins (Artist costs 8 Debt, so it can be bought with no coins at all). While you owe any Debt you cannot buy. Pay it off at any point in your turn, one coin each, with the PAY DEBT button or B. A card that gains "a card costing up to" some number can never gain one that costs Debt. What each player owes is shown as a red token on their plate.
 
 ## Your name and your choices
 

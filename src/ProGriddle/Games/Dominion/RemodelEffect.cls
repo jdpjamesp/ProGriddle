@@ -14,15 +14,20 @@ CLASS ProGriddle.Games.Dominion.RemodelEffect FINAL IMPLEMENTS ICardEffect:
     METHOD PUBLIC VOID Answer(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice, INPUT pcPicks AS CHARACTER):
         VAR INTEGER card.
         VAR INTEGER allowance.
+        VAR INTEGER owed.
         VAR CHARACTER who = poWorld:PlayerAt(poAsked:Seat):PlayerName.
         CASE poAsked:Stage:
             WHEN 1 THEN
             DO:
                 card = poWorld:TrashFromHand(poAsked:Seat, Picks:PickAt(pcPicks, 1)).
                 allowance = poWorld:CostOf(card) + 2.
+                owed = poWorld:DebtOf(card).
                 poWorld:Say(who + " trashes " + CardInfo:Title(card)).
                 IF poWorld:AnyGainable(allowance) THEN
+                DO:
                     poWorld:Ask(ChoiceKind:PickFromSupply, poAsked:Seat, INTEGER(CardKind:Remodel), 2, 1, 1, allowance, "GAIN A CARD COSTING UP TO " + STRING(allowance)).
+                    poWorld:Pending:MaxDebt = owed.
+                END.
             END.
             OTHERWISE
             DO:
