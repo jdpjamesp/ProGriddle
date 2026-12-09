@@ -27,6 +27,18 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
         END CASE.
     END METHOD.
 
+    /* Where a button of the dialog open now is: as ButtonBox, but the Sickness question has its own, bigger, buttons. */
+    METHOD PUBLIC STATIC DominionBox ButtonBoxFor(INPUT poGame AS DominionGame, INPUT poButton AS DominionButton):
+        VAR DominionDialog dialog = DialogOf(poGame).
+        IF dialog = DominionDialog:Option AND poGame:World:Pending:Source = INTEGER(CardKind:SicknessAsk) THEN
+            CASE poButton:
+                WHEN DominionButton:Confirm THEN RETURN NEW DominionBox(352, 262, 180, 56).
+                WHEN DominionButton:Skip THEN RETURN NEW DominionBox(540, 262, 180, 56).
+                OTHERWISE RETURN ?.
+            END CASE.
+        RETURN ButtonBox(dialog, poButton).
+    END METHOD.
+
     /* Where a button of a dialog is, or unknown when that dialog has no such button. A pick from the supply has none of its own: it uses the table's main button. */
     METHOD PUBLIC STATIC DominionBox ButtonBox(INPUT poDialog AS DominionDialog, INPUT poButton AS DominionButton):
         VAR DominionBox found.
@@ -55,11 +67,13 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
                 END CASE.
             WHEN DominionDialog:Several THEN
                 CASE poButton:
-                    WHEN DominionButton:Option1 THEN found = NEW DominionBox(240, 164, 320, 24).
-                    WHEN DominionButton:Option2 THEN found = NEW DominionBox(240, 192, 320, 24).
-                    WHEN DominionButton:Option3 THEN found = NEW DominionBox(240, 220, 320, 24).
-                    WHEN DominionButton:Option4 THEN found = NEW DominionBox(240, 248, 320, 24).
-                    WHEN DominionButton:Confirm THEN found = NEW DominionBox(316, 304, 168, 32).
+                    /* the zoom card on the left, then four toggle tiles in two columns, then the two buttons */
+                    WHEN DominionButton:Option1 THEN found = NEW DominionBox(280, 100, 184, 44).
+                    WHEN DominionButton:Option2 THEN found = NEW DominionBox(472, 100, 184, 44).
+                    WHEN DominionButton:Option3 THEN found = NEW DominionBox(280, 152, 184, 44).
+                    WHEN DominionButton:Option4 THEN found = NEW DominionBox(472, 152, 184, 44).
+                    WHEN DominionButton:Confirm THEN found = NEW DominionBox(280, 316, 184, 40).
+                    WHEN DominionButton:Undo THEN found = NEW DominionBox(472, 316, 184, 40).
                 END CASE.
         END CASE.
         RETURN found.

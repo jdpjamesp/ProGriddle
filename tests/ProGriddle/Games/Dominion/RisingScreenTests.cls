@@ -174,7 +174,7 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
     END METHOD.
 
     METHOD PRIVATE VOID Press(INPUT poButton AS DominionButton):
-        Click(DominionAsk:ButtonBox(DominionAsk:DialogOf(mGame), poButton)).
+        Click(DominionAsk:ButtonBoxFor(mGame, poButton)).
     END METHOD.
 
     /* Draws the screen as it stands, so that a picture that cannot be drawn fails here. */
@@ -218,6 +218,25 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
         mUi:Follow(mGame).
         Assert:IsTrue(DominionAsk:DialogOf(mGame) = DominionDialog:FromHand).
         Draws().
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID KitsuneHasFourTilesInTwoColumnsAndAClearButtonAndSicknessHasTwoBigButtons():
+        VAR DominionBox tile = DominionAsk:ButtonBox(DominionDialog:Several, DominionButton:Option4).
+        VAR DominionBox big.
+        Assert:Equals(184, tile:Wide).
+        Assert:Equals(44, tile:High).
+        Assert:Equals(472, tile:X).
+        Assert:Equals(152, tile:Y).
+        Assert:IsTrue(VALID-OBJECT(DominionAsk:ButtonBox(DominionDialog:Several, DominionButton:Undo))).
+        Owing(0, 0).
+        mWorld:UseProphecy(ProphecyKind:Sickness, 0).
+        SicknessEffect:Offer(mWorld).
+        mUi:Follow(mGame).
+        big = DominionAsk:ButtonBoxFor(mGame, DominionButton:Skip).
+        Assert:Equals(180, big:Wide).
+        Assert:Equals(56, big:High).
+        Assert:IsTrue(DominionAsk:ButtonBoxFor(mGame, DominionButton:Undo) = ?).
     END METHOD.
 
     @Test.

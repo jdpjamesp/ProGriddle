@@ -224,7 +224,7 @@ DO ON ERROR UNDO, THROW:
                 ui:Picks = "3".
             END.
         END.
-        WHEN "sickness" THEN DO:
+        WHEN "sickness" OR WHEN "sickness1" THEN DO:
             ui:Choices:Opponents = 3.
             ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).
             ui:Choices:Apply(game, ui, "TeaHouse,RusticVillage,Poet,RiverShrine,MountainShrine,Kitsune,Ninja,Alley,Rice,Artist").
@@ -233,7 +233,7 @@ DO ON ERROR UNDO, THROW:
             game:World:UseProphecy(ProphecyKind:Sickness, 0).
             RUN FillZone(game:World:PlayerAt(1):Hand, "Kitsune,Copper,Copper,Estate,Silver").
             SicknessEffect:Offer(game:World).
-            Turn:Choose(game:World, "2").
+            IF scenario = "sickness" THEN Turn:Choose(game:World, "2").
             ui:Follow(game).
         END.
         WHEN "lasting" OR WHEN "boat" OR WHEN "eastward" OR WHEN "risingcards" OR WHEN "risingcards2" THEN DO:

@@ -168,7 +168,7 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
         IF dialog <> DominionDialog:NoDialog AND dialog <> DominionDialog:FromSupply THEN
         DO:
             DO i = INTEGER(DominionButton:Confirm) TO INTEGER(DominionButton:Undo):
-                box = DominionAsk:ButtonBox(dialog, DominionButton:GetEnum(i)).
+                box = DominionAsk:ButtonBoxFor(poGame, DominionButton:GetEnum(i)).
                 IF VALID-OBJECT(box) THEN
                     IF box:Holds(piX, piY) THEN
                     DO:
@@ -177,7 +177,7 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
                     END.
             END.
             DO i = INTEGER(DominionButton:Option1) TO INTEGER(DominionButton:Option4):
-                box = DominionAsk:ButtonBox(dialog, DominionButton:GetEnum(i)).
+                box = DominionAsk:ButtonBoxFor(poGame, DominionButton:GetEnum(i)).
                 IF VALID-OBJECT(box) THEN
                     IF box:Holds(piX, piY) THEN
                     DO:

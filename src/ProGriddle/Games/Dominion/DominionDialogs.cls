@@ -41,7 +41,7 @@ CLASS ProGriddle.Games.Dominion.DominionDialogs FINAL:
     END METHOD.
 
     METHOD PRIVATE VOID DrawButton(INPUT poButton AS DominionButton, INPUT pcLabel AS CHARACTER, INPUT plEnabled AS LOGICAL, INPUT plPrimary AS LOGICAL, INPUT piScale AS INTEGER):
-        VAR DominionBox box = DominionAsk:ButtonBox(DominionAsk:DialogOf(mGame), poButton).
+        VAR DominionBox box = DominionAsk:ButtonBoxFor(mGame, poButton).
         VAR CHARACTER state = "normal".
         IF NOT plEnabled THEN state = "disabled".
         ELSE IF mUi:HoverTarget = DominionTarget:Button AND mUi:HoverIndex = INTEGER(poButton) THEN state = "hover".
@@ -150,18 +150,61 @@ CLASS ProGriddle.Games.Dominion.DominionDialogs FINAL:
     METHOD PRIVATE VOID DrawSeveral():
         VAR PendingChoice asked = mGame:World:Pending.
         VAR INTEGER choice.
-        mWidgets:Panel(200, 130, 400, 220, CAPS(CardInfo:Title(asked:Source)), 3).
-        mBank:DrawTextCentred(mCanvas, TRUE, asked:HintText, 200, 400, 150, mWidgets:Hue(DominionTint:TextHi), 1).
+        VAR INTEGER picked = Picks:Entries(mUi:Picks).
+        VAR LOGICAL chosen.
+        VAR DominionButton tile.
+        VAR DominionBox box.
+        mWidgets:Panel(120, 70, 560, 300, CAPS(CardInfo:Title(asked:Source)) + ": CHOOSE TWO", 3).
+        DrawZoomCard(asked:Source, 136, 94).
         DO choice = 1 TO asked:Allowance:
-            DrawButton(DominionButton:GetEnum(INTEGER(DominionButton:Option1) + choice - 1), STRING(choice) + ". " + DominionAsk:OptionLabel(choice),
-                       TRUE, LOOKUP(STRING(choice), mUi:Picks) > 0, 1).
+            tile = DominionButton:GetEnum(INTEGER(DominionButton:Option1) + choice - 1).
+            box = DominionAsk:ButtonBoxFor(mGame, tile).
+            chosen = LOOKUP(STRING(choice), mUi:Picks) > 0.
+            /* a lit tile is chosen; once two are, the others grey out */
+            DrawButton(tile, "", chosen OR picked < asked:MaxPicks, chosen, 1).
+            mWidgets:Box(box:X + 8, box:Y + 17, 10, 10, mWidgets:Hue(DominionTint:Ink)).
+            mWidgets:Box(box:X + 9, box:Y + 18, 8, 8, mWidgets:Hue(DominionTint:Paper)).
+            IF chosen THEN mWidgets:Box(box:X + 11, box:Y + 20, 4, 4, mWidgets:Hue(DominionTint:Ink)).
+            mBank:DrawText(mCanvas, TRUE, DominionAsk:OptionLabel(choice), box:X + 26, box:Y + 18, mWidgets:Hue((IF chosen OR picked < asked:MaxPicks THEN DominionTint:Ink ELSE DominionTint:TextDim)), 1).
         END.
-        mBank:DrawTextCentred(mCanvas, TRUE, DominionAsk:MoreWanted(mGame, mUi), 200, 400, 284, mWidgets:Hue(DominionTint:TextWarn), 1).
-        DrawButton(DominionButton:Confirm, DominionAsk:ConfirmLabel(mGame, mUi), DominionAsk:ConfirmEnabled(mGame, mUi), TRUE, 1).
+        mBank:DrawText(mCanvas, TRUE, "CHOSEN", 280, 230, mWidgets:Hue(DominionTint:TextDim), 1).
+        mBank:DrawText(mCanvas, TRUE, STRING(picked), 330, 222, mWidgets:Hue(DominionTint:TextHi), 3).
+        mBank:DrawText(mCanvas, TRUE, "OF " + STRING(asked:MaxPicks), 330 + CardText:BigWidth(STRING(picked), 3) + 8, 230, mWidgets:Hue(DominionTint:TextDim), 1).
+        mBank:DrawText(mCanvas, TRUE, "CLICK A LIT TILE AGAIN TO UNCHOOSE IT. KEYS 1 TO 4.", 280, 262, mWidgets:Hue(DominionTint:TextDim), 1).
+        DrawButton(DominionButton:Confirm, "DO THESE", DominionAsk:ConfirmEnabled(mGame, mUi), TRUE, 2).
+        DrawButton(DominionButton:Undo, "CLEAR", picked > 0, FALSE, 2).
+    END METHOD.
+
+    /* The Sickness question: the Prophecy at the left, and over each of the two answers what it costs. */
+    METHOD PRIVATE VOID DrawSickness():
+        VAR DominionWorld world = mGame:World.
+        VAR DominionPlayer chooser = world:PlayerAt(world:Pending:Seat).
+        VAR INTEGER fan.
+        VAR INTEGER card.
+        mWidgets:Panel(64, 116, 672, 248, "SICKNESS: YOUR TURN STARTS", 3).
+        mCanvas:CheckerRect(84, 138, 256, 136, mWidgets:Hue(DominionTint:DeskDark), 0).
+        mBank:ProphecyStamp(ProphecyKind:Sickness, 0, MAXIMUM(DominionRules:SunsFor(world:PlayerCount), world:Suns)):DrawFastTo(mCanvas, 80, 134).
+        mBank:DrawText(mCanvas, TRUE, "KEYS 1: CURSE, 2: DISCARD", 80, 290, mWidgets:Hue(DominionTint:TextDim), 1).
+        mBank:DrawText(mCanvas, TRUE, "CHOOSE ONE", 352, 132, mWidgets:Hue(DominionTint:TextHi), 2).
+        mBank:BackStamp(DominionRow:GetEnum("Seat" + STRING(world:Pending:Seat)), FALSE):DrawFastTo(mCanvas, 410, 170).
+        mBank:TableStamp(INTEGER(CardKind:Curse)):DrawFastTo(mCanvas, 424, 160).
+        DO fan = 1 TO MINIMUM(3, chooser:Hand:Total):
+            card = chooser:Hand:CardAt(fan).
+            mBank:TableStamp(card):DrawFastTo(mCanvas, 590 + 16 * (fan - 1), 170 - 6 * (fan - 1)).
+        END.
+        DrawButton(DominionButton:Confirm, "CURSE ON DECK", TRUE, TRUE, 2).
+        DrawButton(DominionButton:Skip, "DISCARD 3", TRUE, FALSE, 2).
+        mBank:DrawTextCentred(mCanvas, TRUE, "GAIN A CURSE ONTO YOUR DECK", 352, 180, 326, mWidgets:Hue(DominionTint:TextDim), 1).
+        mBank:DrawTextCentred(mCanvas, TRUE, "THEN PICK 3 CARDS FROM YOUR HAND", 540, 180, 326, mWidgets:Hue(DominionTint:TextDim), 1).
     END METHOD.
 
     METHOD PRIVATE VOID DrawOption():
         VAR PendingChoice asked = mGame:World:Pending.
+        IF asked:Source = INTEGER(CardKind:SicknessAsk) THEN
+        DO:
+            DrawSickness().
+            RETURN.
+        END.
         mWidgets:Panel(200, 150, 400, 160, CAPS(CardInfo:Title(asked:Source)), 3).
         mBank:DrawText(mCanvas, TRUE, asked:HintText, 220, 180, mWidgets:Hue(DominionTint:TextHi), 1).
         DrawButton(DominionButton:Confirm, DominionAsk:ConfirmLabel(mGame, mUi), TRUE, TRUE, 2).
