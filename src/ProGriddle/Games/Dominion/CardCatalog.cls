@@ -63,6 +63,7 @@ CLASS ProGriddle.Games.Dominion.CardCatalog FINAL:
             WHEN CardKind:Daimyo THEN RETURN NEW DaimyoEffect().
             WHEN CardKind:KindEmperorAsk THEN RETURN NEW KindEmperorEffect().
             WHEN CardKind:SicknessAsk THEN RETURN NEW SicknessEffect().
+            WHEN CardKind:EventAsk THEN RETURN NEW EventEffect().
             WHEN CardKind:SnakeWitch THEN RETURN NEW SnakeWitchEffect().
             OTHERWISE UNDO, THROW NEW GridException(CardInfo:Title(piCard) + " has no effect to play").
         END CASE.

@@ -45,6 +45,7 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:MountainShrine THEN RETURN "Mountain Shrine".
             WHEN CardKind:KindEmperorAsk THEN RETURN "Kind Emperor".
             WHEN CardKind:SicknessAsk THEN RETURN "Sickness".
+            WHEN CardKind:EventAsk THEN RETURN "Event".
             OTHERWISE RETURN STRING(CardKind:GetEnum(piCard)).
         END CASE.
     END METHOD.
@@ -165,6 +166,8 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardFilter:ActionCards THEN RETURN IsAction(piCard).
             WHEN CardFilter:VictoryCards THEN RETURN TypeOf(piCard) = CardType:VictoryCard.
             WHEN CardFilter:CopperCards THEN RETURN piCard = INTEGER(CardKind:Copper).
+            WHEN CardFilter:PeacefulActions THEN RETURN IsAction(piCard) AND NOT IsAttack(piCard).
+            WHEN CardFilter:ActionOrTreasure THEN RETURN IsAction(piCard) OR IsTreasure(piCard).
             OTHERWISE RETURN TRUE.
         END CASE.
     END METHOD.

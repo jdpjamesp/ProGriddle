@@ -62,6 +62,7 @@ ENUM ProGriddle.Games.Dominion.CardKind:
                 Merchant
                 Poacher
                 KindEmperorAsk = 80
-                SicknessAsk.
+                SicknessAsk
+                EventAsk.
 
 END ENUM.

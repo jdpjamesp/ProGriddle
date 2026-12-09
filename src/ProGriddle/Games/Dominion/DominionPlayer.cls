@@ -72,6 +72,16 @@ CLASS ProGriddle.Games.Dominion.DominionPlayer FINAL:
         GET.
         PRIVATE SET.
 
+    /* The card Foresight set aside, which goes into the hand when the next one is drawn. */
+    DEFINE PUBLIC PROPERTY Foreseen AS CardZone NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* True once the player has gained a Gold this game (Kintsugi asks). */
+    DEFINE PUBLIC PROPERTY GainedGold AS LOGICAL NO-UNDO
+        GET.
+        SET.
+
     CONSTRUCTOR PUBLIC DominionPlayer(INPUT pcName AS CHARACTER):
         PlayerName = pcName.
         Deck = NEW CardZone().
@@ -82,16 +92,17 @@ CLASS ProGriddle.Games.Dominion.DominionPlayer FINAL:
         Lingering = NEW CardZone().
         Bided = NEW CardZone().
         Coming = NEW CardZone().
+        Foreseen = NEW CardZone().
     END CONSTRUCTOR.
 
     /* How many of a card the player owns, wherever it is. */
     METHOD PUBLIC INTEGER OwnedCount(INPUT piCard AS INTEGER):
-        RETURN Deck:CountOf(piCard) + Hand:CountOf(piCard) + Discard:CountOf(piCard) + Played:CountOf(piCard) + Bided:CountOf(piCard) + Coming:CountOf(piCard).
+        RETURN Deck:CountOf(piCard) + Hand:CountOf(piCard) + Discard:CountOf(piCard) + Played:CountOf(piCard) + Bided:CountOf(piCard) + Coming:CountOf(piCard) + Foreseen:CountOf(piCard).
     END METHOD.
 
     /* How many cards the player owns in all. */
     METHOD PUBLIC INTEGER OwnedTotal():
-        RETURN Deck:Total + Hand:Total + Discard:Total + Played:Total + Bided:Total + Coming:Total.
+        RETURN Deck:Total + Hand:Total + Discard:Total + Played:Total + Bided:Total + Coming:Total + Foreseen:Total.
     END METHOD.
 
 END CLASS.

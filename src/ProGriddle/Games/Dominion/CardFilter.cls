@@ -5,6 +5,8 @@ ENUM ProGriddle.Games.Dominion.CardFilter:
                 TreasureCards
                 ActionCards
                 VictoryCards
-                CopperCards.
+                CopperCards
+                PeacefulActions
+                ActionOrTreasure.
 
 END ENUM.

@@ -85,8 +85,14 @@ CLASS ProGriddle.Games.Dominion.PendingChoice FINAL:
         Shown = "".
     END CONSTRUCTOR.
 
+    /* Cards that may not be picked, as a comma list of card numbers (empty for none). */
+    DEFINE PUBLIC PROPERTY Excluded AS CHARACTER NO-UNDO INITIAL ""
+        GET.
+        SET.
+
     /* True when the filter lets the card be picked. */
     METHOD PUBLIC LOGICAL Allows(INPUT piCard AS INTEGER):
+        IF LENGTH(Excluded) > 0 AND LOOKUP(STRING(piCard), Excluded) > 0 THEN RETURN FALSE.
         RETURN CardInfo:Matches(piCard, Filter).
     END METHOD.
 

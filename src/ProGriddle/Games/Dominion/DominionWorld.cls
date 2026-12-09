@@ -11,6 +11,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
 
     VAR PRIVATE DominionPlayer[4] mPlayer.
     VAR PRIVATE INTEGER mPlayerCount.
+    VAR PRIVATE INTEGER[2] mEvent.
     VAR PRIVATE INTEGER[100] mSupplyCard.
     VAR PRIVATE INTEGER[100] mPile.
     VAR PRIVATE LOGICAL[100] mInSupply.
@@ -149,6 +150,26 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         SET.
 
     DEFINE PUBLIC PROPERTY MerchantBonus AS INTEGER NO-UNDO
+        GET.
+        SET.
+
+    /* The Events of this game (none to two): how many there are. */
+    DEFINE PUBLIC PROPERTY EventTotal AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* Cards gained by the active player this turn. */
+    DEFINE PUBLIC PROPERTY GainsThisTurn AS INTEGER NO-UNDO
+        GET.
+        SET.
+
+    /* True once the active player has used Continue this turn. */
+    DEFINE PUBLIC PROPERTY ContinueUsed AS LOGICAL NO-UNDO
+        GET.
+        SET.
+
+    /* True once the active player has bought an Event this turn: no more Treasures are played. */
+    DEFINE PUBLIC PROPERTY EventBought AS LOGICAL NO-UNDO
         GET.
         SET.
 
@@ -367,6 +388,28 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         IF Prophecy <> ? AND Suns = 0 AND SunRoseOn = ? AND ActiveSeat >= 1 AND ActiveSeat <= PlayerCount THEN SunRoseOn = PlayerAt(ActiveSeat):Turns.
     END METHOD.
 
+    /* Puts an Event in the game, as one of at most two. */
+    METHOD PUBLIC VOID AddEvent(INPUT poEvent AS EventKind):
+        IF EventTotal >= 2 THEN UNDO, THROW NEW GridException("A game has at most two Events").
+        EventTotal = EventTotal + 1.
+        mEvent[EventTotal] = INTEGER(poEvent).
+    END METHOD.
+
+    /* The Event in a place, 1 up. */
+    METHOD PUBLIC EventKind EventAt(INPUT piPlace AS INTEGER):
+        IF piPlace < 1 OR piPlace > EventTotal THEN UNDO, THROW NEW GridException("There is no Event " + STRING(piPlace)).
+        RETURN EventKind:GetEnum(mEvent[piPlace]).
+    END METHOD.
+
+    /* True when the Event is in the game. */
+    METHOD PUBLIC LOGICAL HasEvent(INPUT poEvent AS EventKind):
+        VAR INTEGER i.
+        DO i = 1 TO EventTotal:
+            IF mEvent[i] = INTEGER(poEvent) THEN RETURN TRUE.
+        END.
+        RETURN FALSE.
+    END METHOD.
+
     /* What follows from any card gained. */
     /* Where a gained card goes: where the card gaining it says, unless the Prophecy says otherwise. */
     METHOD PRIVATE CardZone Landing(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER, INPUT poUsual AS CardZone):
@@ -378,6 +421,8 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
 
     METHOD PRIVATE VOID AfterGain(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
         IF piSeat = ActiveSeat AND Phase = TurnPhase:Buying AND NOT Cleaning THEN GainedInBuy = TRUE.
+        IF piSeat = ActiveSeat THEN GainsThisTurn = GainsThisTurn + 1.
+        IF piCard = INTEGER(CardKind:Gold) THEN PlayerAt(piSeat):GainedGold = TRUE.
         IF ProphecyActive(ProphecyKind:Bureaucracy) AND CostOf(piCard) + DebtOf(piCard) > 0 THEN GainCard(piSeat, INTEGER(CardKind:Copper)).
     END METHOD.
 

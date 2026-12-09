@@ -16,6 +16,9 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         poWorld:Phase = TurnPhase:Acting.
         poWorld:ShrinePlays = 0.
         poWorld:GainedInBuy = FALSE.
+        poWorld:GainsThisTurn = 0.
+        poWorld:ContinueUsed = FALSE.
+        poWorld:EventBought = FALSE.
         poWorld:Daimyos = 0.
         poWorld:SilversPlayed = 0.
         poWorld:MerchantBonus = 0.
@@ -127,6 +130,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         VAR INTEGER card.
         VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
         Guard(poWorld).
+        IF poWorld:EventBought THEN UNDO, THROW NEW GridException("No Treasures are played after buying an Event").
         card = who:Hand:CardAt(piPosition).
         IF NOT CardInfo:IsTreasure(card) THEN UNDO, THROW NEW GridException(CardInfo:Title(card) + " is not a treasure").
         poWorld:Phase = TurnPhase:Buying.
@@ -144,6 +148,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         VAR INTEGER played.
         VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
         Guard(poWorld).
+        IF poWorld:EventBought THEN RETURN 0.
         DO i = who:Hand:Total TO 1 BY -1:
             IF CardInfo:IsTreasure(who:Hand:CardAt(i)) THEN
             DO:
@@ -193,6 +198,26 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         poWorld:Say(who:PlayerName + " buys " + CardInfo:Title(piCard)).
     END METHOD.
 
+    /* Buys an Event: its coins are spent, a buy and any Debt in its cost are taken, and it does what it says. Treasures are not played afterwards. */
+    METHOD PUBLIC STATIC VOID BuyEvent(INPUT poWorld AS DominionWorld, INPUT poEvent AS EventKind):
+        VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
+        Guard(poWorld).
+        IF NOT poWorld:HasEvent(poEvent) THEN UNDO, THROW NEW GridException(EventInfo:Title(poEvent) + " is not in this game").
+        IF who:Debt > 0 THEN UNDO, THROW NEW GridException("Pay off your Debt before buying").
+        IF poWorld:Buys < 1 THEN UNDO, THROW NEW GridException("There are no buys left").
+        IF poEvent = EventKind:Continue AND poWorld:ContinueUsed THEN UNDO, THROW NEW GridException("Continue is used once a turn").
+        IF EventInfo:Cost(poEvent) > poWorld:Coins THEN
+            UNDO, THROW NEW GridException(EventInfo:Title(poEvent) + " costs " + STRING(EventInfo:Cost(poEvent)) + " and there are " + STRING(poWorld:Coins) + " coins").
+        poWorld:Phase = TurnPhase:Buying.
+        poWorld:Buys = poWorld:Buys - 1.
+        poWorld:Coins = poWorld:Coins - EventInfo:Cost(poEvent).
+        who:Debt = who:Debt + EventInfo:Debt(poEvent).
+        poWorld:EventBought = TRUE.
+        poWorld:Say(who:PlayerName + " buys the Event " + EventInfo:Title(poEvent)).
+        EventEffect:Perform(poWorld, poEvent).
+        Settle(poWorld).
+    END METHOD.
+
     /* True when the game has to end: the Province pile is empty or three piles of the supply are. */
     METHOD PUBLIC STATIC LOGICAL GameEnded(INPUT poWorld AS DominionWorld):
         IF poWorld:InSupply(INTEGER(CardKind:Province)) AND poWorld:PileCount(INTEGER(CardKind:Province)) = 0 THEN RETURN TRUE.
@@ -227,6 +252,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         ELSE who:Hand:MoveAllTo(who:Discard).
         Durations:ClearPlayed(poWorld).
         poWorld:DrawCards(poWorld:ActiveSeat, DominionRules:HandSize()).
+        who:Foreseen:MoveAllTo(who:Hand).
         IF GameEnded(poWorld) THEN
         DO:
             poWorld:GameOver = TRUE.
