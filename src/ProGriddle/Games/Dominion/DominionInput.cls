@@ -133,7 +133,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
             CASE target:
                 WHEN DominionTarget:OpponentChip OR WHEN DominionTarget:LevelChip OR WHEN DominionTarget:PaceChip OR WHEN DominionTarget:KingdomChip
                 OR WHEN DominionTarget:AdaptChip OR WHEN DominionTarget:AnimationChip OR WHEN DominionTarget:NameBox OR WHEN DominionTarget:Plate
-                OR WHEN DominionTarget:VariantChip OR WHEN DominionTarget:DetailsTab THEN mUi:Click().
+                OR WHEN DominionTarget:VariantChip OR WHEN DominionTarget:DetailsTab OR WHEN DominionTarget:DiscardChoice THEN mUi:Click().
             END CASE.
             CASE target:
                 WHEN DominionTarget:Button THEN Press(DominionButton:GetEnum(found)).
@@ -152,6 +152,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
                 WHEN DominionTarget:AnimationChip THEN mUi:Choices:Animation = DominionAnimation:GetEnum(found).
                 WHEN DominionTarget:NameBox THEN EditName().
                 WHEN DominionTarget:DetailsTab THEN mUi:DetailsTab = found.
+                WHEN DominionTarget:DiscardChoice THEN mUi:Picks = (IF mUi:Picks = STRING(found) THEN "" ELSE STRING(found)).
             END CASE.
         END.
         mUi:Follow(mGame).
@@ -471,10 +472,10 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
             DO:
                 IF NOT DominionAsk:ConfirmEnabled(mGame, mUi) THEN
                     Refuse((IF LENGTH(DominionAsk:MoreWanted(mGame, mUi)) > 0 THEN DominionAsk:MoreWanted(mGame, mUi) ELSE "PICK A CARD, OR CHOOSE NONE")).
-                ELSE Answer((IF dialog = DominionDialog:FromHand OR dialog = DominionDialog:Several THEN mUi:Picks ELSE "1")).
+                ELSE Answer((IF dialog = DominionDialog:FromHand OR dialog = DominionDialog:Several OR dialog = DominionDialog:FromDiscard THEN mUi:Picks ELSE "1")).
             END.
             WHEN DominionButton:Skip THEN
-                IF LENGTH(DominionAsk:SkipLabel(mGame)) > 0 THEN Answer((IF dialog = DominionDialog:FromHand THEN "" ELSE "2")).
+                IF LENGTH(DominionAsk:SkipLabel(mGame)) > 0 THEN Answer((IF dialog = DominionDialog:FromHand OR dialog = DominionDialog:FromDiscard THEN "" ELSE "2")).
             WHEN DominionButton:Undo THEN mUi:Picks = "".
             WHEN DominionButton:Option1 OR WHEN DominionButton:Option2 OR WHEN DominionButton:Option3 OR WHEN DominionButton:Option4 THEN
                 IF dialog = DominionDialog:Several THEN ToggleOption(INTEGER(poButton) - INTEGER(DominionButton:Option1) + 1).

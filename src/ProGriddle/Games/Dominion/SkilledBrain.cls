@@ -260,6 +260,8 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
             WHEN CardKind:Artist THEN RETURN 4.
             WHEN CardKind:ImperialEnvoy OR WHEN CardKind:Ronin THEN RETURN 8.
             WHEN CardKind:RusticVillage OR WHEN CardKind:Daimyo THEN RETURN 1.
+            WHEN CardKind:Harbinger OR WHEN CardKind:Merchant OR WHEN CardKind:Poacher THEN RETURN 2.
+            WHEN CardKind:Artisan THEN RETURN 7.
             WHEN CardKind:Samurai THEN RETURN 4.
             WHEN CardKind:Riverboat THEN RETURN 13.
             WHEN CardKind:Alley OR WHEN CardKind:SnakeWitch OR WHEN CardKind:TeaHouse OR WHEN CardKind:Poet THEN RETURN 2.

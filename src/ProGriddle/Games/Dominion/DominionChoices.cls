@@ -191,7 +191,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
 
     /* How many kingdoms the chosen variant offers. */
     METHOD PUBLIC INTEGER KingdomChips():
-        RETURN (IF Variant() = DominionVariant:RisingSun THEN 3 ELSE 4).
+        RETURN (IF Variant() = DominionVariant:RisingSun THEN 4 ELSE 4).
     END METHOD.
 
     /* The kingdom of a chip (1 onwards) of the chosen variant. */
@@ -200,7 +200,8 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         IF Variant() = DominionVariant:RisingSun THEN
             CASE piChip:
                 WHEN 1 THEN RETURN DominionKingdom:HeadingEast.
-                WHEN 2 THEN RETURN DominionKingdom:RisingRandom.
+                WHEN 2 THEN RETURN DominionKingdom:SpringForward.
+                WHEN 3 THEN RETURN DominionKingdom:RisingRandom.
                 OTHERWISE RETURN DominionKingdom:RisingMixed.
             END CASE.
         RETURN DominionKingdom:GetEnum(piChip).
@@ -264,7 +265,16 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
 
     /* The Prophecy the chosen kingdom comes with, as INTEGER(ProphecyKind:Name), or unknown to draw one. */
     METHOD PUBLIC INTEGER FixedProphecy():
-        RETURN (IF Kingdom = DominionKingdom:HeadingEast THEN INTEGER(ProphecyKind:Progress) ELSE ?).
+        CASE Kingdom:
+            WHEN DominionKingdom:HeadingEast THEN RETURN INTEGER(ProphecyKind:Progress).
+            WHEN DominionKingdom:SpringForward THEN RETURN INTEGER(ProphecyKind:RapidExpansion).
+            OTHERWISE RETURN ?.
+        END CASE.
+    END METHOD.
+
+    /* The card the Riverboat plays that the chosen kingdom comes with, as a card number, or unknown to draw one. */
+    METHOD PUBLIC INTEGER FixedBoat():
+        RETURN (IF Kingdom = DominionKingdom:SpringForward THEN INTEGER(CardKind:Market) ELSE ?).
     END METHOD.
 
     /* The ten cards of the chosen kingdom as a comma list of names. */
@@ -274,6 +284,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
             WHEN DominionKingdom:MarketDay THEN RETURN "Chapel,Village,Feast,Moneylender,ThroneRoom,CouncilRoom,Laboratory,Market,Mine,Adventurer".
             WHEN DominionKingdom:HardTimes THEN RETURN "Chapel,Moat,Village,Bureaucrat,Militia,Spy,Thief,Gardens,Library,Witch".
             WHEN DominionKingdom:HeadingEast THEN RETURN "Alley,Artist,Craftsman,Fishmonger,Litter,Rice,RiverShrine,RusticVillage,Samurai,TeaHouse".
+            WHEN DominionKingdom:SpringForward THEN RETURN "GoldMine,MountainShrine,Riverboat,RootCellar,Tanuki,Artisan,Harbinger,Smithy,ThroneRoom,Workshop".
             OTHERWISE RETURN mDrawn.
         END CASE.
     END METHOD.
@@ -315,6 +326,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         END.
         poGame:PaceMs = PaceMs().
         poGame:WantedProphecy = (IF LENGTH(pcKingdom) > 0 THEN ? ELSE FixedProphecy()).
+        poGame:WantedBoat = (IF LENGTH(pcKingdom) > 0 THEN ? ELSE FixedBoat()).
         poGame:Begin((IF LENGTH(pcKingdom) > 0 THEN pcKingdom ELSE KingdomList())).
         poUi:ForgetGame().
         poUi:Mode = DominionMode:Table.
@@ -342,7 +354,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         drawn = poSettings:GetString("dominion.setup.drawn", "").
         IF IsKingdom(drawn) THEN mDrawn = drawn.
         saved = poSettings:GetInteger("dominion.setup.kingdom", INTEGER(Kingdom)).
-        IF saved >= 1 AND saved <= INTEGER(DominionKingdom:HeadingEast) THEN
+        IF saved >= 1 AND saved <= INTEGER(DominionKingdom:SpringForward) THEN
             IF NOT DrawsAtRandom(DominionKingdom:GetEnum(saved)) OR LENGTH(mDrawn) > 0 THEN
             DO:
                 Kingdom = DominionKingdom:GetEnum(saved).

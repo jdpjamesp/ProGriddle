@@ -160,6 +160,11 @@ CLASS ProGriddle.Games.Dominion.DominionLayout FINAL:
         RETURN NEW DominionBox(300, 236, 256, 136).
     END METHOD.
 
+    /* Where the piPlace'th card (1 up) of the discard pile question is, nine to a row in two rows. */
+    METHOD PUBLIC STATIC DominionBox DiscardChoiceBox(INPUT piPlace AS INTEGER):
+        RETURN NEW DominionBox(130 + 60 * ((piPlace - 1) MODULO 9), 108 + 90 * INTEGER(TRUNCATE((piPlace - 1) / 9, 0)), 56, 80).
+    END METHOD.
+
     /* The panel of the cards in play (412 x 120) and the log (224 x 120) below the status bar. */
     METHOD PUBLIC STATIC INTEGER InPlayX():
         RETURN 148.

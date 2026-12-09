@@ -240,7 +240,7 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
                         mTable:DrawYourArea().
                         mTable:DrawZoom().
                     END.
-                    WHEN DominionDialog:React OR WHEN DominionDialog:Option OR WHEN DominionDialog:Reveal OR WHEN DominionDialog:Several THEN
+                    WHEN DominionDialog:React OR WHEN DominionDialog:Option OR WHEN DominionDialog:Reveal OR WHEN DominionDialog:Several OR WHEN DominionDialog:FromDiscard THEN
                         mDialogs:Draw().
                     OTHERWISE mTable:Draw().
                 END CASE.

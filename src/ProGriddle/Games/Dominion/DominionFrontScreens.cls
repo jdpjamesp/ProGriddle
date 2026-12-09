@@ -188,6 +188,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
             WHEN DominionKingdom:HardTimes THEN RETURN "HARD TIMES".
             WHEN DominionKingdom:RisingMixed THEN RETURN "RANDOM MIXED".
             WHEN DominionKingdom:HeadingEast THEN RETURN "HEADING EAST".
+            WHEN DominionKingdom:SpringForward THEN RETURN "SPRING FORWARD".
             OTHERWISE RETURN "RANDOM".
         END CASE.
     END METHOD.
@@ -200,6 +201,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
             WHEN DominionKingdom:RandomTen THEN RETURN "TEN OF THE TWENTY FOUR CARDS".
             WHEN DominionKingdom:RisingRandom THEN RETURN "TEN RISING SUN CARDS".
             WHEN DominionKingdom:HeadingEast THEN RETURN "SUGGESTED BY THE RULEBOOK".
+            WHEN DominionKingdom:SpringForward THEN RETURN "SUGGESTED BY THE RULEBOOK, WITH BASE GAME CARDS".
             OTHERWISE RETURN "TEN FROM RISING SUN AND CLASSIC".
         END CASE.
     END METHOD.

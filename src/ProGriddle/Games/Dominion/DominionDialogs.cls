@@ -32,6 +32,7 @@ CLASS ProGriddle.Games.Dominion.DominionDialogs FINAL:
             WHEN DominionDialog:Option THEN DrawOption().
             WHEN DominionDialog:Reveal THEN DrawReveal().
             WHEN DominionDialog:Several THEN DrawSeveral().
+            WHEN DominionDialog:FromDiscard THEN DrawFromDiscard().
         END CASE.
     END METHOD.
 
@@ -196,6 +197,28 @@ CLASS ProGriddle.Games.Dominion.DominionDialogs FINAL:
         DrawButton(DominionButton:Skip, "DISCARD 3", TRUE, FALSE, 2).
         mBank:DrawTextCentred(mCanvas, TRUE, "GAIN A CURSE ONTO YOUR DECK", 352, 180, 326, mWidgets:Hue(DominionTint:TextDim), 1).
         mBank:DrawTextCentred(mCanvas, TRUE, "THEN PICK 3 CARDS FROM YOUR HAND", 540, 180, 326, mWidgets:Hue(DominionTint:TextDim), 1).
+    END METHOD.
+
+    /* The Harbinger question: one of each kind of card in the discard pile, with how many there are, to click one of. */
+    METHOD PRIVATE VOID DrawFromDiscard():
+        VAR PendingChoice asked = mGame:World:Pending.
+        VAR CardZone pile = mGame:World:PlayerAt(asked:Seat):Discard.
+        VAR INTEGER place.
+        VAR INTEGER card.
+        VAR DominionBox box.
+        mWidgets:Panel(120, 70, 560, 300, CAPS(CardInfo:Title(asked:Source)) + ": YOUR DISCARD PILE", 3).
+        mBank:DrawTextCentred(mCanvas, TRUE, asked:HintText, 120, 560, 90, mWidgets:Hue(DominionTint:TextHi), 1).
+        DO place = 1 TO DominionAsk:DiscardKinds(mGame):
+            card = DominionAsk:DiscardKindAt(mGame, place).
+            box = DominionLayout:DiscardChoiceBox(place).
+            mWidgets:Shadow(box:X, box:Y, 56, 80).
+            mBank:TableStamp(card):DrawFastTo(mCanvas, box:X, box:Y).
+            IF pile:CountOf(card) > 1 THEN mWidgets:Badge(box:X + 46, box:Y - 4, pile:CountOf(card), -1).
+            IF mUi:Picks = STRING(card) THEN mWidgets:Ring(box:X - 2, box:Y - 2, 60, 84, mWidgets:Shade(DominionRow:Lit, 3), 0, FALSE).
+            ELSE IF mUi:HoverTarget = DominionTarget:DiscardChoice AND mUi:HoverIndex = card THEN mWidgets:Ring(box:X - 2, box:Y - 2, 60, 84, mWidgets:Shade(DominionRow:Lit, 1), 0, FALSE).
+        END.
+        DrawButton(DominionButton:Confirm, DominionAsk:ConfirmLabel(mGame, mUi), DominionAsk:ConfirmEnabled(mGame, mUi), TRUE, 1).
+        DrawButton(DominionButton:Skip, DominionAsk:SkipLabel(mGame), TRUE, FALSE, 1).
     END METHOD.
 
     METHOD PRIVATE VOID DrawOption():

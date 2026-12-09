@@ -236,10 +236,14 @@ DO ON ERROR UNDO, THROW:
             IF scenario = "sickness" THEN Turn:Choose(game:World, "2").
             ui:Follow(game).
         END.
-        WHEN "lasting" OR WHEN "boat" OR WHEN "eastward" OR WHEN "risingcards" OR WHEN "risingcards2" THEN DO:
+        WHEN "lasting" OR WHEN "boat" OR WHEN "eastward" OR WHEN "springforward" OR WHEN "risingcards" OR WHEN "risingcards2" THEN DO:
             ui:Choices:Opponents = 3.
             ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).
-            IF scenario = "risingcards" OR scenario = "risingcards2" THEN DO:
+            IF scenario = "springforward" THEN DO:
+                ui:Mode = DominionMode:Setup.
+                ui:Choices:ChooseKingdom(DominionKingdom:SpringForward, NEW SeededRandom(11)).
+            END.
+            ELSE IF scenario = "risingcards" OR scenario = "risingcards2" THEN DO:
                 ui:Choices:ChooseKingdom(DominionKingdom:HeadingEast, NEW SeededRandom(11)).
                 ui:Mode = DominionMode:Details.
                 ui:ReturnMode = DominionMode:Setup.

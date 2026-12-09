@@ -61,7 +61,7 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
         Click(DominionPages:VariantChip(2)).
         Assert:IsTrue(mUi:Choices:Variant() = DominionVariant:RisingSun).
         Assert:IsTrue(mUi:Choices:Kingdom = DominionKingdom:RisingRandom).
-        Assert:Equals(3, mUi:Choices:KingdomChips()).
+        Assert:Equals(4, mUi:Choices:KingdomChips()).
         Assert:IsTrue(mUi:Choices:IsDrawn()).
         Assert:Equals(10, NUM-ENTRIES(mUi:Choices:KingdomList())).
         Assert:IsTrue(IsRisingSun(mUi:Choices:KingdomList())).
@@ -76,7 +76,7 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
         VAR LOGICAL risingSeen.
         VAR INTEGER place.
         Click(DominionPages:VariantChip(2)).
-        Click(DominionPages:KingdomChip(3, mUi:Choices:Variant())).
+        Click(DominionPages:KingdomChip(4, mUi:Choices:Variant())).
         Assert:IsTrue(mUi:Choices:Kingdom = DominionKingdom:RisingMixed).
         DO tries = 1 TO 5:
             DO place = 1 TO 10:
@@ -122,7 +122,7 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
     METHOD PUBLIC VOID EachVariantRemembersItsOwnKingdom():
         Click(DominionPages:KingdomChip(2, mUi:Choices:Variant())).
         Click(DominionPages:VariantChip(2)).
-        Click(DominionPages:KingdomChip(3, mUi:Choices:Variant())).
+        Click(DominionPages:KingdomChip(4, mUi:Choices:Variant())).
         Click(DominionPages:VariantChip(1)).
         Assert:IsTrue(mUi:Choices:Kingdom = DominionKingdom:MarketDay).
         Click(DominionPages:VariantChip(2)).
@@ -251,6 +251,54 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
         mWorld:GameOver = TRUE.
         mUi:Follow(mGame).
         Draws().
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID HarbingerShowsOneOfEachDiscardAndAClickedCardGoesOntoTheDeck():
+        VAR DominionPlayer who.
+        VAR INTEGER found.
+        Owing(0, 0).
+        who = mWorld:PlayerAt(1).
+        DominionScene:Fill(who:Discard, "Estate,Gold,Gold,Copper").
+        mWorld:Phase = TurnPhase:Acting.
+        mWorld:Actions = 1.
+        DominionScene:Fill(who:Hand, "Harbinger").
+        Turn:PlayAction(mWorld, 1).
+        mUi:Follow(mGame).
+        Assert:IsTrue(DominionAsk:DialogOf(mGame) = DominionDialog:FromDiscard).
+        Assert:Equals(3, DominionAsk:DiscardKinds(mGame)).
+        Assert:Equals(INTEGER(CardKind:Gold), DominionAsk:DiscardKindAt(mGame, 2)).
+        Assert:IsFalse(DominionAsk:ConfirmEnabled(mGame, mUi)).
+        Assert:IsTrue(DominionHits:TargetAt(mGame, mUi, DominionLayout:DiscardChoiceBox(2):X + 3, DominionLayout:DiscardChoiceBox(2):Y + 3, OUTPUT found) = DominionTarget:DiscardChoice).
+        Assert:Equals(INTEGER(CardKind:Gold), found).
+        Click(DominionLayout:DiscardChoiceBox(2)).
+        Assert:Equals(STRING(INTEGER(CardKind:Gold)), mUi:Picks).
+        Assert:IsTrue(DominionAsk:ConfirmEnabled(mGame, mUi)).
+        Draws().
+        Click(DominionLayout:DiscardChoiceBox(2)).
+        Assert:Equals("", mUi:Picks).
+        Click(DominionLayout:DiscardChoiceBox(2)).
+        Press(DominionButton:Confirm).
+        Assert:IsFalse(VALID-OBJECT(mWorld:Pending)).
+        Assert:Equals(INTEGER(CardKind:Gold), who:Deck:CardAt(who:Deck:Total)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID SpringForwardComesWithRapidExpansionAndAMarketOnItsRiverboat():
+        VAR INTEGER i.
+        Click(DominionPages:VariantChip(2)).
+        Click(DominionPages:KingdomChip(2, mUi:Choices:Variant())).
+        Assert:IsTrue(mUi:Choices:Kingdom = DominionKingdom:SpringForward).
+        Assert:Equals(INTEGER(ProphecyKind:RapidExpansion), mUi:Choices:FixedProphecy()).
+        Assert:Equals(INTEGER(CardKind:Market), mUi:Choices:FixedBoat()).
+        Assert:IsFalse(mUi:Choices:IsDrawn()).
+        mUi:Choices:Apply(mGame, mUi, "").
+        Assert:Equals(INTEGER(ProphecyKind:RapidExpansion), mGame:World:Prophecy).
+        Assert:Equals(INTEGER(CardKind:Market), mGame:World:BoatCard).
+        Assert:IsTrue(mGame:World:InSupply(INTEGER(CardKind:Artisan))).
+        Assert:IsTrue(mGame:World:InSupply(INTEGER(CardKind:Harbinger))).
+        Assert:IsTrue(mGame:World:InSupply(INTEGER(CardKind:Riverboat))).
+        Assert:IsFalse(mGame:World:InSupply(INTEGER(CardKind:Merchant))).
     END METHOD.
 
     @Test.

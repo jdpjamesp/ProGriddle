@@ -185,6 +185,14 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
                         RETURN DominionTarget:Button.
                     END.
             END.
+            IF dialog = DominionDialog:FromDiscard THEN
+                DO i = 1 TO DominionAsk:DiscardKinds(poGame):
+                    IF DominionLayout:DiscardChoiceBox(i):Holds(piX, piY) THEN
+                    DO:
+                        piIndex = DominionAsk:DiscardKindAt(poGame, i).
+                        RETURN DominionTarget:DiscardChoice.
+                    END.
+                END.
             IF dialog <> DominionDialog:FromHand THEN RETURN DominionTarget:Nothing.
             piIndex = HandPlace(poGame, poUi, piX, piY).
             RETURN (IF piIndex > 0 THEN DominionTarget:HandCard ELSE DominionTarget:Nothing).

@@ -30,6 +30,10 @@ CLASS ProGriddle.Games.Dominion.CardCatalog FINAL:
             WHEN CardKind:Mine THEN RETURN NEW MineEffect().
             WHEN CardKind:Moneylender THEN RETURN NEW MoneylenderEffect().
             WHEN CardKind:Festival THEN RETURN NEW FestivalEffect().
+            WHEN CardKind:Artisan THEN RETURN NEW ArtisanEffect().
+            WHEN CardKind:Harbinger THEN RETURN NEW HarbingerEffect().
+            WHEN CardKind:Merchant THEN RETURN NEW MerchantEffect().
+            WHEN CardKind:Poacher THEN RETURN NEW PoacherEffect().
             WHEN CardKind:Laboratory THEN RETURN NEW LaboratoryEffect().
             WHEN CardKind:Chapel THEN RETURN NEW ChapelEffect().
             WHEN CardKind:Adventurer THEN RETURN NEW AdventurerEffect().

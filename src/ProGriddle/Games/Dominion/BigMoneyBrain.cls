@@ -60,6 +60,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
                 RETURN YesOrNo(poWorld, asked).
             END.
             WHEN ChoiceKind:PickFromSupply THEN RETURN STRING(BestGain(poWorld, asked)).
+            WHEN ChoiceKind:PickFromDiscard THEN RETURN BestFromDiscard(poWorld, asked).
             OTHERWISE RETURN FromHand(poWorld, asked).
         END CASE.
     END METHOD.
@@ -74,8 +75,34 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
             WHEN CardKind:RiceBroker THEN RETURN BrokerPick(poWorld, poAsked).
             WHEN CardKind:RiverShrine OR WHEN CardKind:MountainShrine THEN RETURN ChapelPicks(poWorld, poAsked:Seat, poAsked:MaxPicks).
             WHEN CardKind:RusticVillage THEN RETURN TwoDeadCards(poWorld, poAsked:Seat).
+            WHEN CardKind:Artisan THEN RETURN DeadActionOrWorst(poWorld, poAsked).
             OTHERWISE RETURN WorstCards(poWorld, poAsked).
         END CASE.
+    END METHOD.
+
+    /* For a Harbinger: the card of the discard pile that is worth most, or none when everything in it is a victory card or a Curse. */
+    METHOD PRIVATE CHARACTER BestFromDiscard(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice):
+        VAR INTEGER i.
+        VAR INTEGER best = ?.
+        VAR INTEGER bestWorth = 1.
+        VAR CardZone pile = poWorld:PlayerAt(poAsked:Seat):Discard.
+        DO i = 1 TO pile:Total:
+            IF Worth(pile:CardAt(i)) > bestWorth THEN
+                ASSIGN best = pile:CardAt(i)
+                       bestWorth = Worth(pile:CardAt(i)).
+        END.
+        RETURN (IF best = ? THEN "" ELSE STRING(best)).
+    END METHOD.
+
+    /* For an Artisan: an action that cannot be played this turn goes back on the deck for the next, otherwise the card worth least. */
+    METHOD PRIVATE CHARACTER DeadActionOrWorst(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice):
+        VAR INTEGER i.
+        VAR CardZone hand = poWorld:PlayerAt(poAsked:Seat):Hand.
+        IF poWorld:Actions < 1 THEN
+            DO i = 1 TO hand:Total:
+                IF CardInfo:IsAction(hand:CardAt(i)) THEN RETURN STRING(i).
+            END.
+        RETURN WorstCards(poWorld, poAsked).
     END METHOD.
 
     /* The option to take: 1 is yes. */
@@ -270,6 +297,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
             WHEN CardKind:Litter THEN RETURN 1.
             WHEN CardKind:RusticVillage OR WHEN CardKind:Daimyo THEN RETURN 1.
             WHEN CardKind:Alley OR WHEN CardKind:SnakeWitch OR WHEN CardKind:TeaHouse OR WHEN CardKind:Poet THEN RETURN 2.
+            WHEN CardKind:Harbinger OR WHEN CardKind:Merchant OR WHEN CardKind:Poacher THEN RETURN 2.
             WHEN CardKind:Artist OR WHEN CardKind:Aristocrat OR WHEN CardKind:GoldMine OR WHEN CardKind:RootCellar OR WHEN CardKind:RiceBroker THEN RETURN 2.
             WHEN CardKind:ThroneRoom THEN RETURN 3.
             OTHERWISE RETURN 4.

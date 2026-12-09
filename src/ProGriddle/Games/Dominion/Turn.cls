@@ -17,6 +17,8 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         poWorld:ShrinePlays = 0.
         poWorld:GainedInBuy = FALSE.
         poWorld:Daimyos = 0.
+        poWorld:SilversPlayed = 0.
+        poWorld:MerchantBonus = 0.
         who:Turns = who:Turns + 1.
         poWorld:Say(who:PlayerName + " starts turn " + STRING(who:Turns)).
         poWorld:Events:Add(DominionDeed:TurnBegan, poWorld:ActiveSeat, who:Turns, 0).
@@ -104,6 +106,12 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
 
     METHOD PRIVATE STATIC VOID Follow(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
         IF CardInfo:IsTreasure(piCard) THEN poWorld:Coins = poWorld:Coins + CardInfo:Coins(piCard).
+        /* the first Silver of the turn pays every Merchant played before it */
+        IF piCard = INTEGER(CardKind:Silver) THEN
+        DO:
+            IF poWorld:SilversPlayed = 0 THEN poWorld:Coins = poWorld:Coins + poWorld:MerchantBonus.
+            poWorld:SilversPlayed = poWorld:SilversPlayed + 1.
+        END.
         IF CardInfo:HasInstructions(piCard) THEN CardCatalog:EffectFor(piCard):Play(poWorld).
         Prophecies:AfterPlay(poWorld, piCard).
     END METHOD.

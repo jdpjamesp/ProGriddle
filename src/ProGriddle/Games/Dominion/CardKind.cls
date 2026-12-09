@@ -57,6 +57,10 @@ ENUM ProGriddle.Games.Dominion.CardKind:
                 Samurai
                 Riverboat
                 Daimyo
+                Artisan
+                Harbinger
+                Merchant
+                Poacher
                 KindEmperorAsk = 80
                 SicknessAsk.
 

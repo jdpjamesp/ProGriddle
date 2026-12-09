@@ -143,6 +143,15 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         GET.
         PRIVATE SET.
 
+    /* Silvers played this turn, and the coins the Merchants played before the first of them will give it. */
+    DEFINE PUBLIC PROPERTY SilversPlayed AS INTEGER NO-UNDO
+        GET.
+        SET.
+
+    DEFINE PUBLIC PROPERTY MerchantBonus AS INTEGER NO-UNDO
+        GET.
+        SET.
+
     /* Daimyos waiting for the next Action that is not a Command. */
     DEFINE PUBLIC PROPERTY Daimyos AS INTEGER NO-UNDO
         GET.

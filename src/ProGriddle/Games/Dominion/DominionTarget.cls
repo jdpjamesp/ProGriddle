@@ -19,6 +19,7 @@ ENUM ProGriddle.Games.Dominion.DominionTarget:
                 NameBox
                 VariantChip
                 Prophecy
-                DetailsTab.
+                DetailsTab
+                DiscardChoice.
 
 END ENUM.

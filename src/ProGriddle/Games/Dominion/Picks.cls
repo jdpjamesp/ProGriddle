@@ -77,6 +77,13 @@ CLASS ProGriddle.Games.Dominion.Picks FINAL:
                     IF NOT poAsked:Allows(pick) THEN RETURN "That card cannot be picked here".
                 END.
             END.
+            WHEN ChoiceKind:PickFromDiscard THEN
+            DO:
+                DO i = 1 TO n:
+                    pick = PickAt(pcPicks, i).
+                    IF poWorld:PlayerAt(poAsked:Seat):Discard:CountOf(pick) < 1 THEN RETURN "That card is not in the discard pile".
+                END.
+            END.
             WHEN ChoiceKind:PickOption THEN
             DO:
                 DO i = 1 TO n:

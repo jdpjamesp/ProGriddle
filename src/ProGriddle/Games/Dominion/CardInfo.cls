@@ -13,14 +13,15 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
     END METHOD.
 
     METHOD PUBLIC STATIC INTEGER LastKingdom():
-        RETURN INTEGER(CardKind:Daimyo).
+        RETURN INTEGER(CardKind:Poacher).
     END METHOD.
 
     /* Which box the card comes from. A game of the first set deals its random kingdom from ClassicSet only. */
     METHOD PUBLIC STATIC CardSet SetOf(INPUT piCard AS INTEGER):
         IF piCard < FirstKingdom() THEN RETURN CardSet:BasicSet.
         IF piCard <= INTEGER(CardKind:Adventurer) THEN RETURN CardSet:ClassicSet.
-        RETURN CardSet:RisingSunSet.
+        IF piCard <= INTEGER(CardKind:Daimyo) THEN RETURN CardSet:RisingSunSet.
+        RETURN CardSet:BaseExtraSet.
     END METHOD.
 
     /* True for a kingdom card (one of those a game picks ten of), false for the seven fixed cards. */
@@ -70,7 +71,9 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:MountainShrine THEN RETURN 0.
             WHEN CardKind:Ronin OR WHEN CardKind:Tanuki THEN RETURN 5.
             WHEN CardKind:Litter OR WHEN CardKind:ImperialEnvoy OR WHEN CardKind:GoldMine OR WHEN CardKind:RiceBroker THEN RETURN 5.
-            WHEN CardKind:Samurai THEN RETURN 6.
+            WHEN CardKind:Samurai OR WHEN CardKind:Artisan THEN RETURN 6.
+            WHEN CardKind:Harbinger OR WHEN CardKind:Merchant THEN RETURN 3.
+            WHEN CardKind:Poacher THEN RETURN 4.
             WHEN CardKind:Riverboat THEN RETURN 3.
             WHEN CardKind:Daimyo THEN RETURN 0.
             WHEN CardKind:Rice THEN RETURN 7.
@@ -283,6 +286,10 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:RiverShrine THEN RETURN "TRASH:,2:card".
             WHEN CardKind:MountainShrine THEN RETURN "+2:coin,TRASH:".
             WHEN CardKind:Kitsune THEN RETURN "PICK:,TWO:".
+            WHEN CardKind:Artisan THEN RETURN "GAIN:,5:coin".
+            WHEN CardKind:Harbinger THEN RETURN "+1:card,+1:action,DECK:".
+            WHEN CardKind:Merchant THEN RETURN "+1:card,+1:action,SILVER:".
+            WHEN CardKind:Poacher THEN RETURN "+1:card,+1:action,+1:coin".
             OTHERWISE UNDO, THROW NEW GridException("No glance line for card " + STRING(piCard)).
         END CASE.
     END METHOD.
@@ -346,6 +353,10 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:RiverShrine THEN RETURN "+1 Sun|Trash up to 2.|No gain in Buy phase: gain up to 4 at Clean-up.".
             WHEN CardKind:MountainShrine THEN RETURN "+1 Sun, +2 Coins|May trash a card.|An Action in the trash: +2 Cards.".
             WHEN CardKind:Kitsune THEN RETURN "+1 Sun. Pick two:|+2 Actions|+2 Coins|Others get a Curse|Gain a Silver".
+            WHEN CardKind:Artisan THEN RETURN "Gain a card to your hand costing up to 5 Coins.|Put a card from hand on your deck.".
+            WHEN CardKind:Harbinger THEN RETURN "+1 Card|+1 Action|A card of your discard pile may go on your deck.".
+            WHEN CardKind:Merchant THEN RETURN "+1 Card|+1 Action|The first time you play a Silver this turn, +1 Coin.".
+            WHEN CardKind:Poacher THEN RETURN "+1 Card|+1 Action|+1 Coin|Discard a card per empty Supply pile.".
             OTHERWISE UNDO, THROW NEW GridException("No rules text for card " + STRING(piCard)).
         END CASE.
     END METHOD.

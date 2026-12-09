@@ -18,6 +18,7 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
         CASE asked:Kind:
             WHEN ChoiceKind:PickFromHand THEN RETURN DominionDialog:FromHand.
             WHEN ChoiceKind:PickFromSupply THEN RETURN DominionDialog:FromSupply.
+            WHEN ChoiceKind:PickFromDiscard THEN RETURN DominionDialog:FromDiscard.
             OTHERWISE
             DO:
                 IF asked:Source = INTEGER(CardKind:Moat) THEN RETURN DominionDialog:React.
@@ -65,6 +66,11 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
                     WHEN DominionButton:Confirm THEN found = NEW DominionBox(220, 332, 172, 40).
                     WHEN DominionButton:Skip THEN found = NEW DominionBox(408, 332, 172, 40).
                 END CASE.
+            WHEN DominionDialog:FromDiscard THEN
+                CASE poButton:
+                    WHEN DominionButton:Confirm THEN found = NEW DominionBox(200, 316, 184, 40).
+                    WHEN DominionButton:Skip THEN found = NEW DominionBox(416, 316, 184, 40).
+                END CASE.
             WHEN DominionDialog:Several THEN
                 CASE poButton:
                     /* the zoom card on the left, then four toggle tiles in two columns, then the two buttons */
@@ -79,6 +85,32 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
         RETURN found.
     END METHOD.
 
+    /* How many different cards the discard pile of the player asked holds: the cards the Harbinger dialog shows, one each, lowest card number first. */
+    METHOD PUBLIC STATIC INTEGER DiscardKinds(INPUT poGame AS DominionGame):
+        VAR INTEGER card.
+        VAR INTEGER found.
+        VAR CardZone pile = poGame:World:PlayerAt(poGame:World:Pending:Seat):Discard.
+        DO card = 0 TO INTEGER(CardKind:Poacher):
+            IF pile:CountOf(card) > 0 THEN found = found + 1.
+        END.
+        RETURN found.
+    END METHOD.
+
+    /* The card number of the piPlace'th kind (1 up) of the discard pile, unknown when there is no such place. */
+    METHOD PUBLIC STATIC INTEGER DiscardKindAt(INPUT poGame AS DominionGame, INPUT piPlace AS INTEGER):
+        VAR INTEGER card.
+        VAR INTEGER found.
+        VAR CardZone pile = poGame:World:PlayerAt(poGame:World:Pending:Seat):Discard.
+        DO card = 0 TO INTEGER(CardKind:Poacher):
+            IF pile:CountOf(card) > 0 THEN
+            DO:
+                found = found + 1.
+                IF found = piPlace THEN RETURN card.
+            END.
+        END.
+        RETURN ?.
+    END METHOD.
+
     /* The words of option 1 to 4 of a card that lets you choose two of them. */
     METHOD PUBLIC STATIC CHARACTER OptionLabel(INPUT piOption AS INTEGER):
         RETURN ENTRY(piOption, "+2 ACTIONS,+2 COINS,THE OTHERS GAIN A CURSE,GAIN A SILVER").
@@ -91,6 +123,7 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
             WHEN DominionDialog:React THEN RETURN "SHOW MOAT".
             WHEN DominionDialog:Option THEN RETURN (IF asked:Source = INTEGER(CardKind:SicknessAsk) THEN "TAKE A CURSE" ELSE "YES").
             WHEN DominionDialog:Several THEN RETURN "CONFIRM".
+            WHEN DominionDialog:FromDiscard THEN RETURN "PUT ON DECK".
             WHEN DominionDialog:Reveal THEN RETURN RevealLabel(asked, 1).
             WHEN DominionDialog:FromHand THEN
                 CASE CardKind:GetEnum(asked:Source):
@@ -136,6 +169,7 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
                 RETURN picked >= asked:MinPicks AND picked <= asked:MaxPicks AND (picked > 0 OR asked:Source = INTEGER(CardKind:Cellar))
                        AND (NOT asked:AllOrNone OR picked = asked:MaxPicks).
             WHEN DominionDialog:Several THEN RETURN picked = asked:MinPicks.
+            WHEN DominionDialog:FromDiscard THEN RETURN picked = 1.
             OTHERWISE RETURN FALSE.
         END CASE.
     END METHOD.
@@ -146,6 +180,7 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
             WHEN DominionDialog:Option THEN RETURN (IF poGame:World:Pending:Source = INTEGER(CardKind:SicknessAsk) THEN "DISCARD 3" ELSE "NO").
             WHEN DominionDialog:Reveal THEN RETURN RevealLabel(poGame:World:Pending, 2).
             WHEN DominionDialog:FromHand THEN RETURN (IF poGame:World:Pending:MinPicks = 0 THEN "NONE" ELSE "").
+            WHEN DominionDialog:FromDiscard THEN RETURN "NONE".
             OTHERWISE RETURN "".
         END CASE.
     END METHOD.
