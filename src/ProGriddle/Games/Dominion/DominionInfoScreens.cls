@@ -82,9 +82,23 @@ CLASS ProGriddle.Games.Dominion.DominionInfoScreens FINAL:
         RETURN mUi:Choices:FixedProphecy().
     END METHOD.
 
+    /* The Events of the game (or, from the setup screen, of the chosen kingdom), as a comma list of names, empty for none. */
+    METHOD PUBLIC CHARACTER DetailsEvents():
+        VAR INTEGER i.
+        VAR CHARACTER named = "".
+        IF mUi:ReturnMode <> DominionMode:Setup AND mGame:World:SupplyTotal >= 17 THEN
+        DO:
+            DO i = 1 TO mGame:World:EventTotal:
+                named = named + (IF i = 1 THEN "" ELSE ",") + STRING(mGame:World:EventAt(i)).
+            END.
+            RETURN named.
+        END.
+        RETURN mUi:Choices:FixedEvents().
+    END METHOD.
+
     /* How many things the Events and Prophecy tab holds. */
     METHOD PUBLIC INTEGER LandscapeTotal():
-        RETURN (IF DetailsProphecy() = ? THEN 0 ELSE 1).
+        RETURN (IF DetailsProphecy() = ? THEN 0 ELSE 1) + (IF LENGTH(DetailsEvents()) = 0 THEN 0 ELSE NUM-ENTRIES(DetailsEvents())).
     END METHOD.
 
     /* How many kingdom piles the cards page of this game (or of the chosen kingdom) shows. */
@@ -103,13 +117,26 @@ CLASS ProGriddle.Games.Dominion.DominionInfoScreens FINAL:
         END.
     END METHOD.
 
-    /* The Events and Prophecy tab: the Prophecy at the centre with its Sun tokens and a note on how it works. */
+    /* The Events and Prophecy tab: the Events as zoom cards along the top, the Prophecy at the centre with its Sun tokens, and a note on how each works. */
     METHOD PRIVATE VOID DrawLandscapes():
         VAR INTEGER prophecy = DetailsProphecy().
+        VAR CHARACTER events = DetailsEvents().
         VAR INTEGER suns.
         VAR INTEGER total.
+        VAR INTEGER i.
+        VAR INTEGER cardX.
+        IF LENGTH(events) > 0 THEN
+        DO:
+            DO i = 1 TO NUM-ENTRIES(events):
+                cardX = (IF NUM-ENTRIES(events) = 1 THEN 272 ELSE 128 + 288 * (i - 1)).
+                mCanvas:CheckerRect(cardX + 4, 52, 256, 136, mWidgets:Hue(DominionTint:DeskDark), 0).
+                mBank:EventZoomStamp(EventKind:GetEnum(ENTRY(i, events))):DrawFastTo(mCanvas, cardX, 48).
+            END.
+            mBank:DrawTextCentred(mCanvas, TRUE, "AN EVENT IS BOUGHT WITH A BUY AND IS NOT A CARD: IT DOES ITS WORK AT ONCE", 0, 800, 196, mWidgets:Hue(DominionTint:TextDim), 1).
+        END.
         IF prophecy = ? THEN
         DO:
+            IF LENGTH(events) > 0 THEN RETURN.
             mBank:DrawTextCentred(mCanvas, TRUE, "THIS KINGDOM HAS NO EVENTS OR PROPHECY", 0, 800, 200, mWidgets:Hue(DominionTint:TextDim), 1).
             RETURN.
         END.

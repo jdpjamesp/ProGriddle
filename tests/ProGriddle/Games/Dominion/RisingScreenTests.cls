@@ -61,7 +61,7 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
         Click(DominionPages:VariantChip(2)).
         Assert:IsTrue(mUi:Choices:Variant() = DominionVariant:RisingSun).
         Assert:IsTrue(mUi:Choices:Kingdom = DominionKingdom:RisingRandom).
-        Assert:Equals(4, mUi:Choices:KingdomChips()).
+        Assert:Equals(5, mUi:Choices:KingdomChips()).
         Assert:IsTrue(mUi:Choices:IsDrawn()).
         Assert:Equals(10, NUM-ENTRIES(mUi:Choices:KingdomList())).
         Assert:IsTrue(IsRisingSun(mUi:Choices:KingdomList())).
@@ -76,7 +76,7 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
         VAR LOGICAL risingSeen.
         VAR INTEGER place.
         Click(DominionPages:VariantChip(2)).
-        Click(DominionPages:KingdomChip(4, mUi:Choices:Variant())).
+        Click(DominionPages:KingdomChip(5, mUi:Choices:Variant())).
         Assert:IsTrue(mUi:Choices:Kingdom = DominionKingdom:RisingMixed).
         DO tries = 1 TO 5:
             DO place = 1 TO 10:
@@ -104,7 +104,7 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
         Assert:Equals(2, mUi:DetailsTab).
         Click(DominionPages:DetailsTabBox(1)).
         Assert:Equals(1, mUi:DetailsTab).
-        Assert:Equals(0, info:LandscapeTotal()).
+        Assert:Equals(2, info:LandscapeTotal()).
         Assert:Equals(10, info:KingdomCount()).
     END METHOD.
 
@@ -116,13 +116,14 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
         Click(DominionPages:ButtonBox(DominionMode:Setup, DominionButton:Details, DominionVariant:RisingSun)).
         Assert:Equals(1, info:LandscapeTotal()).
         Assert:Equals(INTEGER(ProphecyKind:Progress), info:DetailsProphecy()).
+        Assert:Equals("", info:DetailsEvents()).
     END METHOD.
 
     @Test.
     METHOD PUBLIC VOID EachVariantRemembersItsOwnKingdom():
         Click(DominionPages:KingdomChip(2, mUi:Choices:Variant())).
         Click(DominionPages:VariantChip(2)).
-        Click(DominionPages:KingdomChip(4, mUi:Choices:Variant())).
+        Click(DominionPages:KingdomChip(5, mUi:Choices:Variant())).
         Click(DominionPages:VariantChip(1)).
         Assert:IsTrue(mUi:Choices:Kingdom = DominionKingdom:MarketDay).
         Click(DominionPages:VariantChip(2)).
@@ -287,7 +288,7 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
     METHOD PUBLIC VOID SpringForwardComesWithRapidExpansionAndAMarketOnItsRiverboat():
         VAR INTEGER i.
         Click(DominionPages:VariantChip(2)).
-        Click(DominionPages:KingdomChip(2, mUi:Choices:Variant())).
+        Click(DominionPages:KingdomChip(3, mUi:Choices:Variant())).
         Assert:IsTrue(mUi:Choices:Kingdom = DominionKingdom:SpringForward).
         Assert:Equals(INTEGER(ProphecyKind:RapidExpansion), mUi:Choices:FixedProphecy()).
         Assert:Equals(INTEGER(CardKind:Market), mUi:Choices:FixedBoat()).
@@ -299,6 +300,108 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
         Assert:IsTrue(mGame:World:InSupply(INTEGER(CardKind:Harbinger))).
         Assert:IsTrue(mGame:World:InSupply(INTEGER(CardKind:Riverboat))).
         Assert:IsFalse(mGame:World:InSupply(INTEGER(CardKind:Merchant))).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID DawnOfAnEraComesWithKindEmperorAndPractice():
+        Click(DominionPages:VariantChip(2)).
+        Click(DominionPages:KingdomChip(2, mUi:Choices:Variant())).
+        Assert:IsTrue(mUi:Choices:Kingdom = DominionKingdom:DawnOfAnEra).
+        Assert:Equals(INTEGER(ProphecyKind:KindEmperor), mUi:Choices:FixedProphecy()).
+        Assert:Equals("Practice", mUi:Choices:FixedEvents()).
+        Assert:IsFalse(mUi:Choices:IsDrawn()).
+        mUi:Choices:Apply(mGame, mUi, "").
+        Assert:Equals(INTEGER(ProphecyKind:KindEmperor), mGame:World:Prophecy).
+        Assert:Equals(1, mGame:World:EventTotal).
+        Assert:IsTrue(mGame:World:HasEvent(EventKind:Practice)).
+        Assert:IsTrue(mGame:World:InSupply(INTEGER(CardKind:Kitsune))).
+        Assert:IsTrue(mGame:World:InSupply(INTEGER(CardKind:Ronin))).
+        Assert:IsFalse(mGame:World:InSupply(INTEGER(CardKind:Smithy))).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID ARandomRisingSunKingdomDrawsTwoDifferentEventsAndDealsThem():
+        VAR CHARACTER drawn.
+        Click(DominionPages:VariantChip(2)).
+        drawn = mUi:Choices:FixedEvents().
+        Assert:Equals(2, NUM-ENTRIES(drawn)).
+        Assert:IsTrue(ENTRY(1, drawn) <> ENTRY(2, drawn)).
+        Assert:IsTrue(LOOKUP(ENTRY(1, drawn), EventInfo:Built()) > 0).
+        Assert:IsTrue(LOOKUP(ENTRY(2, drawn), EventInfo:Built()) > 0).
+        mUi:Choices:Apply(mGame, mUi, "").
+        Assert:Equals(2, mGame:World:EventTotal).
+        Assert:IsTrue(mGame:World:HasEvent(EventKind:GetEnum(ENTRY(1, drawn)))).
+        Assert:IsTrue(mGame:World:HasEvent(EventKind:GetEnum(ENTRY(2, drawn)))).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID ShufflingDrawsTheEventsAgainAndTheClassicGameHasNone():
+        VAR INTEGER tries.
+        VAR CHARACTER startEvents.
+        VAR LOGICAL changed.
+        Click(DominionPages:VariantChip(2)).
+        startEvents = mUi:Choices:FixedEvents().
+        DO tries = 1 TO 8:
+            Click(DominionPages:ButtonBox(DominionMode:Setup, DominionButton:Shuffle, DominionVariant:RisingSun)).
+            IF mUi:Choices:FixedEvents() <> startEvents THEN changed = TRUE.
+        END.
+        Assert:IsTrue(changed).
+        Click(DominionPages:VariantChip(1)).
+        Assert:Equals("", mUi:Choices:FixedEvents()).
+        mUi:Choices:Apply(mGame, mUi, "").
+        Assert:Equals(0, mGame:World:EventTotal).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TheDrawnEventsAreRememberedWithTheSettings():
+        VAR MemorySettings kept = NEW MemorySettings().
+        VAR DominionChoices later = NEW DominionChoices().
+        VAR DominionChoices earlier = NEW DominionChoices().
+        earlier:UseSettings(kept).
+        earlier:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(9)).
+        later:UseSettings(kept).
+        Assert:Equals(earlier:FixedEvents(), later:FixedEvents()).
+        Assert:Equals(2, NUM-ENTRIES(later:FixedEvents())).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID ANamedKingdomGameIsDealtNoEventsAndAnUnknownEventIsRefused():
+        mGame:AddPlayer("You", ?).
+        mGame:AddPlayer("Bot", NEW BigMoneyBrain("")).
+        mGame:WantedEvents = "Practice,Gather".
+        mGame:Begin("Cellar,Moat,Village,Woodcutter,Workshop,Smithy,Militia,Remodel,Market,CouncilRoom").
+        Assert:Equals(2, mGame:World:EventTotal).
+        Assert:Equals(INTEGER(EventKind:Gather), INTEGER(mGame:World:EventAt(2))).
+        mGame:ClearSeats().
+        mGame:AddPlayer("You", ?).
+        mGame:AddPlayer("Bot", NEW BigMoneyBrain("")).
+        mGame:WantedEvents = "Smithy".
+        DO ON ERROR UNDO, THROW:
+            mGame:Begin("Cellar,Moat,Village,Woodcutter,Workshop,Smithy,Militia,Remodel,Market,CouncilRoom").
+            Assert:IsTrue(FALSE, "Smithy is not an Event").
+            CATCH e AS GridException:
+                Assert:IsTrue(e:GetMessage(1) BEGINS "Smithy").
+            END CATCH.
+        END.
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TheEventsAndProphecyTabListsTheEventsOfTheGame():
+        VAR PixelCanvas canvas = NEW PixelCanvas(NEW Grid(NEW ArrayStore(800, 480, "view,kind,back"))).
+        VAR StampBank bank = NEW StampBank().
+        VAR DominionInfoScreens info = NEW DominionInfoScreens(canvas, bank, NEW DominionWidgets(canvas, bank), mGame, mUi).
+        Click(DominionPages:VariantChip(2)).
+        Click(DominionPages:KingdomChip(2, mUi:Choices:Variant())).
+        Assert:Equals("Practice", info:DetailsEvents()).
+        Assert:Equals(2, info:LandscapeTotal()).
+        mUi:Choices:Apply(mGame, mUi, "").
+        mUi:ReturnMode = DominionMode:Table.
+        Assert:Equals("Practice", info:DetailsEvents()).
+        mUi:Mode = DominionMode:Details.
+        mUi:DetailsTab = 2.
+        info:Draw().
+        bank:Dispose().
+        canvas:Dispose().
     END METHOD.
 
     @Test.

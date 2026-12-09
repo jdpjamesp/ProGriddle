@@ -20,6 +20,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
     VAR PRIVATE CHARACTER mSkills.
     VAR PRIVATE DominionWorld mRated.
     /* the kingdom last chosen for each variant */
+    VAR PRIVATE CHARACTER mDrawnEvents.
     VAR PRIVATE DominionKingdom mClassicKingdom.
     VAR PRIVATE DominionKingdom mRisingKingdom.
     /* the ten drawn for a random kingdom, as card names */
@@ -180,7 +181,21 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
     END METHOD.
 
     METHOD PUBLIC DominionVariant Variant():
-        RETURN (IF INTEGER(Kingdom) >= INTEGER(DominionKingdom:RisingRandom) THEN DominionVariant:RisingSun ELSE DominionVariant:Classic).
+        RETURN Variant(Kingdom).
+    END METHOD.
+
+    /* The variant a set of kingdom cards belongs to. */
+    METHOD PRIVATE DominionVariant Variant(INPUT poKingdom AS DominionKingdom):
+        RETURN (IF INTEGER(poKingdom) >= INTEGER(DominionKingdom:RisingRandom) THEN DominionVariant:RisingSun ELSE DominionVariant:Classic).
+    END METHOD.
+
+    /* Two different Events drawn from the random source, as a comma list of names. */
+    METHOD PRIVATE CHARACTER DrawEvents(INPUT poDice AS IRandom):
+        VAR CHARACTER pool = EventInfo:Built().
+        VAR INTEGER firstPick = poDice:NextInt(NUM-ENTRIES(pool)) + 1.
+        VAR INTEGER secondPick = poDice:NextInt(NUM-ENTRIES(pool) - 1) + 1.
+        IF secondPick >= firstPick THEN secondPick = secondPick + 1.
+        RETURN ENTRY(firstPick, pool) + "," + ENTRY(secondPick, pool).
     END METHOD.
 
     /* Changes to the other game, with the kingdom last chosen for it. */
@@ -191,7 +206,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
 
     /* How many kingdoms the chosen variant offers. */
     METHOD PUBLIC INTEGER KingdomChips():
-        RETURN (IF Variant() = DominionVariant:RisingSun THEN 4 ELSE 4).
+        RETURN (IF Variant() = DominionVariant:RisingSun THEN 5 ELSE 4).
     END METHOD.
 
     /* The kingdom of a chip (1 onwards) of the chosen variant. */
@@ -200,8 +215,9 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         IF Variant() = DominionVariant:RisingSun THEN
             CASE piChip:
                 WHEN 1 THEN RETURN DominionKingdom:HeadingEast.
-                WHEN 2 THEN RETURN DominionKingdom:SpringForward.
-                WHEN 3 THEN RETURN DominionKingdom:RisingRandom.
+                WHEN 2 THEN RETURN DominionKingdom:DawnOfAnEra.
+                WHEN 3 THEN RETURN DominionKingdom:SpringForward.
+                WHEN 4 THEN RETURN DominionKingdom:RisingRandom.
                 OTHERWISE RETURN DominionKingdom:RisingMixed.
             END CASE.
         RETURN DominionKingdom:GetEnum(piChip).
@@ -252,6 +268,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
                 drawn = drawn + (IF i = 1 THEN "" ELSE ",") + STRING(CardKind:GetEnum(pool[i])).
             END.
             mDrawn = drawn.
+            mDrawnEvents = (IF Variant(poKingdom) = DominionVariant:RisingSun THEN DrawEvents(poDice) ELSE "").
         END.
         Kingdom = poKingdom.
         Remember().
@@ -268,7 +285,17 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         CASE Kingdom:
             WHEN DominionKingdom:HeadingEast THEN RETURN INTEGER(ProphecyKind:Progress).
             WHEN DominionKingdom:SpringForward THEN RETURN INTEGER(ProphecyKind:RapidExpansion).
+            WHEN DominionKingdom:DawnOfAnEra THEN RETURN INTEGER(ProphecyKind:KindEmperor).
             OTHERWISE RETURN ?.
+        END CASE.
+    END METHOD.
+
+    /* The Events the chosen kingdom comes with, as a comma list of names: its own, the two drawn for a random one, or none. */
+    METHOD PUBLIC CHARACTER FixedEvents():
+        CASE Kingdom:
+            WHEN DominionKingdom:DawnOfAnEra THEN RETURN "Practice".
+            WHEN DominionKingdom:RisingRandom OR WHEN DominionKingdom:RisingMixed THEN RETURN mDrawnEvents.
+            OTHERWISE RETURN "".
         END CASE.
     END METHOD.
 
@@ -284,6 +311,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
             WHEN DominionKingdom:MarketDay THEN RETURN "Chapel,Village,Feast,Moneylender,ThroneRoom,CouncilRoom,Laboratory,Market,Mine,Adventurer".
             WHEN DominionKingdom:HardTimes THEN RETURN "Chapel,Moat,Village,Bureaucrat,Militia,Spy,Thief,Gardens,Library,Witch".
             WHEN DominionKingdom:HeadingEast THEN RETURN "Alley,Artist,Craftsman,Fishmonger,Litter,Rice,RiverShrine,RusticVillage,Samurai,TeaHouse".
+            WHEN DominionKingdom:DawnOfAnEra THEN RETURN "Aristocrat,Change,Daimyo,GoldMine,ImperialEnvoy,Kitsune,MountainShrine,Ninja,RiceBroker,Ronin".
             WHEN DominionKingdom:SpringForward THEN RETURN "GoldMine,MountainShrine,Riverboat,RootCellar,Tanuki,Artisan,Harbinger,Smithy,ThroneRoom,Workshop".
             OTHERWISE RETURN mDrawn.
         END CASE.
@@ -327,6 +355,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         poGame:PaceMs = PaceMs().
         poGame:WantedProphecy = (IF LENGTH(pcKingdom) > 0 THEN ? ELSE FixedProphecy()).
         poGame:WantedBoat = (IF LENGTH(pcKingdom) > 0 THEN ? ELSE FixedBoat()).
+        poGame:WantedEvents = (IF LENGTH(pcKingdom) > 0 THEN "" ELSE FixedEvents()).
         poGame:Begin((IF LENGTH(pcKingdom) > 0 THEN pcKingdom ELSE KingdomList())).
         poUi:ForgetGame().
         poUi:Mode = DominionMode:Table.
@@ -353,8 +382,9 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         IF saved >= 1 AND saved <= 3 THEN Animation = DominionAnimation:GetEnum(saved).
         drawn = poSettings:GetString("dominion.setup.drawn", "").
         IF IsKingdom(drawn) THEN mDrawn = drawn.
+        mDrawnEvents = PairOfEvents(poSettings:GetString("dominion.setup.drawnevents", "")).
         saved = poSettings:GetInteger("dominion.setup.kingdom", INTEGER(Kingdom)).
-        IF saved >= 1 AND saved <= INTEGER(DominionKingdom:SpringForward) THEN
+        IF saved >= 1 AND saved <= INTEGER(DominionKingdom:DawnOfAnEra) THEN
             IF NOT DrawsAtRandom(DominionKingdom:GetEnum(saved)) OR LENGTH(mDrawn) > 0 THEN
             DO:
                 Kingdom = DominionKingdom:GetEnum(saved).
@@ -386,6 +416,13 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         Changed().
     END METHOD.
 
+    /* The text if it is two different Events by name, else empty. */
+    METHOD PRIVATE CHARACTER PairOfEvents(INPUT pcEvents AS CHARACTER):
+        IF NUM-ENTRIES(pcEvents) <> 2 OR ENTRY(1, pcEvents) = ENTRY(2, pcEvents) THEN RETURN "".
+        IF LOOKUP(ENTRY(1, pcEvents), EventInfo:Built()) = 0 OR LOOKUP(ENTRY(2, pcEvents), EventInfo:Built()) = 0 THEN RETURN "".
+        RETURN pcEvents.
+    END METHOD.
+
     /* True for ten different kingdom cards by name. */
     METHOD PRIVATE LOGICAL IsKingdom(INPUT pcCards AS CHARACTER):
         VAR INTEGER i.
@@ -415,6 +452,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         mSettings:SetInteger("dominion.setup.animation", INTEGER(Animation)).
         mSettings:SetInteger("dominion.setup.kingdom", INTEGER(Kingdom)).
         mSettings:SetString("dominion.setup.drawn", mDrawn).
+        mSettings:SetString("dominion.setup.drawnevents", mDrawnEvents).
         mSettings:SetString("dominion.name", PlayerName).
         mSettings:Save().
     END METHOD.

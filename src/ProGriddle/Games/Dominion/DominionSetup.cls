@@ -23,6 +23,7 @@ CLASS ProGriddle.Games.Dominion.DominionSetup FINAL:
         END.
         IF poWorld:InSupply(INTEGER(CardKind:Riverboat)) THEN SetBoatCard(poWorld).
         DealProphecy(poWorld, kingdom).
+        DealEvents(poWorld).
         DO seat = 1 TO players:
             DO i = 1 TO DominionRules:StarterCoppers():
                 poWorld:PlayerAt(seat):Deck:AddCard(INTEGER(CardKind:Copper)).
@@ -53,6 +54,18 @@ CLASS ProGriddle.Games.Dominion.DominionSetup FINAL:
         ELSE RETURN.
         poWorld:UseProphecy(drawn, DominionRules:SunsFor(poWorld:PlayerCount)).
         IF drawn = ProphecyKind:ApproachingArmy THEN ArmyArrives(poWorld).
+    END METHOD.
+
+    /* The Events the game asked for are put on the table. A name that is not an Event, or a third Event, is a contract violation. */
+    METHOD PRIVATE STATIC VOID DealEvents(INPUT poWorld AS DominionWorld):
+        VAR INTEGER i.
+        VAR CHARACTER named.
+        IF LENGTH(poWorld:WantedEvents) = 0 THEN RETURN.
+        DO i = 1 TO NUM-ENTRIES(poWorld:WantedEvents):
+            named = TRIM(ENTRY(i, poWorld:WantedEvents)).
+            IF LOOKUP(named, EventInfo:Built()) = 0 THEN UNDO, THROW NEW GridException(named + " is not an Event").
+            poWorld:AddEvent(EventKind:GetEnum(named)).
+        END.
     END METHOD.
 
     /* The card for the Riverboats: the one asked for, or an unused Action that is not a Duration and costs exactly 5, from the sets that

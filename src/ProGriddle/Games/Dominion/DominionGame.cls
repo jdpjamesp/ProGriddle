@@ -68,6 +68,11 @@ CLASS ProGriddle.Games.Dominion.DominionGame FINAL IMPLEMENTS IRealTimeGame, IAn
         GET.
         SET.
 
+    /* The Events the next game is dealt, as a comma list of their names (at most two). Empty for none. */
+    DEFINE PUBLIC PROPERTY WantedEvents AS CHARACTER NO-UNDO INITIAL ""
+        GET.
+        SET.
+
     CONSTRUCTOR PUBLIC DominionGame(INPUT poDice AS IRandom):
         THIS-OBJECT(NEW Grid(NEW ArrayStore(1, 1, "state")), poDice).
     END CONSTRUCTOR.
@@ -121,6 +126,7 @@ CLASS ProGriddle.Games.Dominion.DominionGame FINAL IMPLEMENTS IRealTimeGame, IAn
     METHOD PRIVATE VOID Wishes():
         World:WantedProphecy = WantedProphecy.
         World:WantedBoat = WantedBoat.
+        World:WantedEvents = WantedEvents.
     END METHOD.
 
     /* Takes every player away, so that a game with other players can be set up and begun. */

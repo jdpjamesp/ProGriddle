@@ -134,6 +134,11 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         GET.
         SET.
 
+    /* The Events the next game is dealt, as a comma list of their names (at most two). Empty for none. */
+    DEFINE PUBLIC PROPERTY WantedEvents AS CHARACTER NO-UNDO INITIAL ""
+        GET.
+        SET.
+
     /* Plays of the set aside card still to be made at the start of this turn. */
     DEFINE PUBLIC PROPERTY BoatPlays AS INTEGER NO-UNDO
         GET.

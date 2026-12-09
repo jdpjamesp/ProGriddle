@@ -189,6 +189,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
             WHEN DominionKingdom:RisingMixed THEN RETURN "RANDOM MIXED".
             WHEN DominionKingdom:HeadingEast THEN RETURN "HEADING EAST".
             WHEN DominionKingdom:SpringForward THEN RETURN "SPRING FORWARD".
+            WHEN DominionKingdom:DawnOfAnEra THEN RETURN "DAWN OF AN ERA".
             OTHERWISE RETURN "RANDOM".
         END CASE.
     END METHOD.
@@ -200,7 +201,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
             WHEN DominionKingdom:HardTimes THEN RETURN "ATTACKS FROM ALL SIDES".
             WHEN DominionKingdom:RandomTen THEN RETURN "TEN OF THE TWENTY FOUR CARDS".
             WHEN DominionKingdom:RisingRandom THEN RETURN "TEN RISING SUN CARDS".
-            WHEN DominionKingdom:HeadingEast THEN RETURN "SUGGESTED BY THE RULEBOOK".
+            WHEN DominionKingdom:HeadingEast OR WHEN DominionKingdom:DawnOfAnEra THEN RETURN "SUGGESTED BY THE RULEBOOK".
             WHEN DominionKingdom:SpringForward THEN RETURN "SUGGESTED BY THE RULEBOOK, WITH BASE GAME CARDS".
             OTHERWISE RETURN "TEN FROM RISING SUN AND CLASSIC".
         END CASE.
@@ -255,6 +256,11 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         IF choices:Variant() = DominionVariant:RisingSun THEN
         DO:
             mBank:DrawText(mCanvas, TRUE, KingdomBlurb(choices:Kingdom), 152, 406, mWidgets:Hue(DominionTint:TextDim), 1).
+            DO i = 1 TO NUM-ENTRIES(choices:FixedEvents()):
+                cardX = 414 + 112 * (i - 1).
+                mWidgets:Shadow(cardX, 276, 108, 60).
+                mBank:EventTableStamp(EventKind:GetEnum(ENTRY(i, choices:FixedEvents()))):DrawFastTo(mCanvas, cardX, 276).
+            END.
             IF choices:FixedProphecy() <> ? THEN
             DO:
                 mWidgets:Shadow(638, 276, 108, 60).
