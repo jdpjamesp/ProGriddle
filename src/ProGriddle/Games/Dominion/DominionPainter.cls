@@ -162,7 +162,7 @@ CLASS ProGriddle.Games.Dominion.DominionPainter FINAL IMPLEMENTS IGridRenderer:
         END.
         made = made + SUBSTITUTE(" &1 &2 &3", world:Prophecy, world:Suns, world:BoatCard).
         DO seat = 1 TO world:PlayerCount:
-            made = made + SUBSTITUTE(" &1 &2", world:PlayerAt(seat):Held, world:PlayerAt(seat):Coming:Total).
+            made = made + SUBSTITUTE(" &1 &2 &3", world:PlayerAt(seat):Held, world:PlayerAt(seat):Coming:Total, mTable:ShadowsIn(world:PlayerAt(seat):Deck)).
         END.
         made = made + SUBSTITUTE(" &1 &2 &3 &4 &5", world:TrashPile:Total, stocked, mUi:ZoomShows(), mUi:HasHint(), mUi:Choices:Version)
                + SUBSTITUTE(" &1 &2", mUi:HasNotice(), mUi:ZoomFading()).

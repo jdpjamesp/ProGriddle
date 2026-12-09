@@ -356,7 +356,7 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
     /* True when the pointer has rested on a card long enough (250 ms) for its zoom card to show. */
     METHOD PUBLIC LOGICAL ZoomShows():
         RETURN (HoverTarget = DominionTarget:HandCard OR HoverTarget = DominionTarget:SupplyPile OR HoverTarget = DominionTarget:InPlayCard
-                OR HoverTarget = DominionTarget:Trash) AND NowMs - HoverSince >= 250.
+                OR HoverTarget = DominionTarget:Trash OR HoverTarget = DominionTarget:Prophecy) AND NowMs - HoverSince >= 250.
     END METHOD.
 
 END CLASS.

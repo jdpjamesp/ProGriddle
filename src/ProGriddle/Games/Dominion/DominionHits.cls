@@ -210,6 +210,8 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
             END.
         END.
         piIndex = 0.
+        IF world:Prophecy <> ? THEN
+            IF DominionLayout:ProphecyBox():Holds(piX, piY) THEN RETURN DominionTarget:Prophecy.
         IF Inside(piX, piY, DominionLayout:TrashX(), DominionLayout:TrashY(), 56, 80) THEN RETURN DominionTarget:Trash.
         total = world:PlayerAt(poUi:ViewedSeat):Played:Total.
         DO i = total TO 1 BY -1:

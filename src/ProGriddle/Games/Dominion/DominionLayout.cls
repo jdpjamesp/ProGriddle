@@ -146,9 +146,18 @@ CLASS ProGriddle.Games.Dominion.DominionLayout FINAL:
         RETURN 221.
     END METHOD.
 
-    /* The button that pays off Debt, at the right end of the hint line. */
+    /* The button that pays off Debt, left of the main button on the same row. */
     METHOD PUBLIC STATIC DominionBox PayDebtBox():
-        RETURN NEW DominionBox(552, 223, 104, 17).
+        RETURN NEW DominionBox(544, 221, 112, 19).
+    END METHOD.
+
+    /* The Prophecy across the top of the log panel, and where its zoomed card goes (over the cards in play). */
+    METHOD PUBLIC STATIC DominionBox ProphecyBox():
+        RETURN NEW DominionBox(572, 256, 216, 30).
+    END METHOD.
+
+    METHOD PUBLIC STATIC DominionBox ProphecyZoomBox():
+        RETURN NEW DominionBox(300, 236, 256, 136).
     END METHOD.
 
     /* The panel of the cards in play (412 x 120) and the log (224 x 120) below the status bar. */

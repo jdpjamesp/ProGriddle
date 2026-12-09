@@ -76,6 +76,13 @@ CLASS ProGriddle.Games.Dominion.StampBank FINAL:
         RETURN Found(stampTag).
     END METHOD.
 
+    /* The zoomed Prophecy with piSuns of piTotal Sun tokens still on it. */
+    METHOD PUBLIC PixelStamp ProphecyStamp(INPUT poProphecy AS ProphecyKind, INPUT piSuns AS INTEGER, INPUT piTotal AS INTEGER):
+        VAR CHARACTER stampTag = SUBSTITUTE("P|&1|&2|&3", poProphecy, piSuns, piTotal).
+        IF NOT Has(stampTag) THEN Keep(stampTag, LandscapeCard:ProphecyZoom(poProphecy, piSuns, piTotal)).
+        RETURN Found(stampTag).
+    END METHOD.
+
     /* True when the zoom card of a card is already made. */
     METHOD PUBLIC LOGICAL HasZoom(INPUT piCard AS INTEGER):
         RETURN Has("Z|" + STRING(piCard)).

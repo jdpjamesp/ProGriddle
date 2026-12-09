@@ -96,7 +96,27 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
             pileX = DominionLayout:PileX(world, card).
             pileY = DominionLayout:PileY(world, card).
             DrawPile(card, pileX, pileY, world:PileCount(card), PileState(card)).
+            IF card = INTEGER(CardKind:Riverboat) AND world:BoatCard <> ? THEN DrawBoatSlip(pileX, pileY, world:BoatCard).
+            IF CardInfo:IsKingdomCard(card) AND world:KingdomPlaceOf(card) = 11 THEN
+                mBank:DrawText(mCanvas, FALSE, "PROPHECY", pileX + 12, pileY - 7, mWidgets:Shade(DominionRow:Prophecy, 2), 1).
         END.
+    END METHOD.
+
+    /* The card the Riverboat plays: a paper slip tied across its pile. */
+    METHOD PRIVATE VOID DrawBoatSlip(INPUT piX AS INTEGER, INPUT piY AS INTEGER, INPUT piCard AS INTEGER):
+        VAR INTEGER x = piX - 2.
+        VAR INTEGER y = piY + 33.
+        mWidgets:Box(x + 30, y - 2, 1, 2, mWidgets:Hue(DominionTint:Ink)).
+        mWidgets:Box(x, y, 60, 11, mWidgets:Hue(DominionTint:Ink)).
+        mWidgets:Box(x + 1, y + 1, 58, 9, mWidgets:Hue(DominionTint:Paper)).
+        mWidgets:Box(x + 1, y + 1, 3, 9, mWidgets:Shade(DominionRow:Action, 3)).
+        mWidgets:Box(x + 56, y + 1, 3, 9, mWidgets:Shade(DominionRow:Action, 3)).
+        mBank:DrawTextCentred(mCanvas, FALSE, CAPS(CardInfo:ShortTitle(piCard)), x, 60, y + 3, mWidgets:Hue(DominionTint:Ink), 1).
+    END METHOD.
+
+    /* True while the human who is buying owes Debt, so that nothing can be bought. */
+    METHOD PRIVATE LOGICAL HumanOwes():
+        RETURN HumanPlays() AND mGame:World:PlayerAt(mGame:World:ActiveSeat):Debt > 0.
     END METHOD.
 
     /* The layers of a stack of cards that shows how tall it is: none for one card or none, one edge for up to five, two for more. */
@@ -128,7 +148,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
             WHEN "dear" THEN
             DO:
                 mWidgets:Dim(piX + 4, piY + 14, 48, 28).
-                mBank:SpriteStamp(DominionSprite:Padlock, ?):DrawFastTo(mCanvas, piX + 8, piY + 48).
+                mBank:SpriteStamp((IF HumanOwes() THEN DominionSprite:Owe ELSE DominionSprite:Padlock), ?):DrawFastTo(mCanvas, piX + 8, piY + 48).
             END.
             WHEN "afford" THEN mWidgets:GlowRing(piX, piY, 56, 80).
             WHEN "hover" THEN mWidgets:Ring(piX, piY, 56, 80, mWidgets:Hue(DominionTint:Hover), 1, FALSE).
@@ -207,7 +227,11 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         mBank:DrawText(mCanvas, TRUE, STRING(who:Hand:Total), x + 54, y + 25, countColour, 1).
         mBank:DrawText(mCanvas, TRUE, STRING(who:Deck:Total), x + 94, y + 25, countColour, 1).
         mBank:DrawText(mCanvas, TRUE, STRING(who:Discard:Total), x + 134, y + 25, countColour, 1).
-        IF who:Debt > 0 THEN DebtBadge(x + 154, y + 23, who:Debt).
+        IF who:Debt > 0 THEN
+        DO:
+            mBank:SpriteStamp(DominionSprite:Debt9, ?):DrawFastTo(mCanvas, x + 150, y + 23).
+            mBank:DrawText(mCanvas, TRUE, STRING(who:Debt), x + 161, y + 25, mWidgets:Hue(DominionTint:TextWarn), 1).
+        END.
         IF isCurrent THEN
         DO:
             mWidgets:Ring(x, y, 196, 40, mWidgets:Shade(DominionRow:Lit, 3), 0, FALSE).
@@ -287,7 +311,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         DO:
         mBank:SpriteStamp(DominionSprite:CntCoin1, DominionRow:Treasure):DrawFastTo(mCanvas, penX, y + 5).
         mBank:DrawText(mCanvas, TRUE, STRING((IF asked:MinCost > 0 THEN asked:MinCost ELSE asked:Allowance)), penX + 16, y + 4, mWidgets:Hue(DominionTint:TextHi), 2).
-        IF asked:MaxDebt > 0 THEN DebtBadge(penX + 40, y + 5, asked:MaxDebt).
+        IF asked:MaxDebt > 0 THEN DebtMark(penX + 40, y + 5, asked:MaxDebt).
         END.
         mBank:DrawText(mCanvas, TRUE, (IF mUi:HasHint() THEN mUi:HintText ELSE "CLICK ONE OF THE LIT PILES"), x + 28, y + 31,
                        mWidgets:Hue((IF mUi:HasHint() THEN DominionTint:TextWarn ELSE DominionTint:TextDim)), 1).
@@ -360,7 +384,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
                 penX = penX + 9.
             END.
         END.
-        IF actor:Debt > 0 THEN DebtBadge(penX + 8, y + 5, actor:Debt).
+        IF actor:Debt > 0 THEN DrawDebtCounter(penX, actor:Debt).
         /* the phase chips, with a small arrow between them */
         DO chip = 0 TO 2:
             chipState = (IF chip = phase AND NOT world:GameOver THEN "lit" ELSE (IF chip < phase THEN "done" ELSE "unlit")).
@@ -382,18 +406,23 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         mWidgets:Button(box:X, box:Y, box:Wide, box:High, "PAY DEBT (B)", ButtonState(DominionButton:PayDebt, mGame:World:Coins > 0), FALSE, 1).
     END METHOD.
 
-    /* Debt owed: a red six sided token, 18 by 13, with the number on it. */
-    METHOD PRIVATE VOID DebtBadge(INPUT piX AS INTEGER, INPUT piY AS INTEGER, INPUT piDebt AS INTEGER):
-        VAR INTEGER across.
-        VAR INTEGER inset.
-        DO across = 0 TO 12:
-            inset = ABSOLUTE(across - 6).
-            inset = INTEGER(TRUNCATE((inset + 1) / 2, 0)).
-            mWidgets:Box(piX + inset, piY + across, 18 - 2 * inset, 1, mWidgets:Hue(DominionTint:Ink)).
-            IF across > 0 AND across < 12 THEN
-                mWidgets:Box(piX + inset + 1, piY + across, 16 - 2 * inset, 1, mWidgets:Shade(DominionRow:Victory, 4)).
-        END.
-        mBank:DrawTextCentred(mCanvas, TRUE, STRING(piDebt), piX, 18, piY + 3, mWidgets:Hue(DominionTint:TextHi), 1).
+    /* Debt owed beside a price: the red diamond with the number on it. */
+    METHOD PRIVATE VOID DebtMark(INPUT piX AS INTEGER, INPUT piY AS INTEGER, INPUT piDebt AS INTEGER):
+        mBank:SpriteStamp(DominionSprite:Debt13, ?):DrawFastTo(mCanvas, piX, piY).
+        mBank:DrawTextCentred(mCanvas, FALSE, STRING(piDebt), piX, 13, piY + 4, mWidgets:Hue(DominionTint:DebtText), 1).
+    END METHOD.
+
+    /* Debt on the status bar, one more term of the sentence of the counters: piX is where the coins end. */
+    METHOD PRIVATE VOID DrawDebtCounter(INPUT piX AS INTEGER, INPUT piDebt AS INTEGER):
+        VAR INTEGER y = DominionLayout:StatusY().
+        VAR INTEGER penX = piX + 4.
+        VAR CHARACTER digits = STRING(piDebt).
+        mWidgets:Box(penX, y + 6, 1, 11, mWidgets:Shade(DominionRow:Panel, 1)).
+        penX = penX + 9.
+        mBank:SpriteStamp(DominionSprite:CntDebt1, ?):DrawFastTo(mCanvas, penX, y + 5).
+        penX = penX + 16.
+        mBank:DrawText(mCanvas, TRUE, digits, penX, y + 4, mWidgets:Hue(DominionTint:TextWarn), 2).
+        mBank:DrawText(mCanvas, TRUE, "DEBT", penX + CardText:BigWidth(digits, 2) + 4, y + 11, mWidgets:Hue(DominionTint:TextDim), 1).
     END METHOD.
 
     METHOD PRIVATE LOGICAL HasTreasure():
@@ -426,7 +455,8 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         IF VALID-OBJECT(world:Pending) THEN RETURN CAPS(world:PlayerAt(world:Pending:Seat):PlayerName) + " IS DECIDING...".
         IF NOT mGame:IsHuman(world:ActiveSeat) THEN RETURN who + " IS " + (IF world:Phase = TurnPhase:Acting THEN "PLAYING..." ELSE "BUYING...").
         IF world:Phase = TurnPhase:Acting THEN RETURN "PLAY AN ACTION CARD, OR END ACTIONS".
-        IF world:PlayerAt(world:ActiveSeat):Debt > 0 THEN RETURN "PAY OFF YOUR DEBT BEFORE YOU BUY".
+        IF world:PlayerAt(world:ActiveSeat):Debt > 0 THEN
+            RETURN SUBSTITUTE("YOU OWE &1: PAY YOUR DEBT BEFORE YOU BUY", world:PlayerAt(world:ActiveSeat):Debt).
         RETURN (IF world:Buys > 0 THEN "YOU MAY BUY CARDS" ELSE "YOU HAVE NO BUYS LEFT, END YOUR TURN").
     END METHOD.
 
@@ -435,6 +465,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         IF mUi:HasHint() THEN RETURN mWidgets:Hue(DominionTint:TextWarn).
         IF VALID-OBJECT(world:Pending) AND mGame:IsHuman(world:Pending:Seat) THEN RETURN mWidgets:Hue(DominionTint:TextHi).
         IF NOT mGame:IsHuman(world:ActiveSeat) OR VALID-OBJECT(world:Pending) THEN RETURN mWidgets:Hue(DominionTint:TextDim).
+        IF world:Phase = TurnPhase:Buying AND HumanOwes() THEN RETURN mWidgets:Hue(DominionTint:TextWarn).
         RETURN mWidgets:Hue(DominionTint:Text).
     END METHOD.
 
@@ -446,7 +477,6 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         VAR INTEGER x.
         VAR CHARACTER panelTitle = "IN PLAY".
         IF NOT ViewingHuman() THEN panelTitle = "IN PLAY: " + CAPS(mGame:World:PlayerAt(mUi:ViewedSeat):PlayerName).
-        IF mGame:World:BoatCard <> ? THEN panelTitle = panelTitle + "   RIVERBOAT PLAYS " + CAPS(CardInfo:Title(mGame:World:BoatCard)).
         IF mGame:World:PlayerAt(mUi:ViewedSeat):Coming:Total > 0 THEN
             panelTitle = panelTitle + "   NEXT TURN " + STRING(mGame:World:PlayerAt(mUi:ViewedSeat):Coming:Total).
         mWidgets:Panel(DominionLayout:InPlayX(), DominionLayout:InPlayY(), 412, 120, panelTitle, 3).
@@ -455,12 +485,24 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
             x = DominionLayout:InPlayCardX(i, played:Total).
             mWidgets:Shadow(x, DominionLayout:InPlayCardY(), 56, 80).
             mBank:TableStamp(played:CardAt(i)):DrawFastTo(mCanvas, x, DominionLayout:InPlayCardY()).
-            /* left in play from an earlier turn */
-            IF i <= mGame:World:PlayerAt(mUi:ViewedSeat):Held THEN
-                mWidgets:Ring(x, DominionLayout:InPlayCardY(), 56, 80, mWidgets:Shade(DominionRow:Brass, 2), 1, TRUE).
+            IF i <= mGame:World:PlayerAt(mUi:ViewedSeat):Held THEN DrawLastingTab(x, i = mGame:World:PlayerAt(mUi:ViewedSeat):Held).
             IF mUi:HoverTarget = DominionTarget:InPlayCard AND mUi:HoverIndex = i THEN
                 mWidgets:Ring(x, DominionLayout:InPlayCardY(), 56, 80, mWidgets:Hue(DominionTint:Hover), 1, FALSE).
         END.
+    END METHOD.
+
+    /* A card left in play from an earlier turn: an hourglass tab over its top edge, and after the last of them a dotted rule. */
+    METHOD PRIVATE VOID DrawLastingTab(INPUT piX AS INTEGER, INPUT plLast AS LOGICAL):
+        VAR INTEGER y = DominionLayout:InPlayCardY().
+        VAR INTEGER j.
+        mWidgets:Box(piX + 21, y - 5, 15, 8, mWidgets:Hue(DominionTint:Ink)).
+        mWidgets:Box(piX + 22, y - 4, 13, 7, mWidgets:Shade(DominionRow:Duration, 2)).
+        mBank:SpriteStamp(DominionSprite:IconHourglass, ?):DrawFastTo(mCanvas, piX + 25, y - 4).
+        mBank:DrawTextCentred(mCanvas, FALSE, "LAST TURN", piX, 56, y + 86, mWidgets:Shade(DominionRow:Duration, 2), 1).
+        IF plLast THEN
+            DO j = y - 2 TO y + 90:
+                IF j MODULO 2 = 0 THEN mCanvas:Plot(piX + 58, j, 0, mWidgets:Shade(DominionRow:Duration, 3)).
+            END.
     END METHOD.
 
     /* The kind of a log line: "turn", "gain", "attack" or "plain". */
@@ -484,43 +526,63 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         RETURN 0.
     END METHOD.
 
-    /* The Prophecy of the game: what it will do (dim, with a token for every Sun still on it) or does (bright, once they are all gone). */
+    /* The Prophecy of the game across the top of the log panel: asleep, with its Sun tokens, or in force, in the Omen colours with the start
+       of its rule. Resting the pointer on it shows the whole card. */
     METHOD PRIVATE VOID DrawProphecy():
         VAR DominionWorld world = mGame:World.
-        VAR CHARACTER rules = ProphecyInfo:RulesText(ProphecyKind:GetEnum(world:Prophecy)).
-        VAR INTEGER x = DominionLayout:LogX() + 6.
-        VAR INTEGER y = DominionLayout:LogY() + 17.
+        VAR ProphecyKind foretold = ProphecyKind:GetEnum(world:Prophecy).
+        VAR DominionBox box = DominionLayout:ProphecyBox().
+        VAR LOGICAL awake = (world:Suns = 0).
+        VAR DominionRow tones = (IF awake THEN DominionRow:Omen ELSE DominionRow:Prophecy).
+        VAR INTEGER x = box:X.
+        VAR INTEGER y = box:Y.
+        VAR INTEGER ink = mWidgets:Hue(DominionTint:Ink).
+        VAR INTEGER total = MAXIMUM(DominionRules:SunsFor(world:PlayerCount), world:Suns).
+        VAR INTEGER pitch = (IF total <= 10 THEN 11 ELSE 9).
         VAR INTEGER i.
-        DO i = 1 TO NUM-ENTRIES(rules, "|"):
-            mBank:DrawText(mCanvas, TRUE, CAPS(ENTRY(i, rules, "|")), x, y + 10 * (i - 1),
-                           mWidgets:Hue((IF world:Suns = 0 THEN DominionTint:TextHi ELSE DominionTint:TextDim)), 1).
-        END.
-        y = y + 32.
-        IF world:Suns = 0 THEN mBank:DrawText(mCanvas, TRUE, "IN FORCE", x, y + 4, mWidgets:Hue(DominionTint:TextWarn), 1).
-        ELSE
+        VAR CHARACTER rule.
+        mWidgets:Box(x, y, box:Wide, box:High, ink).
+        mWidgets:Box(x + 1, y + 1, box:Wide - 2, box:High - 2, mWidgets:Shade(tones, 3)).
+        mWidgets:Box(x + 1, y + 1, box:Wide - 2, 1, mWidgets:Shade(tones, 2)).
+        mWidgets:Box(x + 1, y + box:High - 2, box:Wide - 2, 1, mWidgets:Shade(tones, 4)).
+        mWidgets:Box(x + 3, y + 3, box:Wide - 6, box:High - 6, mWidgets:Hue(DominionTint:Paper)).
+        mBank:SpriteStamp((IF awake THEN DominionSprite:IconSun ELSE DominionSprite:IconEye), ?):DrawFastTo(mCanvas, x + 6, y + 5).
+        mBank:DrawText(mCanvas, TRUE, CAPS(ProphecyInfo:Title(foretold)), x + 16, y + 5, ink, 1).
+        IF awake THEN
         DO:
-            mBank:DrawText(mCanvas, TRUE, "SUNS", x, y + 4, mWidgets:Hue(DominionTint:TextDim), 1).
-            DO i = 1 TO world:Suns:
-                mWidgets:Box(x + 28 + 10 * (i - 1), y + 3, 8, 8, mWidgets:Hue(DominionTint:Ink)).
-                mWidgets:Box(x + 29 + 10 * (i - 1), y + 4, 6, 6, mWidgets:Shade(DominionRow:Treasure, 2)).
+            mWidgets:Box(x + box:Wide - 43, y + 4, 37, 9, ink).
+            mWidgets:Box(x + box:Wide - 42, y + 5, 35, 7, mWidgets:Shade(DominionRow:Omen, 4)).
+            mBank:DrawText(mCanvas, FALSE, "IN FORCE", x + box:Wide - 40, y + 6, mWidgets:Hue(DominionTint:Paper), 1).
+            rule = CAPS(REPLACE(ProphecyInfo:RulesText(foretold), "|", " ")).
+            IF LENGTH(rule) > 51 THEN rule = SUBSTRING(rule, 1, 49) + "..".
+            mBank:DrawText(mCanvas, FALSE, rule, x + 6, y + 18, ink, 1).
+            DO i = x + 4 TO x + box:Wide - 4 BY 8:
+                mCanvas:Plot(i, y - 1, 0, mWidgets:Shade(DominionRow:Omen, 2)).
+                mCanvas:Plot(i, y - 2, 0, mWidgets:Shade(DominionRow:Omen, 1)).
             END.
         END.
-        mWidgets:Box(x, DominionLayout:LogY() + 65, 212, 1, mWidgets:Shade(DominionRow:Brass, 3)).
+        ELSE
+        DO:
+            mBank:DrawTextRight(mCanvas, FALSE, "ASLEEP", x + box:Wide - 6, y + 6, mWidgets:Shade(DominionRow:Prophecy, 4), 1).
+            DO i = 1 TO total:
+                mBank:SpriteStamp((IF i <= world:Suns THEN DominionSprite:Sun1 ELSE DominionSprite:Sun0), DominionRow:Omen):DrawFastTo(mCanvas, x + 6 + pitch * (i - 1), y + 16).
+            END.
+            mBank:DrawTextRight(mCanvas, FALSE, SUBSTITUTE("&1 OF &2 SUNS LEFT", world:Suns, total), x + box:Wide - 6, y + 19, ink, 1).
+        END.
     END METHOD.
 
     METHOD PRIVATE VOID DrawLog():
         VAR DominionLog gameLog = mGame:World:GameLog.
         VAR LOGICAL foretold = (mGame:World:Prophecy <> ?).
-        VAR INTEGER shown = MINIMUM(gameLog:Total, (IF foretold THEN 4 ELSE 8)).
-        VAR INTEGER top = DominionLayout:LogY() + (IF foretold THEN 68 ELSE 18).
+        VAR INTEGER shown = MINIMUM(gameLog:Total, (IF foretold THEN 6 ELSE 8)).
+        VAR INTEGER top = DominionLayout:LogY() + (IF foretold THEN 40 ELSE 18).
         VAR INTEGER i.
         VAR INTEGER y.
         VAR INTEGER seat.
         VAR INTEGER colour.
         VAR CHARACTER logLine.
         VAR CHARACTER lineKind.
-        mWidgets:Panel(DominionLayout:LogX(), DominionLayout:LogY(), 224, 120,
-                       (IF foretold THEN CAPS(ProphecyInfo:Title(ProphecyKind:GetEnum(mGame:World:Prophecy))) ELSE "LOG"), 3).
+        mWidgets:Panel(DominionLayout:LogX(), DominionLayout:LogY(), 224, 120, (IF foretold THEN "" ELSE "LOG"), 3).
         IF foretold THEN DrawProphecy().
         DO i = 1 TO shown:
             logLine = gameLog:LineAt(shown - i + 1).
@@ -540,7 +602,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
             END CASE.
             mBank:DrawText(mCanvas, TRUE, CAPS(SUBSTRING(logLine, 1, 32)), DominionLayout:LogX() + 14, y, colour, 1).
         END.
-        mBank:SpriteStamp(DominionSprite:ArrowUp, ?):DrawFastTo(mCanvas, DominionLayout:LogX() + 213, DominionLayout:LogY() + 3).
+        mBank:SpriteStamp(DominionSprite:ArrowUp, ?):DrawFastTo(mCanvas, DominionLayout:LogX() + 213, DominionLayout:LogY() + (IF foretold THEN 109 ELSE 3)).
     END METHOD.
 
     /* ---------------------------------------------------------------- the viewed player's area: deck, discard pile and hand */
@@ -552,10 +614,40 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         mBank:DrawText(mCanvas, FALSE, "DECK", DominionLayout:DeckX() + 2, 384, mWidgets:Hue(DominionTint:TextDim), 1).
         mBank:DrawText(mCanvas, FALSE, "DISCARD", DominionLayout:DiscardX() + 2, 384, mWidgets:Hue(DominionTint:TextDim), 1).
         DrawStack(DominionLayout:DeckX(), DominionLayout:HandY(), viewed:Deck, toneRow, 1).
+        DrawDeckShadows(viewed:Deck, toneRow).
         DrawStack(DominionLayout:DiscardX(), DominionLayout:HandY(), viewed:Discard, toneRow, 0).
         IF ViewingHuman() THEN DrawHand().
         ELSE DrawOtherHand(viewed, toneRow).
         IF DominionAsk:DialogOf(mGame) = DominionDialog:FromSupply THEN mWidgets:Dim(148, 384, 644, 92).
+    END METHOD.
+
+    /* The Shadow cards in a deck: the top card shows the Shadow back when it is one, and a badge on the deck counts them all. */
+    METHOD PRIVATE VOID DrawDeckShadows(INPUT poDeck AS CardZone, INPUT poRow AS DominionRow):
+        VAR INTEGER x = DominionLayout:DeckX().
+        VAR INTEGER y = DominionLayout:HandY().
+        VAR INTEGER shadows = ShadowsIn(poDeck).
+        VAR INTEGER wide = (IF shadows < 10 THEN 20 ELSE 26).
+        IF shadows = 0 THEN RETURN.
+        IF CardInfo:IsShadow(poDeck:CardAt(poDeck:Total)) THEN
+        DO:
+            mBank:SpriteStamp(DominionSprite:BackShadowTable, poRow):DrawFastTo(mCanvas, x, y).
+            mWidgets:Badge(x + 58, y - 4, poDeck:Total, -1).
+        END.
+        mWidgets:Box(x - 2, y + 71, wide, 13, mWidgets:Hue(DominionTint:Ink)).
+        mWidgets:Box(x - 1, y + 72, wide - 2, 11, mWidgets:Shade(DominionRow:Shadow, 2)).
+        mWidgets:Box(x, y + 73, wide - 4, 9, mWidgets:Shade(DominionRow:Shadow, 5)).
+        mBank:SpriteStamp(DominionSprite:IconMoon, ?):DrawFastTo(mCanvas, x + 1, y + 74).
+        mBank:DrawText(mCanvas, TRUE, STRING(shadows), x + 10, y + 74, mWidgets:Hue(DominionTint:Paper), 1).
+    END METHOD.
+
+    /* How many Shadow cards a zone holds. */
+    METHOD PUBLIC INTEGER ShadowsIn(INPUT poZone AS CardZone):
+        VAR INTEGER i.
+        VAR INTEGER made.
+        DO i = 1 TO poZone:Total:
+            IF CardInfo:IsShadow(poZone:CardAt(i)) THEN made = made + 1.
+        END.
+        RETURN made.
     END METHOD.
 
     /* How a card of the human's hand is shown: playable (raised, lit), unplayable (picture dimmed), selected (raised, ringed, ticked), grey (cannot be chosen now), hover (raised a little) or normal. */
@@ -699,12 +791,21 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         VAR INTEGER card = ZoomedCard().
         VAR INTEGER x.
         VAR INTEGER y = DominionLayout:ZoomY().
+        IF mUi:ZoomShows() AND mUi:HoverTarget = DominionTarget:Prophecy AND mGame:World:Prophecy <> ? THEN DrawProphecyZoom().
         IF card = ? THEN RETURN.
         x = DominionLayout:ZoomX().
         /* the shadow of a floating card: a chessboard of Desk Dark, 4 cells right and down */
         mCanvas:CheckerRect(x + 4, y + 4, 128, 176, mWidgets:Hue(DominionTint:DeskDark), 0).
         mBank:ZoomStamp(card):DrawFastTo(mCanvas, x, y).
         IF mUi:ZoomFading() THEN mCanvas:CheckerRect(x, y, 128, 176, mWidgets:Hue(DominionTint:DeskDark), 1).
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawProphecyZoom():
+        VAR DominionWorld world = mGame:World.
+        VAR DominionBox box = DominionLayout:ProphecyZoomBox().
+        mCanvas:CheckerRect(box:X + 4, box:Y + 4, box:Wide, box:High, mWidgets:Hue(DominionTint:DeskDark), 0).
+        mBank:ProphecyStamp(ProphecyKind:GetEnum(world:Prophecy), world:Suns, MAXIMUM(DominionRules:SunsFor(world:PlayerCount), world:Suns)):DrawFastTo(mCanvas, box:X, box:Y).
+        IF mUi:ZoomFading() THEN mCanvas:CheckerRect(box:X, box:Y, box:Wide, box:High, mWidgets:Hue(DominionTint:DeskDark), 1).
     END METHOD.
 
 END CLASS.

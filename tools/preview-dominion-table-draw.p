@@ -204,7 +204,7 @@ DO ON ERROR UNDO, THROW:
             ui:Hover(DominionTarget:HandCard, 7).
             ui:ZoomNow().
         END.
-        WHEN "prophecy" OR WHEN "kitsune" THEN DO:
+        WHEN "prophecy" OR WHEN "prophecyzoom" OR WHEN "kitsune" THEN DO:
             ui:Choices:Opponents = 3.
             ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).
             ui:Choices:Apply(game, ui, "TeaHouse,RusticVillage,Poet,RiverShrine,MountainShrine,Kitsune,Ninja,Alley,Rice,Artist").
@@ -214,6 +214,10 @@ DO ON ERROR UNDO, THROW:
             game:World:UseProphecy(ProphecyKind:ApproachingArmy, 5).
             IF game:World:KingdomTotal() = 10 THEN DominionSetup:ArmyArrives(game:World).
             RUN FillZone(game:World:PlayerAt(1):Hand, "Kitsune,Copper,Copper,Estate,Silver").
+            IF scenario = "prophecyzoom" THEN DO:
+                ui:Hover(DominionTarget:Prophecy, 0).
+                ui:ZoomNow().
+            END.
             IF scenario = "kitsune" THEN DO:
                 Turn:PlayAction(game:World, 1).
                 ui:Follow(game).
