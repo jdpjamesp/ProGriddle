@@ -571,24 +571,73 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         END.
     END METHOD.
 
+    /* How an Event is shown now: afford (it can be bought: lit ring), dear (it costs more than the coins, or Debt is owed: dim picture and a
+       padlock or the owe mark), grey (a question about the supply is open), hover or normal. */
+    METHOD PUBLIC CHARACTER EventState(INPUT piSlot AS INTEGER):
+        VAR DominionWorld world = mGame:World.
+        VAR PendingChoice asked = world:Pending.
+        IF VALID-OBJECT(asked) THEN RETURN "grey".
+        IF HumanPlays() AND world:Phase = TurnPhase:Buying THEN
+        DO:
+            IF EventEffect:CanBuy(world, world:EventAt(piSlot)) THEN RETURN (IF mUi:HoverTarget = DominionTarget:Event AND mUi:HoverIndex = piSlot THEN "hover" ELSE "afford").
+            RETURN "dear".
+        END.
+        IF mUi:HoverTarget = DominionTarget:Event AND mUi:HoverIndex = piSlot THEN RETURN "hover".
+        RETURN "normal".
+    END METHOD.
+
+    /* The Events under the Prophecy strip, or at the top of the log panel: their cards, and when there is one the note that says what an Event is. */
+    METHOD PRIVATE VOID DrawEvents():
+        VAR DominionWorld world = mGame:World.
+        VAR DominionBox box.
+        VAR INTEGER slot.
+        VAR CHARACTER state.
+        DO slot = 1 TO world:EventTotal:
+            box = DominionLayout:EventBox(slot, world:Prophecy <> ?).
+            state = EventState(slot).
+            mBank:EventTableStamp(world:EventAt(slot)):DrawFastTo(mCanvas, box:X, box:Y).
+            CASE state:
+                WHEN "dear" THEN
+                DO:
+                    mWidgets:Dim(box:X + 4, box:Y + 14, 48, 28).
+                    mBank:SpriteStamp((IF HumanOwes() THEN DominionSprite:Owe ELSE DominionSprite:Padlock), ?):DrawFastTo(mCanvas, box:X + 58, box:Y + 17).
+                END.
+                WHEN "afford" THEN mWidgets:GlowRing(box:X, box:Y, box:Wide, box:High).
+                WHEN "hover" THEN mWidgets:Ring(box:X, box:Y, box:Wide, box:High, mWidgets:Hue(DominionTint:Hover), 1, FALSE).
+                WHEN "grey" THEN mWidgets:Dim(box:X, box:Y, box:Wide, box:High).
+            END CASE.
+        END.
+        IF world:EventTotal = 1 THEN
+        DO:
+            box = DominionLayout:EventBox(2, world:Prophecy <> ?).
+            mBank:DrawText(mCanvas, FALSE, "AN EVENT IS BOUGHT", box:X + 6, box:Y + 20, mWidgets:Hue(DominionTint:TextDim), 1).
+            mBank:DrawText(mCanvas, FALSE, "WITH A BUY. IT IS", box:X + 6, box:Y + 28, mWidgets:Hue(DominionTint:TextDim), 1).
+            mBank:DrawText(mCanvas, FALSE, "NOT A CARD.", box:X + 6, box:Y + 36, mWidgets:Hue(DominionTint:TextDim), 1).
+        END.
+    END METHOD.
+
     METHOD PRIVATE VOID DrawLog():
         VAR DominionLog gameLog = mGame:World:GameLog.
         VAR LOGICAL foretold = (mGame:World:Prophecy <> ?).
-        VAR INTEGER shown = MINIMUM(gameLog:Total, (IF foretold THEN 6 ELSE 8)).
-        VAR INTEGER top = DominionLayout:LogY() + (IF foretold THEN 40 ELSE 18).
+        VAR LOGICAL withEvents = (mGame:World:EventTotal > 0).
+        VAR LOGICAL titled = NOT (foretold OR withEvents).
+        VAR INTEGER pitch = (IF withEvents THEN 10 ELSE 12).
+        VAR INTEGER shown = MINIMUM(gameLog:Total, (IF foretold AND withEvents THEN 2 ELSE IF withEvents THEN 5 ELSE IF foretold THEN 6 ELSE 8)).
+        VAR INTEGER top = (IF foretold AND withEvents THEN 351 ELSE IF withEvents THEN 320 ELSE DominionLayout:LogY() + (IF foretold THEN 40 ELSE 18)).
         VAR INTEGER i.
         VAR INTEGER y.
         VAR INTEGER seat.
         VAR INTEGER colour.
         VAR CHARACTER logLine.
         VAR CHARACTER lineKind.
-        mWidgets:Panel(DominionLayout:LogX(), DominionLayout:LogY(), 224, 120, (IF foretold THEN "" ELSE "LOG"), 3).
+        mWidgets:Panel(DominionLayout:LogX(), DominionLayout:LogY(), 224, 120, (IF titled THEN "LOG" ELSE ""), 3).
         IF foretold THEN DrawProphecy().
+        IF withEvents THEN DrawEvents().
         DO i = 1 TO shown:
             logLine = gameLog:LineAt(shown - i + 1).
             lineKind = LogKind(logLine).
             seat = LogSeat(logLine).
-            y = top + 12 * (i - 1).
+            y = top + pitch * (i - 1).
             IF seat > 0 THEN
             DO:
                 mWidgets:Box(DominionLayout:LogX() + 6, y + 1, 5, 5, mWidgets:Hue(DominionTint:Ink)).
@@ -602,7 +651,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
             END CASE.
             mBank:DrawText(mCanvas, TRUE, CAPS(SUBSTRING(logLine, 1, 32)), DominionLayout:LogX() + 14, y, colour, 1).
         END.
-        mBank:SpriteStamp(DominionSprite:ArrowUp, ?):DrawFastTo(mCanvas, DominionLayout:LogX() + 213, DominionLayout:LogY() + (IF foretold THEN 109 ELSE 3)).
+        mBank:SpriteStamp(DominionSprite:ArrowUp, ?):DrawFastTo(mCanvas, DominionLayout:LogX() + 213, DominionLayout:LogY() + (IF titled THEN 3 ELSE 109)).
     END METHOD.
 
     /* ---------------------------------------------------------------- the viewed player's area: deck, discard pile and hand */
@@ -792,12 +841,20 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         VAR INTEGER x.
         VAR INTEGER y = DominionLayout:ZoomY().
         IF mUi:ZoomShows() AND mUi:HoverTarget = DominionTarget:Prophecy AND mGame:World:Prophecy <> ? THEN DrawProphecyZoom().
+        IF mUi:ZoomShows() AND mUi:HoverTarget = DominionTarget:Event AND mUi:HoverIndex >= 1 AND mUi:HoverIndex <= mGame:World:EventTotal THEN DrawEventZoom().
         IF card = ? THEN RETURN.
         x = DominionLayout:ZoomX().
         /* the shadow of a floating card: a chessboard of Desk Dark, 4 cells right and down */
         mCanvas:CheckerRect(x + 4, y + 4, 128, 176, mWidgets:Hue(DominionTint:DeskDark), 0).
         mBank:ZoomStamp(card):DrawFastTo(mCanvas, x, y).
         IF mUi:ZoomFading() THEN mCanvas:CheckerRect(x, y, 128, 176, mWidgets:Hue(DominionTint:DeskDark), 1).
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawEventZoom():
+        VAR DominionBox box = DominionLayout:ProphecyZoomBox().
+        mCanvas:CheckerRect(box:X + 4, box:Y + 4, box:Wide, box:High, mWidgets:Hue(DominionTint:DeskDark), 0).
+        mBank:EventZoomStamp(mGame:World:EventAt(mUi:HoverIndex)):DrawFastTo(mCanvas, box:X, box:Y).
+        IF mUi:ZoomFading() THEN mCanvas:CheckerRect(box:X, box:Y, box:Wide, box:High, mWidgets:Hue(DominionTint:DeskDark), 1).
     END METHOD.
 
     METHOD PRIVATE VOID DrawProphecyZoom():

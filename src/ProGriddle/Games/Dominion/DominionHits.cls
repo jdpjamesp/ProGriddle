@@ -222,6 +222,13 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
             END.
         END.
         piIndex = 0.
+        DO i = 1 TO world:EventTotal:
+            IF DominionLayout:EventBox(i, world:Prophecy <> ?):Holds(piX, piY) THEN
+            DO:
+                piIndex = i.
+                RETURN DominionTarget:Event.
+            END.
+        END.
         IF world:Prophecy <> ? THEN
             IF DominionLayout:ProphecyBox():Holds(piX, piY) THEN RETURN DominionTarget:Prophecy.
         IF Inside(piX, piY, DominionLayout:TrashX(), DominionLayout:TrashY(), 56, 80) THEN RETURN DominionTarget:Trash.

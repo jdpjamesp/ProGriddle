@@ -90,6 +90,20 @@ CLASS ProGriddle.Games.Dominion.StampBank FINAL:
         RETURN Found(stampTag).
     END METHOD.
 
+    /* An Event as a table size landscape card. */
+    METHOD PUBLIC PixelStamp EventTableStamp(INPUT poEvent AS EventKind):
+        VAR CHARACTER stampTag = "E|" + STRING(poEvent).
+        IF NOT Has(stampTag) THEN Keep(stampTag, LandscapeCard:EventTable(poEvent)).
+        RETURN Found(stampTag).
+    END METHOD.
+
+    /* The zoomed Event. */
+    METHOD PUBLIC PixelStamp EventZoomStamp(INPUT poEvent AS EventKind):
+        VAR CHARACTER stampTag = "EZ|" + STRING(poEvent).
+        IF NOT Has(stampTag) THEN Keep(stampTag, LandscapeCard:EventZoom(poEvent)).
+        RETURN Found(stampTag).
+    END METHOD.
+
     /* True when the zoom card of a card is already made. */
     METHOD PUBLIC LOGICAL HasZoom(INPUT piCard AS INTEGER):
         RETURN Has("Z|" + STRING(piCard)).

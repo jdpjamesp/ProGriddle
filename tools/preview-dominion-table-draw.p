@@ -224,6 +224,23 @@ DO ON ERROR UNDO, THROW:
                 ui:Picks = "3".
             END.
         END.
+        WHEN "events" OR WHEN "eventzoom" OR WHEN "oneevent" THEN DO:
+            ui:Choices:Opponents = 3.
+            ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).
+            ui:Choices:Apply(game, ui, "TeaHouse,RusticVillage,Poet,RiverShrine,MountainShrine,Kitsune,Ninja,Alley,Rice,Artist").
+            game:World:ActiveSeat = 1.
+            game:World:Phase = TurnPhase:Buying.
+            game:World:Buys = 1.
+            game:World:Coins = 3.
+            IF scenario <> "oneevent" THEN game:World:UseProphecy(ProphecyKind:GoodHarvest, 5).
+            game:World:AddEvent(EventKind:Kintsugi).
+            IF scenario <> "oneevent" THEN game:World:AddEvent(EventKind:Gather).
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Kitsune,Copper,Copper,Estate,Silver").
+            IF scenario = "eventzoom" THEN DO:
+                ui:Hover(DominionTarget:Event, 1).
+                ui:ZoomNow().
+            END.
+        END.
         WHEN "sickness" OR WHEN "sickness1" THEN DO:
             ui:Choices:Opponents = 3.
             ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).

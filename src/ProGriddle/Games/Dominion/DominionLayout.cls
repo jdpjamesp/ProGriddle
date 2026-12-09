@@ -160,6 +160,11 @@ CLASS ProGriddle.Games.Dominion.DominionLayout FINAL:
         RETURN NEW DominionBox(300, 236, 256, 136).
     END METHOD.
 
+    /* Where an Event (slot 1 or 2) is: under the Prophecy strip, or at the top of the panel when the game has no Prophecy. */
+    METHOD PUBLIC STATIC DominionBox EventBox(INPUT piSlot AS INTEGER, INPUT plProphecy AS LOGICAL):
+        RETURN NEW DominionBox(570 + 112 * (piSlot - 1), (IF plProphecy THEN 290 ELSE 256), 108, 60).
+    END METHOD.
+
     /* Where the piPlace'th card (1 up) of the discard pile question is, nine to a row in two rows. */
     METHOD PUBLIC STATIC DominionBox DiscardChoiceBox(INPUT piPlace AS INTEGER):
         RETURN NEW DominionBox(130 + 60 * ((piPlace - 1) MODULO 9), 108 + 90 * INTEGER(TRUNCATE((piPlace - 1) / 9, 0)), 56, 80).

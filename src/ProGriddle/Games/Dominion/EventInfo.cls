@@ -38,6 +38,23 @@ CLASS ProGriddle.Games.Dominion.EventInfo FINAL:
         RETURN 0.
     END METHOD.
 
+    /* What the Event does in two short lines (of at most 12 letters, separated by a vertical bar), for the table size card. */
+    METHOD PUBLIC STATIC CHARACTER Glance(INPUT poEvent AS EventKind):
+        CASE poEvent:
+            WHEN EventKind:Amass THEN RETURN "GAIN AN|ACTION".
+            WHEN EventKind:Asceticism THEN RETURN "PAY COINS TO|TRASH CARDS".
+            WHEN EventKind:Continue THEN RETURN "GAIN AND|PLAY ACTION".
+            WHEN EventKind:Credit THEN RETURN "GAIN ACTION|OR TREASURE".
+            WHEN EventKind:Foresight THEN RETURN "SET ASIDE|AN ACTION".
+            WHEN EventKind:Gather THEN RETURN "GAIN A 3, 4|AND A 5".
+            WHEN EventKind:Kintsugi THEN RETURN "TRASH, GAIN|DEARER".
+            WHEN EventKind:Practice THEN RETURN "PLAY ACTION|TWICE".
+            WHEN EventKind:ReceiveTribute THEN RETURN "GAIN THREE|ACTIONS".
+            WHEN EventKind:SeaTrade THEN RETURN "DRAW AND|TRASH".
+            OTHERWISE RETURN "".
+        END CASE.
+    END METHOD.
+
     METHOD PUBLIC STATIC CHARACTER RulesText(INPUT poEvent AS EventKind):
         CASE poEvent:
             WHEN EventKind:Amass THEN RETURN "If you have no Actions in play, gain an Action costing up to 5.".

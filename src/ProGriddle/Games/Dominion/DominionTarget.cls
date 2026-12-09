@@ -20,6 +20,7 @@ ENUM ProGriddle.Games.Dominion.DominionTarget:
                 VariantChip
                 Prophecy
                 DetailsTab
-                DiscardChoice.
+                DiscardChoice
+                Event.
 
 END ENUM.
