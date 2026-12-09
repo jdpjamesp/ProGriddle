@@ -76,6 +76,53 @@ CLASS ProGriddle.Games.Dominion.DominionInfoScreens FINAL:
         mWidgets:Button(box:X, box:Y, box:Wide, box:High, pcLabel, (IF over THEN "hover" ELSE "normal"), plPrimary, 1).
     END METHOD.
 
+    /* The Prophecy of the game (or, from the setup screen, of the chosen kingdom when it comes with one), as INTEGER(ProphecyKind:Name), or unknown. */
+    METHOD PUBLIC INTEGER DetailsProphecy():
+        IF mUi:ReturnMode <> DominionMode:Setup AND mGame:World:SupplyTotal >= 17 THEN RETURN mGame:World:Prophecy.
+        RETURN mUi:Choices:FixedProphecy().
+    END METHOD.
+
+    /* How many things the Events and Prophecy tab holds. */
+    METHOD PUBLIC INTEGER LandscapeTotal():
+        RETURN (IF DetailsProphecy() = ? THEN 0 ELSE 1).
+    END METHOD.
+
+    /* How many kingdom piles the cards page of this game (or of the chosen kingdom) shows. */
+    METHOD PUBLIC INTEGER KingdomCount():
+        IF mUi:ReturnMode <> DominionMode:Setup AND mGame:World:SupplyTotal >= 17 THEN RETURN mGame:World:KingdomTotal().
+        RETURN DominionRules:KingdomSize().
+    END METHOD.
+
+    /* The tabs of the Cards in Supply page of a Rising Sun game. */
+    METHOD PRIVATE VOID DrawDetailsTabs():
+        VAR INTEGER tab.
+        VAR DominionBox box.
+        DO tab = 1 TO 2:
+            box = DominionPages:DetailsTabBox(tab).
+            mWidgets:Chip(box:X, box:Y, box:Wide, box:High, (IF tab = 1 THEN SUBSTITUTE("KINGDOM (&1)", KingdomCount()) ELSE SUBSTITUTE("EVENTS AND PROPHECY (&1)", LandscapeTotal())), (IF mUi:DetailsTab = tab THEN "lit" ELSE "unlit")).
+        END.
+    END METHOD.
+
+    /* The Events and Prophecy tab: the Prophecy at the centre with its Sun tokens and a note on how it works. */
+    METHOD PRIVATE VOID DrawLandscapes():
+        VAR INTEGER prophecy = DetailsProphecy().
+        VAR INTEGER suns.
+        VAR INTEGER total.
+        IF prophecy = ? THEN
+        DO:
+            mBank:DrawTextCentred(mCanvas, TRUE, "THIS KINGDOM HAS NO EVENTS OR PROPHECY", 0, 800, 200, mWidgets:Hue(DominionTint:TextDim), 1).
+            RETURN.
+        END.
+        IF mUi:ReturnMode <> DominionMode:Setup AND mGame:World:SupplyTotal >= 17 THEN
+            ASSIGN suns = mGame:World:Suns total = MAXIMUM(DominionRules:SunsFor(mGame:World:PlayerCount), mGame:World:Suns).
+        ELSE
+            ASSIGN total = DominionRules:SunsFor(mUi:Choices:Opponents + 1) suns = total.
+        mCanvas:CheckerRect(276, 212, 256, 136, mWidgets:Hue(DominionTint:DeskDark), 0).
+        mBank:ProphecyStamp(ProphecyKind:GetEnum(prophecy), suns, total):DrawFastTo(mCanvas, 272, 208).
+        mBank:DrawTextCentred(mCanvas, TRUE, "THE PROPHECY SLEEPS UNTIL THE LAST SUN IS TAKEN (OMEN CARDS TAKE THEM), THEN IT IS IN FORCE", 0, 800, 360, mWidgets:Hue(DominionTint:TextDim), 1).
+        mBank:DrawTextCentred(mCanvas, TRUE, "FOR EVERYONE TO THE END OF THE GAME", 0, 800, 370, mWidgets:Hue(DominionTint:TextDim), 1).
+    END METHOD.
+
     METHOD PRIVATE VOID DrawDetails():
         VAR INTEGER place.
         VAR INTEGER card.
@@ -83,8 +130,13 @@ CLASS ProGriddle.Games.Dominion.DominionInfoScreens FINAL:
         VAR INTEGER y.
         VAR LOGICAL eleven = (NOT mUi:ShowBasics AND DetailsCard(11) <> ?).
         VAR INTEGER across = (IF eleven THEN 6 ELSE 5).
+        VAR LOGICAL tabbed = (mUi:Choices:Variant() = DominionVariant:RisingSun AND NOT mUi:ShowBasics).
         mBank:DrawTextCentred(mCanvas, TRUE, (IF mUi:ShowBasics THEN "THE BASIC CARDS" ELSE "CARDS IN SUPPLY"), 0, 800, 10, mWidgets:Hue(DominionTint:TextHi), 2).
-        mBank:DrawTextCentred(mCanvas, TRUE, (IF mUi:ShowBasics THEN "IN EVERY GAME" ELSE (IF mUi:ReturnMode <> DominionMode:Setup AND mGame:World:BoatCard <> ? THEN "THE LAST CARD HERE IS THE ONE THE RIVERBOAT PLAYS"
+        IF tabbed THEN DrawDetailsTabs().
+        IF tabbed AND mUi:DetailsTab = 2 THEN DrawLandscapes().
+        ELSE
+        DO:
+        IF NOT tabbed THEN mBank:DrawTextCentred(mCanvas, TRUE, (IF mUi:ShowBasics THEN "IN EVERY GAME" ELSE (IF mUi:ReturnMode <> DominionMode:Setup AND mGame:World:BoatCard <> ? THEN "THE LAST CARD HERE IS THE ONE THE RIVERBOAT PLAYS"
                 ELSE IF eleven THEN "THE ELEVEN KINGDOM CARDS OF THIS GAME" ELSE "THE TEN KINGDOM CARDS OF THIS GAME")), 0, 800, 28, mWidgets:Hue(DominionTint:TextDim), 1).
         DO place = 1 TO 12:
             card = DetailsCard(place).
@@ -93,6 +145,7 @@ CLASS ProGriddle.Games.Dominion.DominionInfoScreens FINAL:
             y = 40 + 188 * INTEGER(TRUNCATE((place - 1) / across, 0)).
             mCanvas:CheckerRect(x + 4, y + 4, 128, 176, mWidgets:Hue(DominionTint:DeskDark), 0).
             mBank:ZoomStamp(card):DrawFastTo(mCanvas, x, y).
+        END.
         END.
         DrawPageButton(DominionButton:Basics, (IF mUi:ShowBasics THEN "SHOW KINGDOM" ELSE "SHOW BASIC CARDS"), FALSE).
         DrawPageButton(DominionButton:Back, "BACK", TRUE).

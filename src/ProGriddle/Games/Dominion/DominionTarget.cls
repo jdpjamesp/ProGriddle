@@ -18,6 +18,7 @@ ENUM ProGriddle.Games.Dominion.DominionTarget:
                 KingdomChip
                 NameBox
                 VariantChip
-                Prophecy.
+                Prophecy
+                DetailsTab.
 
 END ENUM.

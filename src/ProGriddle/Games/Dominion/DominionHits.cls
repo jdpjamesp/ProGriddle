@@ -17,6 +17,10 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
             WHEN DominionMode:Setup THEN RETURN OnSetup(poUi, piX, piY, OUTPUT piIndex).
             WHEN DominionMode:End THEN RETURN OnEnd(poGame, piX, piY, OUTPUT piIndex).
             OTHERWISE DO:
+                IF poUi:Mode = DominionMode:Details AND poUi:Choices:Variant() = DominionVariant:RisingSun THEN
+                    DO piIndex = 1 TO 2:
+                        IF DominionPages:DetailsTabBox(piIndex):Holds(piX, piY) THEN RETURN DominionTarget:DetailsTab.
+                    END.
                 found = OnPage(poUi:Mode, DominionVariant:Classic, piX, piY, OUTPUT piIndex).
                 /* with no sound device there is no Sound button to press */
                 IF found = DominionTarget:Button AND piIndex = INTEGER(DominionButton:Sound) AND poUi:SoundOn = ? THEN RETURN DominionTarget:Nothing.

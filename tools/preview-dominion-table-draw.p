@@ -236,10 +236,16 @@ DO ON ERROR UNDO, THROW:
             Turn:Choose(game:World, "2").
             ui:Follow(game).
         END.
-        WHEN "lasting" OR WHEN "boat" OR WHEN "eastward" THEN DO:
+        WHEN "lasting" OR WHEN "boat" OR WHEN "eastward" OR WHEN "risingcards" OR WHEN "risingcards2" THEN DO:
             ui:Choices:Opponents = 3.
             ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).
-            IF scenario = "eastward" THEN DO:
+            IF scenario = "risingcards" OR scenario = "risingcards2" THEN DO:
+                ui:Choices:ChooseKingdom(DominionKingdom:HeadingEast, NEW SeededRandom(11)).
+                ui:Mode = DominionMode:Details.
+                ui:ReturnMode = DominionMode:Setup.
+                ui:DetailsTab = (IF scenario = "risingcards" THEN 1 ELSE 2).
+            END.
+            ELSE IF scenario = "eastward" THEN DO:
                 ui:Mode = DominionMode:Setup.
                 ui:Choices:ChooseKingdom(DominionKingdom:HeadingEast, NEW SeededRandom(11)).
             END.

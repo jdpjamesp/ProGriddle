@@ -90,6 +90,35 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
     END METHOD.
 
     @Test.
+    METHOD PUBLIC VOID TheCardsPageOfRisingSunHasTwoTabsThatSwitchAndAClassicOneHasNone():
+        VAR DominionInfoScreens info = NEW DominionInfoScreens(NEW PixelCanvas(NEW Grid(NEW ArrayStore(800, 480, "view,kind,back"))), NEW StampBank(), ?, mGame, mUi).
+        VAR INTEGER found.
+        Assert:IsTrue(DominionHits:TargetAt(mGame, mUi, 300, 29, OUTPUT found) <> DominionTarget:DetailsTab).
+        Click(DominionPages:VariantChip(2)).
+        Click(DominionPages:ButtonBox(DominionMode:Setup, DominionButton:Details, DominionVariant:RisingSun)).
+        Assert:IsTrue(mUi:Mode = DominionMode:Details).
+        Assert:Equals(1, mUi:DetailsTab).
+        Assert:IsTrue(DominionHits:TargetAt(mGame, mUi, 400, 29, OUTPUT found) = DominionTarget:DetailsTab).
+        Assert:Equals(2, found).
+        Click(DominionPages:DetailsTabBox(2)).
+        Assert:Equals(2, mUi:DetailsTab).
+        Click(DominionPages:DetailsTabBox(1)).
+        Assert:Equals(1, mUi:DetailsTab).
+        Assert:Equals(0, info:LandscapeTotal()).
+        Assert:Equals(10, info:KingdomCount()).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID HeadingEastShowsItsProphecyOnTheEventsAndProphecyTab():
+        VAR DominionInfoScreens info = NEW DominionInfoScreens(NEW PixelCanvas(NEW Grid(NEW ArrayStore(800, 480, "view,kind,back"))), NEW StampBank(), ?, mGame, mUi).
+        Click(DominionPages:VariantChip(2)).
+        Click(DominionPages:KingdomChip(1, DominionVariant:RisingSun)).
+        Click(DominionPages:ButtonBox(DominionMode:Setup, DominionButton:Details, DominionVariant:RisingSun)).
+        Assert:Equals(1, info:LandscapeTotal()).
+        Assert:Equals(INTEGER(ProphecyKind:Progress), info:DetailsProphecy()).
+    END METHOD.
+
+    @Test.
     METHOD PUBLIC VOID EachVariantRemembersItsOwnKingdom():
         Click(DominionPages:KingdomChip(2, mUi:Choices:Variant())).
         Click(DominionPages:VariantChip(2)).

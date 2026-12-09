@@ -133,7 +133,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
             CASE target:
                 WHEN DominionTarget:OpponentChip OR WHEN DominionTarget:LevelChip OR WHEN DominionTarget:PaceChip OR WHEN DominionTarget:KingdomChip
                 OR WHEN DominionTarget:AdaptChip OR WHEN DominionTarget:AnimationChip OR WHEN DominionTarget:NameBox OR WHEN DominionTarget:Plate
-                OR WHEN DominionTarget:VariantChip THEN mUi:Click().
+                OR WHEN DominionTarget:VariantChip OR WHEN DominionTarget:DetailsTab THEN mUi:Click().
             END CASE.
             CASE target:
                 WHEN DominionTarget:Button THEN Press(DominionButton:GetEnum(found)).
@@ -151,6 +151,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
                 WHEN DominionTarget:AdaptChip THEN mUi:Choices:Adaptive = NOT mUi:Choices:Adaptive.
                 WHEN DominionTarget:AnimationChip THEN mUi:Choices:Animation = DominionAnimation:GetEnum(found).
                 WHEN DominionTarget:NameBox THEN EditName().
+                WHEN DominionTarget:DetailsTab THEN mUi:DetailsTab = found.
             END CASE.
         END.
         mUi:Follow(mGame).
@@ -299,6 +300,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         mUi:Click().
         mUi:ReturnMode = mUi:Mode.
         mUi:ShowBasics = FALSE.
+        mUi:DetailsTab = 1.
         mUi:Mode = poPage.
     END METHOD.
 

@@ -83,6 +83,14 @@ CLASS ProGriddle.Games.Dominion.DominionUi FINAL:
             Version = Version + 1.
         END SET.
 
+    /* The tab of the details screen of a Rising Sun game that is showing: 1 the kingdom cards, 2 the Events and the Prophecy. */
+    DEFINE PUBLIC PROPERTY DetailsTab AS INTEGER NO-UNDO INITIAL 1
+        GET.
+        SET(INPUT piTab AS INTEGER):
+            DetailsTab = piTab.
+            Version = Version + 1.
+        END SET.
+
     /* What the pile viewer shows, whose it is, and its page from 1. */
     DEFINE PUBLIC PROPERTY Viewing AS DominionViewing NO-UNDO
         GET.

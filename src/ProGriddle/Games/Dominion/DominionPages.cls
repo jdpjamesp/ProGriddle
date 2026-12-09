@@ -81,6 +81,11 @@ CLASS ProGriddle.Games.Dominion.DominionPages FINAL:
         RETURN NEW DominionBox(414 + 92 * (piVariant - 1), 59, 88, 13).
     END METHOD.
 
+    /* The tab of the Cards in Supply page of a Rising Sun game (1 the kingdom cards, 2 the Events and the Prophecy), under the title. */
+    METHOD PUBLIC STATIC DominionBox DetailsTabBox(INPUT piTab AS INTEGER):
+        RETURN (IF piTab = 1 THEN NEW DominionBox(272, 24, 104, 12) ELSE NEW DominionBox(380, 24, 148, 12)).
+    END METHOD.
+
     /* The chip for a pace (1 to 4). */
     METHOD PUBLIC STATIC DominionBox PaceChip(INPUT piPace AS INTEGER):
         RETURN NEW DominionBox(160 + 84 * (piPace - 1), 362, 80, 20).
