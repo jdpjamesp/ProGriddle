@@ -240,6 +240,20 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
     END METHOD.
 
     @Test.
+    METHOD PUBLIC VOID TheTitleAndTheEndScreenDrawTheSealOfARisingSunGame():
+        Owing(2, 0).
+        mUi:Mode = DominionMode:Title.
+        Draws().
+        mWorld:UseProphecy(ProphecyKind:HarshWinter, 1).
+        mWorld:PlayerAt(1):Turns = 4.
+        mWorld:RemoveSun().
+        Assert:Equals(4, mWorld:SunRoseOn).
+        mWorld:GameOver = TRUE.
+        mUi:Follow(mGame).
+        Draws().
+    END METHOD.
+
+    @Test.
     METHOD PUBLIC VOID RusticVillageWantsTwoCardsOrNone():
         Playing("RusticVillage,Estate,Estate").
         Click(NEW DominionBox(DominionLayout:HandCardX(1, mWorld:PlayerAt(1):Hand:Total), DominionLayout:HandY(), 8, 8)).

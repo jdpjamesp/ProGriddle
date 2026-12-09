@@ -89,6 +89,11 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         GET.
         PRIVATE SET.
 
+    /* The turn (of the player whose turn it was) on which the last Sun was taken and the Prophecy came true, unknown while it sleeps. */
+    DEFINE PUBLIC PROPERTY SunRoseOn AS INTEGER NO-UNDO INITIAL ?
+        GET.
+        SET.
+
     /* The Sun tokens still on the Prophecy: it comes true when there are none. */
     DEFINE PUBLIC PROPERTY Suns AS INTEGER NO-UNDO
         GET.
@@ -350,6 +355,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
 
     METHOD PUBLIC VOID RemoveSun():
         IF Prophecy <> ? AND Suns > 0 THEN Suns = Suns - 1.
+        IF Prophecy <> ? AND Suns = 0 AND SunRoseOn = ? AND ActiveSeat >= 1 AND ActiveSeat <= PlayerCount THEN SunRoseOn = PlayerAt(ActiveSeat):Turns.
     END METHOD.
 
     /* What follows from any card gained. */

@@ -123,6 +123,19 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
                           DominionRow:GetEnum("Seat" + STRING(INTEGER(poFace) + 1))):DrawFastTo(mCanvas, piX + 1, piY + 1).
     END METHOD.
 
+    /* The RISING SUN seal, 32 x 32 times piScale: Omen 4 with a Paper keyline, the sun on its tile and the two words. */
+    METHOD PRIVATE VOID DrawSeal(INPUT piX AS INTEGER, INPUT piY AS INTEGER, INPUT piScale AS INTEGER):
+        VAR INTEGER s = piScale.
+        mWidgets:Box(piX, piY, 32 * s, 32 * s, mWidgets:Hue(DominionTint:Ink)).
+        mWidgets:Box(piX + s, piY + s, 30 * s, 30 * s, mWidgets:Shade(DominionRow:Omen, 4)).
+        mWidgets:Box(piX + 3 * s, piY + 3 * s, 26 * s, 26 * s, mWidgets:Hue(DominionTint:Paper)).
+        mWidgets:Box(piX + 4 * s, piY + 4 * s, 24 * s, 24 * s, mWidgets:Shade(DominionRow:Omen, 4)).
+        mWidgets:Box(piX + 16 * s - 5 * s, piY + 6 * s, 10 * s, 10 * s, mWidgets:Shade(DominionRow:Omen, 2)).
+        mBank:SpriteStamp(DominionSprite:IconSun, ?):DrawFastTo(mCanvas, piX + 16 * s - 3, piY + 11 * s - 3).
+        mBank:DrawTextCentred(mCanvas, FALSE, "RISING", piX, 32 * s, piY + 17 * s, mWidgets:Hue(DominionTint:Paper), s).
+        mBank:DrawTextCentred(mCanvas, FALSE, "SUN", piX, 32 * s, piY + 23 * s, mWidgets:Hue(DominionTint:Paper), s).
+    END METHOD.
+
     METHOD PRIVATE VOID DrawTitle():
         VAR CHARACTER heading = "DOMINION".
         VAR INTEGER wide = CardText:BigWidth(heading, 4).
@@ -146,6 +159,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         END.
         mBank:DrawText(mCanvas, TRUE, heading, x, 96, mWidgets:Shade(DominionRow:Treasure, 2), 4).
         DrawGlint(heading, x, 96).
+        IF mUi:Choices:Variant() = DominionVariant:RisingSun THEN DrawSeal(x + wide + 56, 76, 2).
         mBank:DrawTextCentred(mCanvas, TRUE, "BUILD A DECK, CLAIM THE LAND", 0, 800, 148, mWidgets:Hue(DominionTint:Text), 1).
         DO i = 0 TO 4:
             cardX = 244 + 64 * i.
@@ -291,6 +305,12 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         IF piRank = 1 THEN mBank:SpriteStamp(DominionSprite:Crown, DominionRow:Treasure):DrawFastTo(mCanvas, 143, piY + 3 - INTEGER(TRUNCATE(above / 10, 0))).
         mBank:DrawText(mCanvas, TRUE, CAPS(SUBSTRING(who:PlayerName, 1, 12)), 176, piY + 16, mWidgets:Hue(DominionTint:Text), 2).
         mBank:DrawText(mCanvas, TRUE, ENTRY(piRank, places), 176, piY + 40, mWidgets:Hue((IF piRank = 1 THEN DominionTint:TextHi ELSE DominionTint:TextDim)), 1).
+        /* Debt that was never paid: it does not change the score */
+        IF who:Debt > 0 THEN
+        DO:
+            mBank:SpriteStamp(DominionSprite:Debt9, ?):DrawFastTo(mCanvas, 252, piY + 38).
+            mBank:DrawText(mCanvas, TRUE, SUBSTITUTE("&1 UNPAID", who:Debt), 266, piY + 40, mWidgets:Hue(DominionTint:TextDim), 1).
+        END.
         counted[1] = who:OwnedCount(INTEGER(CardKind:Province)).
         counted[2] = who:OwnedCount(INTEGER(CardKind:Duchy)).
         counted[3] = who:OwnedCount(INTEGER(CardKind:Estate)).
@@ -312,7 +332,8 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         VAR CHARACTER heads = "PROVINCE,DUCHY,ESTATE,CURSE,OTHER".
         mWidgets:Panel(120, 40, 560, 400, "", 3).
         mBank:DrawTextCentred(mCanvas, TRUE, "THE GAME IS OVER", 120, 560, 52, mWidgets:Hue(DominionTint:TextHi), 2).
-        mBank:DrawTextCentred(mCanvas, TRUE, EndReason(), 120, 560, 74, mWidgets:Hue(DominionTint:TextDim), 1).
+        mBank:DrawTextCentred(mCanvas, TRUE, EndReason() + (IF world:Prophecy <> ? AND world:SunRoseOn <> ? THEN SUBSTITUTE(". THE SUN ROSE ON TURN &1", world:SunRoseOn) ELSE ""), 120, 560, 74, mWidgets:Hue(DominionTint:TextDim), 1).
+        IF mUi:Choices:Variant() = DominionVariant:RisingSun THEN DrawSeal(640, 48, 1).
         DO i = 0 TO 4:
             mBank:DrawTextCentred(mCanvas, FALSE, ENTRY(i + 1, heads), 324 + 48 * i, 48, 96, mWidgets:Hue(DominionTint:TextDim), 1).
         END.
@@ -327,6 +348,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
                 END.
             END.
         END.
+        IF world:Prophecy <> ? AND world:Suns = 0 THEN mBank:DrawTextCentred(mCanvas, TRUE, CAPS(ProphecyInfo:Title(ProphecyKind:GetEnum(world:Prophecy))) + " WAS IN FORCE", 120, 560, 391, mWidgets:Shade(DominionRow:Omen, 2), 1).
         mBank:DrawTextCentred(mCanvas, TRUE, mUi:Choices:RatingLine(world), 0, 800, 452, mWidgets:Hue(DominionTint:Text), 1).
         DrawConfetti().
         DrawPageButton(DominionButton:SeeDecks, "SEE DECKS", FALSE, 1).

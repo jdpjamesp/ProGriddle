@@ -49,6 +49,20 @@ CLASS ProGriddle.Games.Dominion.RisingOmenTests:
     END METHOD.
 
     @Test.
+    METHOD PUBLIC VOID TheTurnTheLastSunWasTakenIsKept():
+        mWorld:UseProphecy(ProphecyKind:GreatLeader, 2).
+        mWho:Turns = 7.
+        Assert:IsTrue(mWorld:SunRoseOn = ?).
+        mWorld:RemoveSun().
+        Assert:IsTrue(mWorld:SunRoseOn = ?).
+        mWorld:RemoveSun().
+        Assert:Equals(7, mWorld:SunRoseOn).
+        mWho:Turns = 9.
+        mWorld:RemoveSun().
+        Assert:Equals(7, mWorld:SunRoseOn).
+    END METHOD.
+
+    @Test.
     METHOD PUBLIC VOID AnOmenTakesASunAndTheLastOneWakesTheProphecy():
         mWorld:UseProphecy(ProphecyKind:GreatLeader, 2).
         Assert:IsFalse(mWorld:ProphecyActive(ProphecyKind:GreatLeader)).

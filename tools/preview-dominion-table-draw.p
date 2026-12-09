@@ -306,6 +306,24 @@ DO ON ERROR UNDO, THROW:
             game:World:GainCard(4, INTEGER(CardKind:Curse)).
             game:World:GameOver = TRUE.
         END.
+        WHEN "risingtitle" THEN DO:
+            ui:Choices:Opponents = 3.
+            ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).
+            ui:Mode = DominionMode:Title.
+        END.
+        WHEN "risingend" THEN DO:
+            ui:Choices:Opponents = 3.
+            ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).
+            ui:Choices:Apply(game, ui, "TeaHouse,RusticVillage,Poet,RiverShrine,MountainShrine,Kitsune,Ninja,Alley,Rice,Artist").
+            game:World:UseProphecy(ProphecyKind:HarshWinter, 1).
+            game:World:ActiveSeat = 2.
+            game:World:PlayerAt(2):Turns = 11.
+            game:World:RemoveSun().
+            game:World:PlayerAt(3):Debt = 3.
+            game:World:GainCard(2, INTEGER(CardKind:Province)).
+            game:World:GainCard(3, INTEGER(CardKind:Duchy)).
+            game:World:GameOver = TRUE.
+        END.
         WHEN "late" THEN DO:
             DO i = 1 TO 6:
                 game:World:GainCard(2, INTEGER(CardKind:Province)).
