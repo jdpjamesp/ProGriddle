@@ -196,7 +196,7 @@ CLASS ProGriddle.Games.Dominion.RisingDurationTests:
         VAR DominionUi ui = NEW DominionUi().
         ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(2)).
         Assert:Equals(3, ui:Choices:KingdomChips()).
-        ui:Choices:ChooseKingdom(ui:Choices:KingdomOfChip(3), NEW SeededRandom(2)).
+        ui:Choices:ChooseKingdom(ui:Choices:KingdomOfChip(1), NEW SeededRandom(2)).
         Assert:IsTrue(ui:Choices:Kingdom = DominionKingdom:HeadingEast).
         Assert:Equals(INTEGER(ProphecyKind:Progress), ui:Choices:FixedProphecy()).
         ui:Choices:Apply(game, ui, "").

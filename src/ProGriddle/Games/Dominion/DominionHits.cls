@@ -17,7 +17,7 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
             WHEN DominionMode:Setup THEN RETURN OnSetup(poUi, piX, piY, OUTPUT piIndex).
             WHEN DominionMode:End THEN RETURN OnEnd(poGame, piX, piY, OUTPUT piIndex).
             OTHERWISE DO:
-                found = OnPage(poUi:Mode, piX, piY, OUTPUT piIndex).
+                found = OnPage(poUi:Mode, DominionVariant:Classic, piX, piY, OUTPUT piIndex).
                 /* with no sound device there is no Sound button to press */
                 IF found = DominionTarget:Button AND piIndex = INTEGER(DominionButton:Sound) AND poUi:SoundOn = ? THEN RETURN DominionTarget:Nothing.
                 RETURN found.
@@ -43,11 +43,11 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
     END METHOD.
 
     /* One of the buttons of a screen of its own. */
-    METHOD PRIVATE STATIC DominionTarget OnPage(INPUT poMode AS DominionMode, INPUT piX AS INTEGER, INPUT piY AS INTEGER, OUTPUT piIndex AS INTEGER):
+    METHOD PRIVATE STATIC DominionTarget OnPage(INPUT poMode AS DominionMode, INPUT poVariant AS DominionVariant, INPUT piX AS INTEGER, INPUT piY AS INTEGER, OUTPUT piIndex AS INTEGER):
         VAR INTEGER i.
         VAR DominionBox box.
         DO i = INTEGER(DominionButton:Details) TO INTEGER(DominionButton:Sound):
-            box = DominionPages:ButtonBox(poMode, DominionButton:GetEnum(i)).
+            box = DominionPages:ButtonBox(poMode, DominionButton:GetEnum(i), poVariant).
             IF VALID-OBJECT(box) THEN
                 IF box:Holds(piX, piY) THEN
                 DO:
@@ -97,7 +97,7 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
             END.
         END.
         DO i = 1 TO poUi:Choices:KingdomChips():
-            IF DominionPages:KingdomChip(i):Holds(piX, piY) THEN
+            IF DominionPages:KingdomChip(i, poUi:Choices:Variant()):Holds(piX, piY) THEN
             DO:
                 piIndex = i.
                 RETURN DominionTarget:KingdomChip.
@@ -122,7 +122,7 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
                 RETURN DominionTarget:AnimationChip.
             END.
         END.
-        RETURN OnPage(DominionMode:Setup, piX, piY, OUTPUT piIndex).
+        RETURN OnPage(DominionMode:Setup, poUi:Choices:Variant(), piX, piY, OUTPUT piIndex).
     END METHOD.
 
     METHOD PRIVATE STATIC DominionTarget OnEnd(INPUT poGame AS DominionGame, INPUT piX AS INTEGER, INPUT piY AS INTEGER, OUTPUT piIndex AS INTEGER):
@@ -134,7 +134,7 @@ CLASS ProGriddle.Games.Dominion.DominionHits FINAL:
                 RETURN DominionTarget:Plate.
             END.
         END.
-        RETURN OnPage(DominionMode:End, piX, piY, OUTPUT piIndex).
+        RETURN OnPage(DominionMode:End, DominionVariant:Classic, piX, piY, OUTPUT piIndex).
     END METHOD.
 
     METHOD PRIVATE STATIC LOGICAL Inside(INPUT piX AS INTEGER, INPUT piY AS INTEGER, INPUT piLeft AS INTEGER, INPUT piTop AS INTEGER, INPUT piWide AS INTEGER, INPUT piHigh AS INTEGER):

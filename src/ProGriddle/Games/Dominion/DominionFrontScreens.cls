@@ -106,7 +106,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
     END METHOD.
 
     METHOD PRIVATE VOID DrawPageButton(INPUT poButton AS DominionButton, INPUT pcLabel AS CHARACTER, INPUT plPrimary AS LOGICAL, INPUT piScale AS INTEGER):
-        VAR DominionBox box = DominionPages:ButtonBox(mUi:Mode, poButton).
+        VAR DominionBox box = DominionPages:ButtonBox(mUi:Mode, poButton, mUi:Choices:Variant()).
         VAR LOGICAL over = (mUi:HoverTarget = DominionTarget:Button AND mUi:HoverIndex = INTEGER(poButton)).
         mWidgets:Button(box:X, box:Y, box:Wide, box:High, pcLabel, (IF over THEN "hover" ELSE "normal"), plPrimary, piScale).
     END METHOD.
@@ -172,7 +172,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
             WHEN DominionKingdom:FirstGame THEN RETURN "FIRST GAME".
             WHEN DominionKingdom:MarketDay THEN RETURN "MARKET DAY".
             WHEN DominionKingdom:HardTimes THEN RETURN "HARD TIMES".
-            WHEN DominionKingdom:RisingMixed THEN RETURN "MIXED".
+            WHEN DominionKingdom:RisingMixed THEN RETURN "RANDOM MIXED".
             WHEN DominionKingdom:HeadingEast THEN RETURN "HEADING EAST".
             OTHERWISE RETURN "RANDOM".
         END CASE.
@@ -198,10 +198,6 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         VAR INTEGER cardX.
         VAR INTEGER cardY.
         mBank:DrawTextCentred(mCanvas, TRUE, "NEW GAME", 0, 800, 12, mWidgets:Hue(DominionTint:TextHi), 2).
-        mBank:DrawText(mCanvas, TRUE, "VARIANT", 528, 18, mWidgets:Hue(DominionTint:TextDim), 1).
-        DO i = 1 TO 2:
-            DrawChip(DominionPages:VariantChip(i), ENTRY(i, "CLASSIC,RISING SUN"), INTEGER(choices:Variant()) = i).
-        END.
         mWidgets:Panel(16, 40, 372, 300, "PLAYERS", 3).
         mBank:DrawText(mCanvas, TRUE, "OPPONENTS", 28, 62, mWidgets:Hue(DominionTint:TextDim), 1).
         DO i = 1 TO 3:
@@ -227,16 +223,29 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
         DrawChip(DominionPages:AdaptChip(), "ADAPT TO ME", choices:Adaptive).
         mBank:DrawText(mCanvas, TRUE, SUBSTITUTE("YOUR RATING &1 OF 100, GAMES &2", choices:Rating:Level, choices:Rating:Games), 28, 329, mWidgets:Hue(DominionTint:TextDim), 1).
         mWidgets:Panel(400, 40, 384, 300, "THE KINGDOM", 3).
+        DO i = 1 TO 2:
+            DrawChip(DominionPages:VariantChip(i), ENTRY(i, "CLASSIC,RISING SUN"), INTEGER(choices:Variant()) = i).
+        END.
+        IF choices:Variant() = DominionVariant:RisingSun THEN mBank:DrawText(mCanvas, TRUE, "THE EASTERN CARDS", 602, 62, mWidgets:Hue(DominionTint:TextDim), 1).
         DO i = 1 TO choices:KingdomChips():
-            DrawChip(DominionPages:KingdomChip(i), KingdomWord(choices:KingdomOfChip(i)), choices:Kingdom = choices:KingdomOfChip(i)).
+            DrawChip(DominionPages:KingdomChip(i, choices:Variant()), KingdomWord(choices:KingdomOfChip(i)), choices:Kingdom = choices:KingdomOfChip(i)).
         END.
         DO i = 0 TO DominionRules:KingdomSize() - 1:
             cardX = 414 + 72 * (i MODULO 5).
-            cardY = 86 + 100 * INTEGER(TRUNCATE(i / 5, 0)).
+            cardY = 110 + 84 * INTEGER(TRUNCATE(i / 5, 0)).
             mWidgets:Shadow(cardX, cardY, 56, 80).
             mBank:TableStamp(choices:KingdomCard(i + 1)):DrawFastTo(mCanvas, cardX, cardY).
         END.
-        mBank:DrawTextCentred(mCanvas, TRUE, KingdomBlurb(choices:Kingdom), 400, 384, 282, mWidgets:Hue(DominionTint:TextDim), 1).
+        IF choices:Variant() = DominionVariant:RisingSun THEN
+        DO:
+            mBank:DrawText(mCanvas, TRUE, KingdomBlurb(choices:Kingdom), 152, 406, mWidgets:Hue(DominionTint:TextDim), 1).
+            IF choices:FixedProphecy() <> ? THEN
+            DO:
+                mWidgets:Shadow(638, 276, 108, 60).
+                mBank:ProphecyTableStamp(ProphecyKind:GetEnum(choices:FixedProphecy()), DominionRules:SunsFor(choices:Opponents + 1)):DrawFastTo(mCanvas, 638, 276).
+            END.
+        END.
+        ELSE mBank:DrawTextCentred(mCanvas, TRUE, KingdomBlurb(choices:Kingdom), 400, 384, 282, mWidgets:Hue(DominionTint:TextDim), 1).
         DrawPageButton(DominionButton:Details, "CARDS IN SUPPLY", FALSE, 1).
         IF choices:IsDrawn() THEN DrawPageButton(DominionButton:Shuffle, "SHUFFLE", FALSE, 1).
         mWidgets:Panel(16, 352, 768, 40, "", 3).

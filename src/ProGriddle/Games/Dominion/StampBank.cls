@@ -83,6 +83,13 @@ CLASS ProGriddle.Games.Dominion.StampBank FINAL:
         RETURN Found(stampTag).
     END METHOD.
 
+    /* The Prophecy as a table size landscape card (asleep with Suns left, or in force with none). */
+    METHOD PUBLIC PixelStamp ProphecyTableStamp(INPUT poProphecy AS ProphecyKind, INPUT piSuns AS INTEGER):
+        VAR CHARACTER stampTag = SUBSTITUTE("T|&1|&2", poProphecy, MINIMUM(piSuns, 1)).
+        IF NOT Has(stampTag) THEN Keep(stampTag, LandscapeCard:ProphecyTable(poProphecy, piSuns)).
+        RETURN Found(stampTag).
+    END METHOD.
+
     /* True when the zoom card of a card is already made. */
     METHOD PUBLIC LOGICAL HasZoom(INPUT piCard AS INTEGER):
         RETURN Has("Z|" + STRING(piCard)).

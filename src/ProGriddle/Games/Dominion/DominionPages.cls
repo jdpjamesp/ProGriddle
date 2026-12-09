@@ -8,14 +8,20 @@ BLOCK-LEVEL ON ERROR UNDO, THROW.
 CLASS ProGriddle.Games.Dominion.DominionPages FINAL:
 
     METHOD PUBLIC STATIC DominionBox ButtonBox(INPUT poMode AS DominionMode, INPUT poButton AS DominionButton):
+        RETURN ButtonBox(poMode, poButton, DominionVariant:Classic).
+    END METHOD.
+
+    /* The same, for the variant chosen on the setup screen: Rising Sun has its two landscape cards under the kingdom, so the Cards in Supply and
+       Shuffle buttons are on the bottom row beside Back. */
+    METHOD PUBLIC STATIC DominionBox ButtonBox(INPUT poMode AS DominionMode, INPUT poButton AS DominionButton, INPUT poVariant AS DominionVariant):
         VAR DominionBox found.
         CASE poMode:
             WHEN DominionMode:Setup THEN
                 CASE poButton:
                     WHEN DominionButton:Back THEN found = NEW DominionBox(16, 420, 120, 28).
                     WHEN DominionButton:StartGame THEN found = NEW DominionBox(584, 412, 200, 40).
-                    WHEN DominionButton:Details THEN found = NEW DominionBox(414, 306, 160, 24).
-                    WHEN DominionButton:Shuffle THEN found = NEW DominionBox(610, 306, 160, 24).
+                    WHEN DominionButton:Details THEN found = (IF poVariant = DominionVariant:RisingSun THEN NEW DominionBox(152, 420, 150, 28) ELSE NEW DominionBox(414, 306, 160, 24)).
+                    WHEN DominionButton:Shuffle THEN found = (IF poVariant = DominionVariant:RisingSun THEN NEW DominionBox(310, 420, 110, 28) ELSE NEW DominionBox(610, 306, 160, 24)).
                 END CASE.
             WHEN DominionMode:Details THEN
                 CASE poButton:
@@ -64,14 +70,15 @@ CLASS ProGriddle.Games.Dominion.DominionPages FINAL:
         RETURN NEW DominionBox(74 + 62 * (piLevel - 1), 84 + 62 * (piSeat - 1) + 30, 58, 18).
     END METHOD.
 
-    /* The chip for a set of kingdom cards of the chosen variant (1 onwards). */
-    METHOD PUBLIC STATIC DominionBox KingdomChip(INPUT piKingdom AS INTEGER):
-        RETURN NEW DominionBox(412 + 91 * (piKingdom - 1), 58, 87, 18).
+    /* The chip for a set of kingdom cards of a variant (1 onwards): the classic ones in a row, the Rising Sun ones three to a row in two rows. */
+    METHOD PUBLIC STATIC DominionBox KingdomChip(INPUT piKingdom AS INTEGER, INPUT poVariant AS DominionVariant):
+        IF poVariant = DominionVariant:RisingSun THEN RETURN NEW DominionBox(414 + 122 * ((piKingdom - 1) MODULO 3), 76 + 15 * INTEGER(TRUNCATE((piKingdom - 1) / 3, 0)), 118, 13).
+        RETURN NEW DominionBox(414 + 91 * (piKingdom - 1), 76, 87, 13).
     END METHOD.
 
-    /* The chip for a variant (1 classic, 2 Rising Sun). */
+    /* The chip for a variant (1 classic, 2 Rising Sun), at the top of the kingdom panel. */
     METHOD PUBLIC STATIC DominionBox VariantChip(INPUT piVariant AS INTEGER):
-        RETURN NEW DominionBox(592 + 98 * (piVariant - 1), 12, 94, 18).
+        RETURN NEW DominionBox(414 + 92 * (piVariant - 1), 59, 88, 13).
     END METHOD.
 
     /* The chip for a pace (1 to 4). */

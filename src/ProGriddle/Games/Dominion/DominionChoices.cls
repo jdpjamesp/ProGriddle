@@ -197,7 +197,13 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
     /* The kingdom of a chip (1 onwards) of the chosen variant. */
     METHOD PUBLIC DominionKingdom KingdomOfChip(INPUT piChip AS INTEGER):
         IF piChip < 1 OR piChip > KingdomChips() THEN UNDO, THROW NEW GridException("There is no kingdom chip " + STRING(piChip)).
-        RETURN DominionKingdom:GetEnum((IF Variant() = DominionVariant:RisingSun THEN INTEGER(DominionKingdom:RisingRandom) - 1 ELSE 0) + piChip).
+        IF Variant() = DominionVariant:RisingSun THEN
+            CASE piChip:
+                WHEN 1 THEN RETURN DominionKingdom:HeadingEast.
+                WHEN 2 THEN RETURN DominionKingdom:RisingRandom.
+                OTHERWISE RETURN DominionKingdom:RisingMixed.
+            END CASE.
+        RETURN DominionKingdom:GetEnum(piChip).
     END METHOD.
 
     /* True when the chosen kingdom is one drawn at random, so that it can be shuffled. */

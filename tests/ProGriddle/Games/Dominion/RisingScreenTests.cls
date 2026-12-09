@@ -76,14 +76,14 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
         VAR LOGICAL risingSeen.
         VAR INTEGER place.
         Click(DominionPages:VariantChip(2)).
-        Click(DominionPages:KingdomChip(2)).
+        Click(DominionPages:KingdomChip(3, mUi:Choices:Variant())).
         Assert:IsTrue(mUi:Choices:Kingdom = DominionKingdom:RisingMixed).
         DO tries = 1 TO 5:
             DO place = 1 TO 10:
                 IF CardInfo:SetOf(mUi:Choices:KingdomCard(place)) = CardSet:ClassicSet THEN classicSeen = TRUE.
                 ELSE risingSeen = TRUE.
             END.
-            Click(DominionPages:ButtonBox(DominionMode:Setup, DominionButton:Shuffle)).
+            Click(DominionPages:ButtonBox(DominionMode:Setup, DominionButton:Shuffle, DominionVariant:RisingSun)).
         END.
         Assert:IsTrue(classicSeen).
         Assert:IsTrue(risingSeen).
@@ -91,9 +91,9 @@ CLASS ProGriddle.Games.Dominion.RisingScreenTests:
 
     @Test.
     METHOD PUBLIC VOID EachVariantRemembersItsOwnKingdom():
-        Click(DominionPages:KingdomChip(2)).
+        Click(DominionPages:KingdomChip(2, mUi:Choices:Variant())).
         Click(DominionPages:VariantChip(2)).
-        Click(DominionPages:KingdomChip(2)).
+        Click(DominionPages:KingdomChip(3, mUi:Choices:Variant())).
         Click(DominionPages:VariantChip(1)).
         Assert:IsTrue(mUi:Choices:Kingdom = DominionKingdom:MarketDay).
         Click(DominionPages:VariantChip(2)).

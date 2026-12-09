@@ -88,6 +88,30 @@ CLASS ProGriddle.Games.Dominion.RisingTableTests:
     END METHOD.
 
     @Test.
+    METHOD PUBLIC VOID TheProphecyAtTableSizeIsALandscapeCardOf108By60():
+        VAR PixelBuffer waiting = LandscapeCard:ProphecyTable(ProphecyKind:Progress, 8).
+        VAR PixelBuffer inForce = LandscapeCard:ProphecyTable(ProphecyKind:Progress, 0).
+        Assert:Equals(108, waiting:Width).
+        Assert:Equals(60, waiting:Height).
+        Assert:Equals(108, inForce:Width).
+        Assert:Equals(60, inForce:Height).
+        Assert:IsTrue(mBank:ProphecyTableStamp(ProphecyKind:Progress, 8) = mBank:ProphecyTableStamp(ProphecyKind:Progress, 3)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TheSetupChipsAndButtonsMoveForRisingSun():
+        VAR DominionBox classicChip = DominionPages:KingdomChip(2, DominionVariant:Classic).
+        VAR DominionBox risingChip = DominionPages:KingdomChip(4, DominionVariant:RisingSun).
+        Assert:Equals(76, classicChip:Y).
+        Assert:Equals(414, risingChip:X).
+        Assert:Equals(91, risingChip:Y).
+        Assert:Equals(118, risingChip:Wide).
+        Assert:Equals(420, DominionPages:ButtonBox(DominionMode:Setup, DominionButton:Details, DominionVariant:RisingSun):Y).
+        Assert:Equals(306, DominionPages:ButtonBox(DominionMode:Setup, DominionButton:Details, DominionVariant:Classic):Y).
+        Assert:Equals(310, DominionPages:ButtonBox(DominionMode:Setup, DominionButton:Shuffle, DominionVariant:RisingSun):X).
+    END METHOD.
+
+    @Test.
     METHOD PUBLIC VOID AProphecyStampIsMadeOnceKeptAndTheSizeOfTheCard():
         VAR PixelStamp one = mBank:ProphecyStamp(ProphecyKind:Growth, 2, 5).
         VAR PixelStamp two = mBank:ProphecyStamp(ProphecyKind:Growth, 2, 5).

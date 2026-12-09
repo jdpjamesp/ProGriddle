@@ -68,9 +68,9 @@ CLASS ProGriddle.Games.Dominion.LaterScreenTests:
         VAR CHARACTER drawn.
         mUi:Mode = DominionMode:Setup.
         Assert:IsTrue(mUi:Choices:Kingdom = DominionKingdom:FirstGame).
-        Click(DominionPages:KingdomChip(3)).
+        Click(DominionPages:KingdomChip(3, mUi:Choices:Variant())).
         Assert:IsTrue(mUi:Choices:Kingdom = DominionKingdom:HardTimes).
-        Click(DominionPages:KingdomChip(4)).
+        Click(DominionPages:KingdomChip(4, mUi:Choices:Variant())).
         Assert:IsTrue(mUi:Choices:Kingdom = DominionKingdom:RandomTen).
         drawn = mUi:Choices:KingdomList().
         Click(DominionPages:ButtonBox(DominionMode:Setup, DominionButton:Shuffle)).

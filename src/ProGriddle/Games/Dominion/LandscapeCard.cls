@@ -42,6 +42,23 @@ CLASS ProGriddle.Games.Dominion.LandscapeCard FINAL:
         RETURN made.
     END METHOD.
 
+    /* The Prophecy at table size, 108 x 60: its picture on the left, on the right the Sun pip with SUNS and ASLEEP (or IN FORCE when no Sun is
+       left) and in the band the eye and PROPHECY. */
+    METHOD PUBLIC STATIC PixelBuffer ProphecyTable(INPUT poProphecy AS ProphecyKind, INPUT piSuns AS INTEGER):
+        VAR DominionRow frameRow = (IF piSuns = 0 THEN DominionRow:Omen ELSE DominionRow:Prophecy).
+        VAR PixelBuffer card = SpriteBuffer:Build(DominionSprite:FrameProphecyLandTable, frameRow).
+        VAR INTEGER ink = DominionLook:Colour(DominionTint:Ink).
+        VAR CHARACTER cardTitle = CAPS(ProphecyInfo:Title(poProphecy)).
+        SpriteBuffer:Put(card, DominionSprite:GetEnum("Pic" + STRING(poProphecy) + "Table"), ?, 4, 14).
+        CardText:SmallCentred(card, cardTitle, 3, 102, 6, ink, 1).
+        SpriteBuffer:Put(card, (IF piSuns = 0 THEN DominionSprite:Sun1 ELSE DominionSprite:Sun0), DominionRow:Omen, 57, 16).
+        CardText:Small(card, "SUNS", 70, 18, ink, 1).
+        CardText:SmallCentred(card, (IF piSuns = 0 THEN "IN FORCE" ELSE "ASLEEP"), 55, 50, 32, ink, 1).
+        SpriteBuffer:Put(card, DominionSprite:IconEye, ?, 6, 47).
+        CardText:Small(card, "PROPHECY", 22, 49, ink, 1).
+        RETURN card.
+    END METHOD.
+
     /* The zoomed Prophecy, with piSuns of piTotal Sun tokens still on it (none: it is in force). */
     METHOD PUBLIC STATIC PixelBuffer ProphecyZoom(INPUT poProphecy AS ProphecyKind, INPUT piSuns AS INTEGER, INPUT piTotal AS INTEGER):
         VAR DominionRow frameRow = (IF piSuns = 0 THEN DominionRow:Omen ELSE DominionRow:Prophecy).
