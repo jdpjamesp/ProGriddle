@@ -123,6 +123,78 @@ CLASS ProGriddle.Games.Dominion.EventScreenTests:
     END METHOD.
 
     @Test.
+    METHOD PUBLIC VOID ClickingAnAffordableEventBuysItAndAsksItsQuestion():
+        mGame:World:Phase = TurnPhase:Buying.
+        mGame:World:Buys = 1.
+        mGame:World:Coins = 3.
+        mClicks:PrimaryAction(600, 270).
+        Assert:Equals(0, mGame:World:Buys).
+        Assert:Equals(1, mGame:World:Coins).
+        Assert:IsTrue(mGame:World:EventBought).
+        Assert:IsTrue(VALID-OBJECT(mGame:World:Pending)).
+        Assert:IsTrue(DominionAsk:DialogOf(mGame) = DominionDialog:FromSupply).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID ClickingAnEventInTheActionPhaseIsRefused():
+        mGame:World:Phase = TurnPhase:Acting.
+        mGame:World:Buys = 1.
+        mGame:World:Coins = 5.
+        mClicks:PrimaryAction(600, 270).
+        Assert:Equals(1, mGame:World:Buys).
+        Assert:IsTrue(mUi:HintText BEGINS "END ACTIONS").
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID ClickingAnEventYouCannotPayForSaysWhatItCosts():
+        mGame:World:Phase = TurnPhase:Buying.
+        mGame:World:Buys = 1.
+        mGame:World:Coins = 1.
+        mClicks:PrimaryAction(600, 270).
+        Assert:Equals(1, mGame:World:Buys).
+        Assert:Equals("AMASS COSTS 2, YOU HAVE 1", mUi:HintText).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID ClickingAnEventWithDebtOrNoBuyIsRefused():
+        mGame:World:Phase = TurnPhase:Buying.
+        mGame:World:Buys = 0.
+        mGame:World:Coins = 5.
+        mClicks:PrimaryAction(600, 270).
+        Assert:Equals("YOU HAVE NO BUYS LEFT", mUi:HintText).
+        mGame:World:Buys = 1.
+        mGame:World:PlayerAt(1):Debt = 2.
+        mClicks:PrimaryAction(600, 270).
+        Assert:Equals("PAY OFF YOUR DEBT FIRST", mUi:HintText).
+        Assert:Equals(1, mGame:World:Buys).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID ContinueCannotBeBoughtTwiceInATurn():
+        mGame:World:Phase = TurnPhase:Buying.
+        mGame:World:Buys = 1.
+        mGame:World:Coins = 0.
+        mGame:World:ContinueUsed = TRUE.
+        mGame:World:PlayerAt(1):Debt = 0.
+        mClicks:PrimaryAction(700, 270).
+        Assert:Equals("CONTINUE IS USED ONCE A TURN", mUi:HintText).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TheButtonOfAnEventsHandQuestionSaysWhatItDoes():
+        mGame:World:Ask(ChoiceKind:PickFromHand, 1, INTEGER(CardKind:EventAsk), INTEGER(EventKind:Asceticism) * 10 + 1, 0, 2, 0, "x").
+        mUi:Picks = "1,2".
+        Assert:Equals("TRASH 2", DominionAsk:ConfirmLabel(mGame, mUi)).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID ThePracticeQuestionButtonNamesTheCardToPlayTwice():
+        mGame:World:Ask(ChoiceKind:PickFromHand, 1, INTEGER(CardKind:EventAsk), INTEGER(EventKind:Practice) * 10 + 1, 0, 1, 0, "x").
+        mUi:Picks = "".
+        Assert:Equals("PLAY IT TWICE", DominionAsk:ConfirmLabel(mGame, mUi)).
+    END METHOD.
+
+    @Test.
     METHOD PUBLIC VOID TheTableDrawsWithEventsAndTheirZoom():
         mGame:World:Phase = TurnPhase:Buying.
         mGame:World:UseProphecy(ProphecyKind:GreatLeader, 3).

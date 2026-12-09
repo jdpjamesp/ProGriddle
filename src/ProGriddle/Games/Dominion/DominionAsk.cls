@@ -134,6 +134,11 @@ CLASS ProGriddle.Games.Dominion.DominionAsk FINAL:
                     WHEN CardKind:ThroneRoom THEN RETURN (IF picked = 0 THEN "PLAY IT TWICE" ELSE PickedTitle(poGame, poUi) + " TWICE").
                     WHEN CardKind:Chapel OR WHEN CardKind:RiverShrine THEN RETURN SUBSTITUTE("TRASH &1", picked).
                     WHEN CardKind:Bureaucrat THEN RETURN "PUT ON YOUR DECK".
+                    WHEN CardKind:EventAsk THEN
+                    DO:
+                        IF TRUNCATE(asked:Stage / 10, 0) = INTEGER(EventKind:Practice) THEN RETURN (IF picked = 0 THEN "PLAY IT TWICE" ELSE PickedTitle(poGame, poUi) + " TWICE").
+                        RETURN SUBSTITUTE("TRASH &1", picked).
+                    END.
                     OTHERWISE RETURN SUBSTITUTE("DISCARD &1", picked).
                 END CASE.
             OTHERWISE RETURN "".

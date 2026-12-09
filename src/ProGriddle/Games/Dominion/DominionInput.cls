@@ -139,6 +139,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
                 WHEN DominionTarget:Button THEN Press(DominionButton:GetEnum(found)).
                 WHEN DominionTarget:HandCard THEN ClickHand(found).
                 WHEN DominionTarget:SupplyPile THEN ClickPile(found).
+                WHEN DominionTarget:Event THEN ClickEvent(found).
                 WHEN DominionTarget:Plate THEN ClickPlate(found).
                 WHEN DominionTarget:Trash THEN OpenViewer(DominionViewing:Trash, 1, mGame:World:TrashPile:Total).
                 WHEN DominionTarget:DiscardPile THEN OpenViewer(DominionViewing:Discard, mUi:ViewedSeat, mGame:World:PlayerAt(mUi:ViewedSeat):Discard:Total).
@@ -424,6 +425,29 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         ELSE IF world:PlayerAt(world:ActiveSeat):Debt > 0 THEN Refuse("PAY OFF YOUR DEBT FIRST").
         ELSE IF world:CostOf(piCard) > world:Coins THEN Refuse(SUBSTITUTE("&1 COSTS &2, YOU HAVE &3", panelName, world:CostOf(piCard), world:Coins)).
         ELSE Turn:Buy(world, piCard).
+    END METHOD.
+
+    /* A click on an Event of the table buys it, or says why it cannot be bought now. A question open for a card or another Event is answered first. */
+    METHOD PRIVATE VOID ClickEvent(INPUT piSlot AS INTEGER):
+        VAR DominionWorld world = mGame:World.
+        VAR EventKind happening = world:EventAt(piSlot).
+        VAR CHARACTER reason.
+        VAR CHARACTER eventName.
+        IF happening = ? THEN RETURN.
+        eventName = CAPS(EventInfo:Title(happening)).
+        IF VALID-OBJECT(world:Pending) AND mGame:IsHuman(world:Pending:Seat) THEN
+        DO:
+            Refuse("ANSWER THE QUESTION FIRST").
+            RETURN.
+        END.
+        reason = NotYourMove().
+        IF LENGTH(reason) > 0 THEN Refuse(reason).
+        ELSE IF world:Phase = TurnPhase:Acting THEN Refuse("END ACTIONS BEFORE YOU BUY").
+        ELSE IF world:Buys < 1 THEN Refuse("YOU HAVE NO BUYS LEFT").
+        ELSE IF world:PlayerAt(world:ActiveSeat):Debt > 0 THEN Refuse("PAY OFF YOUR DEBT FIRST").
+        ELSE IF happening = EventKind:Continue AND world:ContinueUsed THEN Refuse("CONTINUE IS USED ONCE A TURN").
+        ELSE IF EventInfo:Cost(happening) > world:Coins THEN Refuse(SUBSTITUTE("&1 COSTS &2, YOU HAVE &3", eventName, EventInfo:Cost(happening), world:Coins)).
+        ELSE Turn:BuyEvent(world, happening).
     END METHOD.
 
     METHOD PRIVATE VOID Answer(INPUT pcPicks AS CHARACTER):
