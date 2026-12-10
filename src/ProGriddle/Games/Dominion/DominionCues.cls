@@ -2,6 +2,8 @@
    screen state, and the end of the game. A sound is queued for a time on the game's clock, so that the cards of a new hand and the coins of
    several treasures are heard one after another, as they are seen to move. With the animations short the gaps are halved.
 
+   A Rising Sun game is heard from its own set of sounds: the numbers returned are the cue plus DominionSounds:RisingOffset.
+
    Of the other players' doings the quiet ones are left out: only the human's draws, shuffles (and those of the seat on show) and turns are
    heard. Variations of a sound are taken in turn. Every cue is a group of its own, since the queue has already thinned out what comes at once. */
 USING Progress.Lang.*.
@@ -109,6 +111,7 @@ CLASS ProGriddle.Games.Dominion.DominionCues FINAL IMPLEMENTS ICueSource:
                         END.
                     END.
                     ELSE IF CardInfo:IsAttack(card) THEN Queue(DominionCue:Attack, poGame:ClockMs).
+                    ELSE IF CardInfo:IsShadow(card) THEN Queue(DominionCue:ShadowPlay, poGame:ClockMs).
                     ELSE
                     DO:
                         Queue(DominionCue:GetEnum(INTEGER(DominionCue:CardPlayA) + mPlays MODULO 3), poGame:ClockMs).
@@ -133,6 +136,14 @@ CLASS ProGriddle.Games.Dominion.DominionCues FINAL IMPLEMENTS ICueSource:
                     dealFrom = poGame:ClockMs + Gap(160).
                 END.
                 WHEN DominionDeed:Blocked THEN Queue(DominionCue:Blocked, poGame:ClockMs).
+                /* the last Sun is heard as the Prophecy waking, not as a Sun */
+                WHEN DominionDeed:SunTaken THEN
+                    IF events:PlaceOf(number) > 0 THEN Queue(DominionCue:SunTaken, poGame:ClockMs + Gap(120)).
+                WHEN DominionDeed:ProphecyWoke THEN Queue(DominionCue:ProphecyWakes, poGame:ClockMs + Gap(120)).
+                WHEN DominionDeed:DebtTaken THEN Queue(DominionCue:DebtTaken, poGame:ClockMs + Gap(160)).
+                WHEN DominionDeed:DebtPaid THEN Queue(DominionCue:DebtPaid, poGame:ClockMs).
+                WHEN DominionDeed:EventBought THEN Queue(DominionCue:EventBought, poGame:ClockMs).
+                WHEN DominionDeed:KingdomSwept THEN Queue(DominionCue:DivineWind, poGame:ClockMs + Gap(900)).
             END CASE.
         END.
         mSeen = events:Latest.
@@ -156,15 +167,17 @@ CLASS ProGriddle.Games.Dominion.DominionCues FINAL IMPLEMENTS ICueSource:
     METHOD PRIVATE VOID Queue(INPUT poCue AS DominionCue, INPUT piDueMs AS INTEGER):
         VAR INTEGER place.
         VAR INTEGER vacant.
+        VAR INTEGER number = INTEGER(poCue).
+        IF mUi:Choices:Variant() = DominionVariant:RisingSun OR number > INTEGER(DominionCue:Lose) THEN number = number + DominionSounds:RisingOffset().
         DO place = 1 TO {&WAITING}:
             IF mCue[place] = 0 THEN
             DO:
                 IF vacant = 0 THEN vacant = place.
             END.
-            ELSE IF mCue[place] = INTEGER(poCue) AND ABSOLUTE(mDue[place] - piDueMs) < 40 THEN RETURN.
+            ELSE IF mCue[place] = number AND ABSOLUTE(mDue[place] - piDueMs) < 40 THEN RETURN.
         END.
         IF vacant = 0 THEN RETURN.
-        mCue[vacant] = INTEGER(poCue).
+        mCue[vacant] = number.
         mDue[vacant] = piDueMs.
     END METHOD.
 

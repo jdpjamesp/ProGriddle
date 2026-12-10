@@ -190,6 +190,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         IF paid < 1 THEN RETURN 0.
         who:Debt = who:Debt - paid.
         poWorld:Coins = poWorld:Coins - paid.
+        poWorld:Events:Add(DominionDeed:DebtPaid, poWorld:ActiveSeat, 0, paid).
         poWorld:Say(who:PlayerName + " pays off " + STRING(paid) + " Debt").
         RETURN paid.
     END METHOD.
@@ -216,6 +217,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         poWorld:SpendBuy().
         poWorld:Coins = poWorld:Coins - poWorld:CostOf(piCard).
         who:Debt = who:Debt + poWorld:DebtOf(piCard).
+        IF poWorld:DebtOf(piCard) > 0 THEN poWorld:Events:Add(DominionDeed:DebtTaken, poWorld:ActiveSeat, piCard, poWorld:DebtOf(piCard)).
         poWorld:Say(who:PlayerName + " buys " + CardInfo:Title(piCard)).
         Settle(poWorld).
     END METHOD.
@@ -235,6 +237,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         poWorld:Coins = poWorld:Coins - EventInfo:Cost(poEvent).
         who:Debt = who:Debt + EventInfo:Debt(poEvent).
         poWorld:EventBought = TRUE.
+        poWorld:Events:Add(DominionDeed:EventBought, poWorld:ActiveSeat, INTEGER(poEvent), 0).
         poWorld:Say(who:PlayerName + " buys the Event " + EventInfo:Title(poEvent)).
         EventEffect:Perform(poWorld, poEvent).
         Settle(poWorld).

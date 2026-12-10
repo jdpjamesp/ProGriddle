@@ -11,10 +11,16 @@ CLASS ProGriddle.Games.Dominion.Prophecies FINAL:
     METHOD PUBLIC STATIC VOID TakeSun(INPUT poWorld AS DominionWorld):
         IF poWorld:Prophecy = ? OR poWorld:Suns < 1 THEN RETURN.
         poWorld:RemoveSun().
+        poWorld:Events:Add(DominionDeed:SunTaken, poWorld:ActiveSeat, 0, poWorld:Suns).
         IF poWorld:Suns > 0 THEN RETURN.
+        poWorld:Events:Add(DominionDeed:ProphecyWoke, poWorld:ActiveSeat, 0, 0).
         poWorld:Say("Prophecy: " + ProphecyInfo:Title(ProphecyKind:GetEnum(poWorld:Prophecy))).
         IF poWorld:ProphecyActive(ProphecyKind:KindEmperor) THEN KindEmperorEffect:Offer(poWorld).
-        IF poWorld:ProphecyActive(ProphecyKind:DivineWind) THEN DominionSetup:NewKingdom(poWorld).
+        IF poWorld:ProphecyActive(ProphecyKind:DivineWind) THEN
+        DO:
+            DominionSetup:NewKingdom(poWorld).
+            poWorld:Events:Add(DominionDeed:KingdomSwept, poWorld:ActiveSeat, 0, 0).
+        END.
     END METHOD.
 
     METHOD PUBLIC STATIC VOID TurnBegins(INPUT poWorld AS DominionWorld):

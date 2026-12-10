@@ -31,13 +31,20 @@ CLASS ProGriddle.Games.Dominion.DominionSoundTests:
         IF VALID-OBJECT(mGame) THEN mGame:Dispose().
     END METHOD.
 
-    /* The names of the cues of one poll. */
+    /* The names of the cues of one poll, with "Rising." before one from Rising Sun's set. */
     METHOD PRIVATE CHARACTER Heard():
         VAR CHARACTER numbers = mCues:Poll(mGame).
         VAR CHARACTER names.
         VAR INTEGER i.
+        VAR INTEGER number.
+        VAR CHARACTER prefix.
         DO i = 1 TO NUM-ENTRIES(numbers):
-            names = names + (IF i = 1 THEN "" ELSE ",") + STRING(DominionCue:GetEnum(INTEGER(ENTRY(i, numbers)))).
+            number = INTEGER(ENTRY(i, numbers)).
+            prefix = "".
+            IF number > DominionSounds:RisingOffset() THEN
+                ASSIGN prefix = "Rising."
+                       number = number - DominionSounds:RisingOffset().
+            names = names + (IF i = 1 THEN "" ELSE ",") + prefix + STRING(DominionCue:GetEnum(number)).
         END.
         RETURN names.
     END METHOD.
@@ -64,12 +71,67 @@ CLASS ProGriddle.Games.Dominion.DominionSoundTests:
     METHOD PUBLIC VOID EveryCueHasASoundAndTheBankFills():
         VAR SoundBank bank = NEW SoundBank().
         DominionSounds:Fill(bank).
-        Assert:Equals(INTEGER(DominionCue:Lose), bank:Count).
+        /* the classic set, then Rising Sun's, which has the moments of its own as well */
+        Assert:Equals(INTEGER(DominionCue:Lose) + INTEGER(DominionCue:ShadowPlay), bank:Count).
         Assert:Equals(44100, bank:SampleRate).
         Assert:Equals(16, bank:SampleBits).
         FINALLY:
             bank:Dispose().
         END FINALLY.
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID RisingSunIsHeardFromItsOwnSet():
+        mUi:Choices:ChooseVariant(DominionVariant:RisingSun, NEW ScriptedRandom("0")).
+        Happened(DominionDeed:Played, 1, CardKind:Smithy).
+        Assert:Equals("Rising.CardPlayA", HearAll()).
+        Happened(DominionDeed:Played, 1, CardKind:Ninja).
+        Assert:Equals("Rising.Attack", HearAll()).
+        Happened(DominionDeed:Played, 1, CardKind:Fishmonger).
+        Assert:Equals("Rising.ShadowPlay", HearAll()).
+        mUi:Click().
+        Assert:Equals("Rising.Click", Heard()).
+    END METHOD.
+
+    /* The Sun, the Prophecy, Debt, Events and the Divine Wind. The last Sun is only heard as the Prophecy waking. */
+    @Test.
+    METHOD PUBLIC VOID TheMomentsOfRisingSunAreHeard():
+        mGame:World:Events:Add(DominionDeed:SunTaken, 1, 0, 3).
+        Assert:Equals("Rising.SunTaken", HearAll()).
+        mGame:World:Events:Add(DominionDeed:SunTaken, 1, 0, 0).
+        mGame:World:Events:Add(DominionDeed:ProphecyWoke, 1, 0, 0).
+        Assert:Equals("Rising.ProphecyWakes", HearAll()).
+        mGame:World:Events:Add(DominionDeed:KingdomSwept, 1, 0, 0).
+        Assert:Equals("Rising.DivineWind", HearAll()).
+        mGame:World:Events:Add(DominionDeed:EventBought, 1, 0, 0).
+        mGame:World:Events:Add(DominionDeed:DebtTaken, 1, 0, 4).
+        Assert:Equals("Rising.EventBought,Rising.DebtTaken", HearAll()).
+        mGame:World:Events:Add(DominionDeed:DebtPaid, 1, 0, 4).
+        Assert:Equals("Rising.DebtPaid", HearAll()).
+    END METHOD.
+
+    @Test.
+    METHOD PUBLIC VOID TheRulesRecordSunsAndDebt():
+        VAR DominionWorld world = mGame:World.
+        VAR DominionEvents events = world:Events.
+        VAR INTEGER before.
+        world:UseProphecy(ProphecyKind:DivineWind, 2).
+        before = events:Latest.
+        Prophecies:TakeSun(world).
+        Assert:IsTrue(events:DeedOf(before + 1) = DominionDeed:SunTaken).
+        Assert:Equals(1, events:PlaceOf(before + 1)).
+        before = events:Latest.
+        Prophecies:TakeSun(world).
+        Assert:IsTrue(events:DeedOf(before + 2) = DominionDeed:ProphecyWoke).
+        Assert:IsTrue(events:DeedOf(events:Latest) = DominionDeed:KingdomSwept).
+        before = events:Latest.
+        world:TakeDebt(1, 3).
+        Assert:IsTrue(events:DeedOf(before + 1) = DominionDeed:DebtTaken).
+        world:Coins = 2.
+        before = events:Latest.
+        Turn:PayDebt(world).
+        Assert:IsTrue(events:DeedOf(before + 1) = DominionDeed:DebtPaid).
+        Assert:Equals(2, events:PlaceOf(before + 1)).
     END METHOD.
 
     @Test.

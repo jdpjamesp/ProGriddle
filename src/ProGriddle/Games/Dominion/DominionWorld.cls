@@ -379,6 +379,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         VAR DominionPlayer who = PlayerAt(piSeat).
         IF piDebt < 1 THEN RETURN.
         who:Debt = who:Debt + piDebt.
+        Events:Add(DominionDeed:DebtTaken, piSeat, 0, piDebt).
         Say(who:PlayerName + " takes " + STRING(piDebt) + " Debt").
     END METHOD.
 
