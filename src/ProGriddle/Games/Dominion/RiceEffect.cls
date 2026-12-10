@@ -17,6 +17,7 @@ CLASS ProGriddle.Games.Dominion.RiceEffect FINAL IMPLEMENTS ICardEffect:
             DO j = 1 TO NUM-ENTRIES(types):
                 IF LOOKUP(ENTRY(j, types), found) = 0 THEN found = found + (IF LENGTH(found) = 0 THEN "" ELSE ",") + ENTRY(j, types).
             END.
+            IF poWorld:IsAction(played:CardAt(i)) AND LOOKUP("Action", found) = 0 THEN found = found + (IF LENGTH(found) = 0 THEN "" ELSE ",") + "Action".
         END.
         poWorld:Buys = poWorld:Buys + 1.
         poWorld:Coins = poWorld:Coins + (IF LENGTH(found) = 0 THEN 0 ELSE NUM-ENTRIES(found)).

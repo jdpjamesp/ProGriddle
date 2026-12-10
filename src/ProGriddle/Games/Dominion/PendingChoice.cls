@@ -90,9 +90,15 @@ CLASS ProGriddle.Games.Dominion.PendingChoice FINAL:
         GET.
         SET.
 
+    /* True under Enlightenment, when a question for an Action may be answered with a Treasure. */
+    DEFINE PUBLIC PROPERTY TreasuresAreActions AS LOGICAL NO-UNDO
+        GET.
+        SET.
+
     /* True when the filter lets the card be picked. */
     METHOD PUBLIC LOGICAL Allows(INPUT piCard AS INTEGER):
         IF LENGTH(Excluded) > 0 AND LOOKUP(STRING(piCard), Excluded) > 0 THEN RETURN FALSE.
+        IF TreasuresAreActions AND CardInfo:IsTreasure(piCard) AND (Filter = CardFilter:ActionCards OR Filter = CardFilter:PeacefulActions) THEN RETURN TRUE.
         RETURN CardInfo:Matches(piCard, Filter).
     END METHOD.
 

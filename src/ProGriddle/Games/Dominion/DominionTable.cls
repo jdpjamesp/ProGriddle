@@ -97,9 +97,24 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
             pileY = DominionLayout:PileY(world, card).
             DrawPile(card, pileX, pileY, world:PileCount(card), PileState(card)).
             IF card = INTEGER(CardKind:Riverboat) AND world:BoatCard <> ? THEN DrawBoatSlip(pileX, pileY, world:BoatCard).
+            IF world:PileDebt(card) > 0 THEN DrawPileDebt(pileX, pileY, world:PileDebt(card)).
+            ELSE IF world:ProphecyActive(ProphecyKind:FlourishingTrade) AND CardInfo:Cost(card) > 0 THEN DrawCheaper(pileX, pileY).
             IF CardInfo:IsKingdomCard(card) AND world:KingdomPlaceOf(card) = 11 THEN
                 mBank:DrawText(mCanvas, FALSE, "PROPHECY", pileX + 12, pileY - 7, mWidgets:Shade(DominionRow:Prophecy, 2), 1).
         END.
+    END METHOD.
+
+    /* The Debt lying on a pile (Harsh Winter), at the top left of its picture. */
+    METHOD PRIVATE VOID DrawPileDebt(INPUT piX AS INTEGER, INPUT piY AS INTEGER, INPUT piDebt AS INTEGER):
+        mBank:SpriteStamp(DominionSprite:Debt13, ?):DrawFastTo(mCanvas, piX + 2, piY + 12).
+        mBank:DrawText(mCanvas, FALSE, STRING(piDebt), piX + 7, piY + 16, mWidgets:Hue(DominionTint:DebtText), 1).
+    END METHOD.
+
+    /* Under Flourishing Trade the price printed on a card is one too high: a small tag says so. */
+    METHOD PRIVATE VOID DrawCheaper(INPUT piX AS INTEGER, INPUT piY AS INTEGER):
+        mWidgets:Box(piX + 2, piY + 12, 13, 9, mWidgets:Hue(DominionTint:Ink)).
+        mWidgets:Box(piX + 3, piY + 13, 11, 7, mWidgets:Hue(DominionTint:Paper)).
+        mBank:DrawText(mCanvas, FALSE, "-1", piX + 5, piY + 14, mWidgets:Hue(DominionTint:Ink), 1).
     END METHOD.
 
     /* The card the Riverboat plays: a paper slip tied across its pile. */
@@ -457,7 +472,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         IF world:Phase = TurnPhase:Acting THEN RETURN "PLAY AN ACTION CARD, OR END ACTIONS".
         IF world:PlayerAt(world:ActiveSeat):Debt > 0 THEN
             RETURN SUBSTITUTE("YOU OWE &1: PAY YOUR DEBT BEFORE YOU BUY", world:PlayerAt(world:ActiveSeat):Debt).
-        RETURN (IF world:Buys > 0 THEN "YOU MAY BUY CARDS" ELSE "YOU HAVE NO BUYS LEFT, END YOUR TURN").
+        RETURN (IF world:BuysLeft() > 0 THEN "YOU MAY BUY CARDS" ELSE "YOU HAVE NO BUYS LEFT, END YOUR TURN").
     END METHOD.
 
     METHOD PRIVATE INTEGER HintColour():
@@ -716,7 +731,7 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         DO:
             IF world:Phase = TurnPhase:Acting THEN
             DO:
-                IF world:Actions > 0 AND CardInfo:IsAction(card) THEN RETURN "playable".
+                IF world:Actions > 0 AND world:IsAction(card) THEN RETURN "playable".
                 RETURN "unplayable".
             END.
             IF CardInfo:IsTreasure(card) THEN RETURN "playable".

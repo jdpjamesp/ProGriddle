@@ -16,7 +16,7 @@ CLASS ProGriddle.Games.Dominion.MountainShrineEffect FINAL IMPLEMENTS ICardEffec
     METHOD PRIVATE VOID Reward(INPUT poWorld AS DominionWorld):
         VAR INTEGER i.
         DO i = 1 TO poWorld:TrashPile:Total:
-            IF CardInfo:IsAction(poWorld:TrashPile:CardAt(i)) THEN
+            IF poWorld:IsAction(poWorld:TrashPile:CardAt(i)) THEN
             DO:
                 poWorld:DrawCards(poWorld:ActiveSeat, 2).
                 RETURN.

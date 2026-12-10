@@ -171,7 +171,7 @@ CLASS ProGriddle.Games.Dominion.DominionGame FINAL IMPLEMENTS IRealTimeGame, IAn
                 ELSE IF World:Coins > 0 AND World:PlayerAt(World:ActiveSeat):Debt > 0 THEN Turn:PayDebt(World).
                 ELSE
                 DO:
-                    pick = (IF World:Buys < 1 OR World:PlayerAt(World:ActiveSeat):Debt > 0 THEN ? ELSE brain:ChooseBuy(World)).
+                    pick = (IF World:BuysLeft() < 1 OR World:PlayerAt(World:ActiveSeat):Debt > 0 THEN ? ELSE brain:ChooseBuy(World)).
                     IF pick = ? THEN Turn:EndTurn(World).
                     ELSE Turn:Buy(World, pick).
                 END.

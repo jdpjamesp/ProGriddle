@@ -16,7 +16,7 @@ CLASS ProGriddle.Games.Dominion.EventEffect FINAL IMPLEMENTS ICardEffect:
         IF NOT poWorld:HasEvent(poEvent) THEN RETURN FALSE.
         IF poWorld:PlayerAt(poWorld:ActiveSeat):Debt > 0 THEN RETURN FALSE.
         IF poEvent = EventKind:Continue AND poWorld:ContinueUsed THEN RETURN FALSE.
-        RETURN poWorld:Buys > 0 AND EventInfo:Cost(poEvent) <= poWorld:Coins.
+        RETURN poWorld:BuysLeft() > 0 AND EventInfo:Cost(poEvent) <= poWorld:Coins.
     END METHOD.
 
     /* Does what the Event says, for the active player. */
@@ -68,7 +68,7 @@ CLASS ProGriddle.Games.Dominion.EventEffect FINAL IMPLEMENTS ICardEffect:
                 revealed = NEW CardZone().
                 DO WHILE found = 0 AND poWorld:RefillDeck(seat):
                     card = who:Deck:TakeTop().
-                    IF CardInfo:IsAction(card) THEN
+                    IF poWorld:IsAction(card) THEN
                     DO:
                         who:Foreseen:AddCard(card).
                         poWorld:Say(who:PlayerName + " sets aside " + CardInfo:Title(card)).
@@ -199,7 +199,7 @@ CLASS ProGriddle.Games.Dominion.EventEffect FINAL IMPLEMENTS ICardEffect:
         VAR INTEGER i.
         VAR INTEGER found = 0.
         DO i = 1 TO played:Total:
-            IF CardInfo:IsAction(played:CardAt(i)) THEN found = found + 1.
+            IF poWorld:IsAction(played:CardAt(i)) THEN found = found + 1.
         END.
         RETURN found.
     END METHOD.
@@ -210,7 +210,7 @@ CLASS ProGriddle.Games.Dominion.EventEffect FINAL IMPLEMENTS ICardEffect:
         VAR CHARACTER listed = "".
         VAR INTEGER i.
         DO i = 1 TO played:Total:
-            IF CardInfo:IsAction(played:CardAt(i)) AND LOOKUP(STRING(played:CardAt(i)), listed) = 0 THEN
+            IF poWorld:IsAction(played:CardAt(i)) AND LOOKUP(STRING(played:CardAt(i)), listed) = 0 THEN
                 listed = listed + (IF LENGTH(listed) > 0 THEN "," ELSE "") + STRING(played:CardAt(i)).
         END.
         RETURN listed.

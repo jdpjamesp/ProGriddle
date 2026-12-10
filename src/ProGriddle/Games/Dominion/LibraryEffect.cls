@@ -24,7 +24,7 @@ CLASS ProGriddle.Games.Dominion.LibraryEffect FINAL IMPLEMENTS ICardEffect:
         DO WHILE who:Hand:Total < 7:
             IF poWorld:DrawCards(seat, 1) = 0 THEN LEAVE.
             card = who:Hand:CardAt(who:Hand:Total).
-            IF CardInfo:IsAction(card) THEN
+            IF poWorld:IsAction(card) THEN
             DO:
                 poWorld:Ask(ChoiceKind:PickOption, seat, INTEGER(CardKind:Library), 1, 1, 1, 2, "SET ASIDE " + CAPS(CardInfo:Title(card)) + "?").
                 poWorld:Pending:Shown = STRING(card).

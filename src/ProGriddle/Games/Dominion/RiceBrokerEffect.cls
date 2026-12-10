@@ -16,7 +16,7 @@ CLASS ProGriddle.Games.Dominion.RiceBrokerEffect FINAL IMPLEMENTS ICardEffect:
         VAR INTEGER card = poWorld:TrashFromHand(poAsked:Seat, Picks:PickAt(pcPicks, 1)).
         poWorld:Say(poWorld:PlayerAt(poAsked:Seat):PlayerName + " trashes " + CardInfo:Title(card)).
         IF CardInfo:IsTreasure(card) THEN poWorld:DrawCards(poAsked:Seat, 2).
-        IF CardInfo:IsAction(card) THEN poWorld:DrawCards(poAsked:Seat, 5).
+        IF poWorld:IsAction(card) THEN poWorld:DrawCards(poAsked:Seat, 5).
     END METHOD.
 
 END CLASS.

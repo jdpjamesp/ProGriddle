@@ -20,6 +20,8 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         poWorld:ContinueUsed = FALSE.
         poWorld:EventBought = FALSE.
         poWorld:Daimyos = 0.
+        poWorld:Growing:RemoveAll().
+        poWorld:GrowingSeats:RemoveAll().
         poWorld:SilversPlayed = 0.
         poWorld:MerchantBonus = 0.
         who:Turns = who:Turns + 1.
@@ -34,7 +36,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
     METHOD PUBLIC STATIC LOGICAL HasActionToPlay(INPUT poWorld AS DominionWorld):
         VAR INTEGER i.
         DO i = 1 TO poWorld:ReachTotal(poWorld:ActiveSeat):
-            IF CardInfo:IsAction(poWorld:CardInReach(poWorld:ActiveSeat, i)) THEN RETURN TRUE.
+            IF poWorld:IsAction(poWorld:CardInReach(poWorld:ActiveSeat, i)) THEN RETURN TRUE.
         END.
         RETURN FALSE.
     END METHOD.
@@ -42,7 +44,8 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
     /* Finishes what is owed, as far as a question allows: an Omen's own text, a Throne Room's second play, the steps of Clean-up. Then moves the action phase on to the buy phase when there is nothing left to do in it (no action left or no action card to play). Does nothing while a question is waiting. */
     METHOD PUBLIC STATIC VOID Settle(INPUT poWorld AS DominionWorld):
         DO WHILE NOT VALID-OBJECT(poWorld:Pending) AND NOT poWorld:GameOver:
-            IF poWorld:Deferred:Total > 0 THEN Follow(poWorld, poWorld:Deferred:TakeTop()).
+            IF poWorld:Growing:Total > 0 THEN Grow(poWorld).
+            ELSE IF poWorld:Deferred:Total > 0 THEN Follow(poWorld, poWorld:Deferred:TakeTop()).
             ELSE IF poWorld:Replays:Total > 0 THEN Perform(poWorld, poWorld:Replays:TakeTop()).
             ELSE IF poWorld:Arriving:Total > 0 THEN PlayArrival(poWorld).
             ELSE IF poWorld:BoatPlays > 0 THEN PlayFromBoat(poWorld).
@@ -52,6 +55,16 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         IF poWorld:GameOver OR VALID-OBJECT(poWorld:Pending) THEN RETURN.
         IF poWorld:Phase = TurnPhase:Acting AND (poWorld:Actions < 1 OR NOT HasActionToPlay(poWorld)) THEN
             poWorld:Phase = TurnPhase:Buying.
+    END METHOD.
+
+    /* Growth: the player who gained a Treasure gains a cheaper card, when there is one. */
+    METHOD PRIVATE STATIC VOID Grow(INPUT poWorld AS DominionWorld):
+        VAR INTEGER card = poWorld:Growing:TakeAt(1).
+        VAR INTEGER seat = poWorld:GrowingSeats:TakeAt(1).
+        VAR INTEGER cheaper = poWorld:CostOf(card) - 1.
+        IF cheaper < 0 THEN RETURN.
+        IF NOT poWorld:AnyGainable(cheaper) THEN RETURN.
+        poWorld:Ask(ChoiceKind:PickFromSupply, seat, INTEGER(CardKind:GrowthAsk), 1, 1, 1, cheaper, "GROWTH: GAIN A CARD COSTING UP TO " + STRING(cheaper)).
     END METHOD.
 
     /* A card gained under Rapid Expansion goes into play and is played. */
@@ -79,7 +92,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         IF NOT (poWorld:Phase = TurnPhase:Acting) THEN UNDO, THROW NEW GridException("Action cards are played in the action phase").
         IF poWorld:Actions < 1 THEN UNDO, THROW NEW GridException("There are no actions left").
         card = poWorld:CardInReach(poWorld:ActiveSeat, piPosition).
-        IF NOT CardInfo:IsAction(card) THEN UNDO, THROW NEW GridException(CardInfo:Title(card) + " is not an action card").
+        IF NOT poWorld:IsAction(card) THEN UNDO, THROW NEW GridException(CardInfo:Title(card) + " is not an action card").
         poWorld:TakeInReach(poWorld:ActiveSeat, piPosition).
         who:Played:AddCard(card).
         poWorld:Actions = poWorld:Actions - 1.
@@ -94,7 +107,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
     METHOD PUBLIC STATIC VOID Perform(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
         VAR INTEGER i.
         /* queued before the card does anything, so that whatever it replays itself is finished first */
-        IF poWorld:Daimyos > 0 AND CardInfo:IsAction(piCard) AND NOT CardInfo:IsCommand(piCard) THEN
+        IF poWorld:Daimyos > 0 AND poWorld:IsAction(piCard) AND NOT CardInfo:IsCommand(piCard) THEN
         DO:
             DO i = 1 TO poWorld:Daimyos:
                 poWorld:Replays:AddCard(piCard).
@@ -108,6 +121,14 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
     END METHOD.
 
     METHOD PRIVATE STATIC VOID Follow(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
+        /* Enlightenment: a Treasure played in the Action phase does not do what it says */
+        IF poWorld:Phase = TurnPhase:Acting AND CardInfo:IsTreasure(piCard) AND poWorld:ProphecyActive(ProphecyKind:Enlightenment) THEN
+        DO:
+            poWorld:DrawCards(poWorld:ActiveSeat, 1).
+            poWorld:Actions = poWorld:Actions + 1.
+            Prophecies:AfterPlay(poWorld, piCard).
+            RETURN.
+        END.
         IF CardInfo:IsTreasure(piCard) THEN poWorld:Coins = poWorld:Coins + CardInfo:Coins(piCard).
         /* the first Silver of the turn pays every Merchant played before it */
         IF piCard = INTEGER(CardKind:Silver) THEN
@@ -177,7 +198,7 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
     METHOD PUBLIC STATIC LOGICAL CanBuy(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
         IF poWorld:GameOver OR VALID-OBJECT(poWorld:Pending) THEN RETURN FALSE.
         IF poWorld:PlayerAt(poWorld:ActiveSeat):Debt > 0 THEN RETURN FALSE.
-        RETURN poWorld:Buys > 0 AND poWorld:PileCount(piCard) > 0 AND poWorld:CostOf(piCard) <= poWorld:Coins.
+        RETURN poWorld:BuysLeft() > 0 AND poWorld:PileCount(piCard) > 0 AND poWorld:CostOf(piCard) <= poWorld:Coins.
     END METHOD.
 
     /* Buys a card: the coins and a buy are spent, any Debt in its cost is taken, and the card goes to the discard pile. Buying ends the action phase. */
@@ -185,17 +206,18 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         VAR DominionPlayer who = poWorld:PlayerAt(poWorld:ActiveSeat).
         Guard(poWorld).
         IF who:Debt > 0 THEN UNDO, THROW NEW GridException("Pay off your Debt before buying").
-        IF poWorld:Buys < 1 THEN UNDO, THROW NEW GridException("There are no buys left").
+        IF poWorld:BuysLeft() < 1 THEN UNDO, THROW NEW GridException("There are no buys left").
         IF poWorld:PileCount(piCard) < 1 THEN UNDO, THROW NEW GridException("There is no " + CardInfo:Title(piCard) + " left to buy").
         IF poWorld:CostOf(piCard) > poWorld:Coins THEN
             UNDO, THROW NEW GridException(CardInfo:Title(piCard) + " costs " + STRING(poWorld:CostOf(piCard)) + " and there are " + STRING(poWorld:Coins) + " coins").
         poWorld:Phase = TurnPhase:Buying.
         poWorld:GainCard(poWorld:ActiveSeat, piCard).
         poWorld:Events:Add(DominionDeed:Bought, poWorld:ActiveSeat, piCard, 0).
-        poWorld:Buys = poWorld:Buys - 1.
+        poWorld:SpendBuy().
         poWorld:Coins = poWorld:Coins - poWorld:CostOf(piCard).
         who:Debt = who:Debt + poWorld:DebtOf(piCard).
         poWorld:Say(who:PlayerName + " buys " + CardInfo:Title(piCard)).
+        Settle(poWorld).
     END METHOD.
 
     /* Buys an Event: its coins are spent, a buy and any Debt in its cost are taken, and it does what it says. Treasures are not played afterwards. */
@@ -204,12 +226,12 @@ CLASS ProGriddle.Games.Dominion.Turn FINAL:
         Guard(poWorld).
         IF NOT poWorld:HasEvent(poEvent) THEN UNDO, THROW NEW GridException(EventInfo:Title(poEvent) + " is not in this game").
         IF who:Debt > 0 THEN UNDO, THROW NEW GridException("Pay off your Debt before buying").
-        IF poWorld:Buys < 1 THEN UNDO, THROW NEW GridException("There are no buys left").
+        IF poWorld:BuysLeft() < 1 THEN UNDO, THROW NEW GridException("There are no buys left").
         IF poEvent = EventKind:Continue AND poWorld:ContinueUsed THEN UNDO, THROW NEW GridException("Continue is used once a turn").
         IF EventInfo:Cost(poEvent) > poWorld:Coins THEN
             UNDO, THROW NEW GridException(EventInfo:Title(poEvent) + " costs " + STRING(EventInfo:Cost(poEvent)) + " and there are " + STRING(poWorld:Coins) + " coins").
         poWorld:Phase = TurnPhase:Buying.
-        poWorld:Buys = poWorld:Buys - 1.
+        poWorld:SpendBuy().
         poWorld:Coins = poWorld:Coins - EventInfo:Cost(poEvent).
         who:Debt = who:Debt + EventInfo:Debt(poEvent).
         poWorld:EventBought = TRUE.

@@ -41,11 +41,11 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
         VAR INTEGER card.
         IF Slips(3) THEN
             DO i = 1 TO poWorld:ReachTotal(poWorld:ActiveSeat):
-                IF CardInfo:IsAction(poWorld:CardInReach(poWorld:ActiveSeat, i)) THEN RETURN i.
+                IF CardInfo:IsAction(poWorld:CardInReach(poWorld:ActiveSeat, i)) AND NOT mAnswers:WouldWaste(poWorld, poWorld:CardInReach(poWorld:ActiveSeat, i)) THEN RETURN i.
             END.
         DO i = 1 TO poWorld:ReachTotal(poWorld:ActiveSeat):
             card = poWorld:CardInReach(poWorld:ActiveSeat, i).
-            IF CardInfo:IsAction(card) THEN
+            IF CardInfo:IsAction(card) AND NOT mAnswers:WouldWaste(poWorld, card) THEN
             DO:
                 rank = PlayRank(hand, card).
                 /* a Chapel goes before the lesser actions when it would trash two cards or more, and after everything when not */

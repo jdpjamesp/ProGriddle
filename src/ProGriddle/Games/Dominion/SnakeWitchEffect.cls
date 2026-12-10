@@ -10,7 +10,7 @@ CLASS ProGriddle.Games.Dominion.SnakeWitchEffect FINAL IMPLEMENTS ICardEffect, I
     METHOD PUBLIC VOID Play(INPUT poWorld AS DominionWorld):
         poWorld:DrawCards(poWorld:ActiveSeat, 1).
         poWorld:Actions = poWorld:Actions + 1.
-        IF AllDifferent(poWorld:PlayerAt(poWorld:ActiveSeat):Hand) THEN
+        IF poWorld:InSupply(INTEGER(CardKind:SnakeWitch)) AND AllDifferent(poWorld:PlayerAt(poWorld:ActiveSeat):Hand) THEN
             poWorld:Ask(ChoiceKind:PickOption, poWorld:ActiveSeat, INTEGER(CardKind:SnakeWitch), 1, 1, 1, 2, "RETURN SNAKE WITCH TO CURSE THE OTHERS?").
     END METHOD.
 

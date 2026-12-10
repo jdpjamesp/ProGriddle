@@ -94,6 +94,53 @@ CLASS ProGriddle.Games.Dominion.DominionSetup FINAL:
         IF poolSize > 0 THEN poWorld:BoatCard = pool[poWorld:Dice:NextInt(poolSize) + 1].
     END METHOD.
 
+    /* Divine Wind: the kingdom piles go and ten others are dealt, cheapest first, from the sets the old ones came from. */
+    METHOD PUBLIC STATIC VOID NewKingdom(INPUT poWorld AS DominionWorld):
+        VAR INTEGER i.
+        VAR INTEGER j.
+        VAR INTEGER held.
+        VAR INTEGER[100] pool.
+        VAR INTEGER poolSize.
+        VAR INTEGER[10] kingdom.
+        VAR INTEGER dealt.
+        VAR LOGICAL classic.
+        DO i = 1 TO poWorld:KingdomTotal():
+            IF CardInfo:SetOf(poWorld:KingdomCardAt(i)) <> CardSet:RisingSunSet THEN classic = TRUE.
+        END.
+        DO i = CardInfo:FirstKingdom() TO CardInfo:LastKingdom():
+            IF NOT poWorld:InSupply(i) AND (poWorld:BoatCard = ? OR poWorld:BoatCard <> i)
+               AND (CardInfo:SetOf(i) = CardSet:RisingSunSet OR (classic AND CardInfo:SetOf(i) = CardSet:ClassicSet)) THEN
+            DO:
+                poolSize = poolSize + 1.
+                pool[poolSize] = i.
+            END.
+        END.
+        dealt = MINIMUM(poolSize, DominionRules:KingdomSize()).
+        DO i = 1 TO dealt:
+            j = i + poWorld:Dice:NextInt(poolSize - i + 1).
+            held = pool[i].
+            pool[i] = pool[j].
+            pool[j] = held.
+            kingdom[i] = pool[i].
+        END.
+        DO i = 2 TO dealt:
+            held = kingdom[i].
+            j = i - 1.
+            DO WHILE j >= 1:
+                IF SortCost(kingdom[j]) < SortCost(held) OR (SortCost(kingdom[j]) = SortCost(held) AND kingdom[j] < held) THEN LEAVE.
+                kingdom[j + 1] = kingdom[j].
+                j = j - 1.
+            END.
+            kingdom[j + 1] = held.
+        END.
+        poWorld:RemoveKingdom().
+        DO i = 1 TO dealt:
+            poWorld:AddPile(kingdom[i], DominionRules:PileSize(kingdom[i], poWorld:PlayerCount)).
+        END.
+        IF poWorld:InSupply(INTEGER(CardKind:Riverboat)) AND poWorld:BoatCard = ? THEN SetBoatCard(poWorld).
+        poWorld:Say("A divine wind brings a new kingdom").
+    END METHOD.
+
     /* The extra pile of the Approaching Army: an Attack card that is not in the supply yet. */
     METHOD PUBLIC STATIC VOID ArmyArrives(INPUT poWorld AS DominionWorld):
         VAR INTEGER i.

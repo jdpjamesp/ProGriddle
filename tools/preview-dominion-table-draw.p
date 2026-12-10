@@ -224,6 +224,21 @@ DO ON ERROR UNDO, THROW:
                 ui:Picks = "3".
             END.
         END.
+        WHEN "winter" OR WHEN "trade" THEN DO:
+            ui:Choices:Opponents = 2.
+            ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).
+            ui:Choices:Apply(game, ui, "TeaHouse,RusticVillage,Poet,RiverShrine,MountainShrine,Kitsune,Ninja,Alley,Rice,Artist").
+            game:World:ActiveSeat = 1.
+            game:World:Phase = TurnPhase:Buying.
+            game:World:Buys = 1.
+            game:World:Coins = 5.
+            game:World:UseProphecy((IF scenario = "winter" THEN ProphecyKind:HarshWinter ELSE ProphecyKind:FlourishingTrade), 0).
+            IF scenario = "winter" THEN DO:
+                game:World:GainCard(1, INTEGER(CardKind:Silver)).
+                game:World:GainCard(1, INTEGER(CardKind:TeaHouse)).
+            END.
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Kitsune,Copper,Copper,Estate,Silver").
+        END.
         WHEN "events" OR WHEN "eventzoom" OR WHEN "oneevent" THEN DO:
             ui:Choices:Opponents = 3.
             ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).

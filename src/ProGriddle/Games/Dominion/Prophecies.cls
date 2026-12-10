@@ -14,6 +14,7 @@ CLASS ProGriddle.Games.Dominion.Prophecies FINAL:
         IF poWorld:Suns > 0 THEN RETURN.
         poWorld:Say("Prophecy: " + ProphecyInfo:Title(ProphecyKind:GetEnum(poWorld:Prophecy))).
         IF poWorld:ProphecyActive(ProphecyKind:KindEmperor) THEN KindEmperorEffect:Offer(poWorld).
+        IF poWorld:ProphecyActive(ProphecyKind:DivineWind) THEN DominionSetup:NewKingdom(poWorld).
     END METHOD.
 
     METHOD PUBLIC STATIC VOID TurnBegins(INPUT poWorld AS DominionWorld):
@@ -28,6 +29,7 @@ CLASS ProGriddle.Games.Dominion.Prophecies FINAL:
 
     /* A treasure is about to do its work, and is already in play. */
     METHOD PUBLIC STATIC VOID BeforeTreasure(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
+        IF poWorld:ProphecyActive(ProphecyKind:Panic) THEN poWorld:Buys = poWorld:Buys + 2.
         IF NOT poWorld:ProphecyActive(ProphecyKind:GoodHarvest) THEN RETURN.
         IF poWorld:PlayerAt(poWorld:ActiveSeat):Played:CountOf(piCard) <> 1 THEN RETURN.
         poWorld:Buys = poWorld:Buys + 1.

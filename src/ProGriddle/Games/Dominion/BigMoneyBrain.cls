@@ -22,7 +22,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
         VAR INTEGER card.
         DO i = 1 TO poWorld:ReachTotal(poWorld:ActiveSeat):
             card = poWorld:CardInReach(poWorld:ActiveSeat, i).
-            IF CardInfo:IsAction(card) THEN
+            IF CardInfo:IsAction(card) AND NOT WouldWaste(poWorld, card) THEN
             DO:
                 rank = ActionRank(card).
                 IF rank < bestRank THEN
@@ -31,6 +31,15 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
             END.
         END.
         RETURN bestAt.
+    END METHOD.
+
+    /* True for a card that would eat what little deck there is: some cards must trash one, and playing them on and on leaves nothing to win with. */
+    METHOD PUBLIC LOGICAL WouldWaste(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
+        IF poWorld:PlayerAt(poWorld:ActiveSeat):OwnedTotal() >= 8 THEN RETURN FALSE.
+        CASE CardKind:GetEnum(piCard):
+            WHEN CardKind:RiceBroker OR WHEN CardKind:Change OR WHEN CardKind:Remodel OR WHEN CardKind:Tanuki THEN RETURN TRUE.
+            OTHERWISE RETURN FALSE.
+        END CASE.
     END METHOD.
 
     METHOD PUBLIC INTEGER ChooseBuy(INPUT poWorld AS DominionWorld):
@@ -195,7 +204,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
         VAR INTEGER card.
         DO i = 1 TO poWorld:ReachTotal(poAsked:Seat):
             card = poWorld:CardInReach(poAsked:Seat, i).
-            IF NOT poAsked:Allows(card) THEN NEXT.
+            IF NOT poAsked:Allows(card) OR WouldWaste(poWorld, card) THEN NEXT.
             rank = DoubleRank(card).
             IF rank < bestRank THEN
                 ASSIGN bestRank = rank

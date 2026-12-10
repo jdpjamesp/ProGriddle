@@ -206,7 +206,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
 
     /* How many kingdoms the chosen variant offers. */
     METHOD PUBLIC INTEGER KingdomChips():
-        RETURN (IF Variant() = DominionVariant:RisingSun THEN 5 ELSE 4).
+        RETURN (IF Variant() = DominionVariant:RisingSun THEN 6 ELSE 4).
     END METHOD.
 
     /* The kingdom of a chip (1 onwards) of the chosen variant. */
@@ -217,7 +217,8 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
                 WHEN 1 THEN RETURN DominionKingdom:HeadingEast.
                 WHEN 2 THEN RETURN DominionKingdom:DawnOfAnEra.
                 WHEN 3 THEN RETURN DominionKingdom:SpringForward.
-                WHEN 4 THEN RETURN DominionKingdom:RisingRandom.
+                WHEN 4 THEN RETURN DominionKingdom:MoneyToBurn.
+                WHEN 5 THEN RETURN DominionKingdom:RisingRandom.
                 OTHERWISE RETURN DominionKingdom:RisingMixed.
             END CASE.
         RETURN DominionKingdom:GetEnum(piChip).
@@ -286,6 +287,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
             WHEN DominionKingdom:HeadingEast THEN RETURN INTEGER(ProphecyKind:Progress).
             WHEN DominionKingdom:SpringForward THEN RETURN INTEGER(ProphecyKind:RapidExpansion).
             WHEN DominionKingdom:DawnOfAnEra THEN RETURN INTEGER(ProphecyKind:KindEmperor).
+            WHEN DominionKingdom:MoneyToBurn THEN RETURN INTEGER(ProphecyKind:Panic).
             OTHERWISE RETURN ?.
         END CASE.
     END METHOD.
@@ -294,6 +296,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
     METHOD PUBLIC CHARACTER FixedEvents():
         CASE Kingdom:
             WHEN DominionKingdom:DawnOfAnEra THEN RETURN "Practice".
+            WHEN DominionKingdom:MoneyToBurn THEN RETURN "Gather".
             WHEN DominionKingdom:RisingRandom OR WHEN DominionKingdom:RisingMixed THEN RETURN mDrawnEvents.
             OTHERWISE RETURN "".
         END CASE.
@@ -312,6 +315,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
             WHEN DominionKingdom:HardTimes THEN RETURN "Chapel,Moat,Village,Bureaucrat,Militia,Spy,Thief,Gardens,Library,Witch".
             WHEN DominionKingdom:HeadingEast THEN RETURN "Alley,Artist,Craftsman,Fishmonger,Litter,Rice,RiverShrine,RusticVillage,Samurai,TeaHouse".
             WHEN DominionKingdom:DawnOfAnEra THEN RETURN "Aristocrat,Change,Daimyo,GoldMine,ImperialEnvoy,Kitsune,MountainShrine,Ninja,RiceBroker,Ronin".
+            WHEN DominionKingdom:MoneyToBurn THEN RETURN "Change,Craftsman,Poet,Ronin,SnakeWitch,Bureaucrat,Cellar,Festival,Merchant,Poacher".
             WHEN DominionKingdom:SpringForward THEN RETURN "GoldMine,MountainShrine,Riverboat,RootCellar,Tanuki,Artisan,Harbinger,Smithy,ThroneRoom,Workshop".
             OTHERWISE RETURN mDrawn.
         END CASE.
@@ -384,7 +388,7 @@ CLASS ProGriddle.Games.Dominion.DominionChoices FINAL:
         IF IsKingdom(drawn) THEN mDrawn = drawn.
         mDrawnEvents = PairOfEvents(poSettings:GetString("dominion.setup.drawnevents", "")).
         saved = poSettings:GetInteger("dominion.setup.kingdom", INTEGER(Kingdom)).
-        IF saved >= 1 AND saved <= INTEGER(DominionKingdom:DawnOfAnEra) THEN
+        IF saved >= 1 AND saved <= INTEGER(DominionKingdom:MoneyToBurn) THEN
             IF NOT DrawsAtRandom(DominionKingdom:GetEnum(saved)) OR LENGTH(mDrawn) > 0 THEN
             DO:
                 Kingdom = DominionKingdom:GetEnum(saved).

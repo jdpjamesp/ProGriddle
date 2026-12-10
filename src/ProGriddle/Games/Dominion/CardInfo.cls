@@ -45,6 +45,7 @@ CLASS ProGriddle.Games.Dominion.CardInfo FINAL:
             WHEN CardKind:MountainShrine THEN RETURN "Mountain Shrine".
             WHEN CardKind:KindEmperorAsk THEN RETURN "Kind Emperor".
             WHEN CardKind:SicknessAsk THEN RETURN "Sickness".
+            WHEN CardKind:GrowthAsk THEN RETURN "Growth".
             WHEN CardKind:EventAsk THEN RETURN "Event".
             OTHERWISE RETURN STRING(CardKind:GetEnum(piCard)).
         END CASE.

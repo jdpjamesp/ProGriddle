@@ -343,7 +343,8 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         END.
         reason = NotYourMove().
         IF LENGTH(reason) > 0 THEN Refuse(reason).
-        ELSE IF CardInfo:IsAction(card) THEN
+        /* under Enlightenment a Treasure is an Action too, in the Action phase */
+        ELSE IF CardInfo:IsAction(card) OR (world:Phase = TurnPhase:Acting AND world:IsAction(card)) THEN
         DO:
             IF world:Phase <> TurnPhase:Acting THEN Refuse("ACTIONS ARE PLAYED BEFORE YOU BUY").
             ELSE IF world:Actions < 1 THEN Refuse("YOU HAVE NO ACTIONS LEFT").
@@ -420,7 +421,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         reason = NotYourMove().
         IF LENGTH(reason) > 0 THEN Refuse(reason).
         ELSE IF world:Phase = TurnPhase:Acting THEN Refuse("END ACTIONS BEFORE YOU BUY").
-        ELSE IF world:Buys < 1 THEN Refuse("YOU HAVE NO BUYS LEFT").
+        ELSE IF world:BuysLeft() < 1 THEN Refuse("YOU HAVE NO BUYS LEFT").
         ELSE IF world:PileCount(piCard) < 1 THEN Refuse("THAT PILE IS EMPTY").
         ELSE IF world:PlayerAt(world:ActiveSeat):Debt > 0 THEN Refuse("PAY OFF YOUR DEBT FIRST").
         ELSE IF world:CostOf(piCard) > world:Coins THEN Refuse(SUBSTITUTE("&1 COSTS &2, YOU HAVE &3", panelName, world:CostOf(piCard), world:Coins)).
@@ -443,7 +444,7 @@ CLASS ProGriddle.Games.Dominion.DominionInput FINAL IMPLEMENTS IGameInput, IHove
         reason = NotYourMove().
         IF LENGTH(reason) > 0 THEN Refuse(reason).
         ELSE IF world:Phase = TurnPhase:Acting THEN Refuse("END ACTIONS BEFORE YOU BUY").
-        ELSE IF world:Buys < 1 THEN Refuse("YOU HAVE NO BUYS LEFT").
+        ELSE IF world:BuysLeft() < 1 THEN Refuse("YOU HAVE NO BUYS LEFT").
         ELSE IF world:PlayerAt(world:ActiveSeat):Debt > 0 THEN Refuse("PAY OFF YOUR DEBT FIRST").
         ELSE IF happening = EventKind:Continue AND world:ContinueUsed THEN Refuse("CONTINUE IS USED ONCE A TURN").
         ELSE IF EventInfo:Cost(happening) > world:Coins THEN Refuse(SUBSTITUTE("&1 COSTS &2, YOU HAVE &3", eventName, EventInfo:Cost(happening), world:Coins)).

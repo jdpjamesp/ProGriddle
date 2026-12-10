@@ -15,6 +15,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
     VAR PRIVATE INTEGER[100] mSupplyCard.
     VAR PRIVATE INTEGER[100] mPile.
     VAR PRIVATE LOGICAL[100] mInSupply.
+    VAR PRIVATE INTEGER[100] mPileDebt.
 
     /* The random source for shuffles and any other chance. */
     DEFINE PUBLIC PROPERTY Dice AS IRandom NO-UNDO
@@ -183,6 +184,20 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         GET.
         SET.
 
+    /* Treasures gained under Growth that still owe a cheaper card, and the seat that gained each, the next one at the bottom. */
+    DEFINE PUBLIC PROPERTY Growing AS CardZone NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    DEFINE PUBLIC PROPERTY GrowingSeats AS CardZone NO-UNDO
+        GET.
+        PRIVATE SET.
+
+    /* Counts the changes of which piles the supply has, for a screen to notice. */
+    DEFINE PUBLIC PROPERTY SupplyVersion AS INTEGER NO-UNDO
+        GET.
+        PRIVATE SET.
+
     DEFINE PUBLIC PROPERTY GameLog AS DominionLog NO-UNDO
         GET.
         PRIVATE SET.
@@ -205,6 +220,8 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         Replays = NEW CardZone().
         Deferred = NEW CardZone().
         Arriving = NEW CardZone().
+        Growing = NEW CardZone().
+        GrowingSeats = NEW CardZone().
         GameLog = NEW DominionLog().
         Events = NEW DominionEvents().
     END CONSTRUCTOR.
@@ -239,6 +256,62 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         mSupplyCard[SupplyTotal] = piCard.
         mPile[piCard + 1] = piHowMany.
         mInSupply[piCard + 1] = TRUE.
+        SupplyVersion = SupplyVersion + 1.
+    END METHOD.
+
+    /* Takes every kingdom pile out of the supply (Divine Wind), with what lay on it. The fixed piles stay. */
+    METHOD PUBLIC VOID RemoveKingdom():
+        VAR INTEGER i.
+        VAR INTEGER kept.
+        VAR INTEGER card.
+        DO i = 1 TO SupplyTotal:
+            card = mSupplyCard[i].
+            IF CardInfo:IsKingdomCard(card) THEN
+            DO:
+                mInSupply[card + 1] = FALSE.
+                mPile[card + 1] = 0.
+                mPileDebt[card + 1] = 0.
+            END.
+            ELSE
+            DO:
+                kept = kept + 1.
+                mSupplyCard[kept] = card.
+            END.
+        END.
+        SupplyTotal = kept.
+        SupplyVersion = SupplyVersion + 1.
+    END METHOD.
+
+    /* The Debt lying on a card's pile (Harsh Winter). */
+    METHOD PUBLIC INTEGER PileDebt(INPUT piCard AS INTEGER):
+        IF NOT InSupply(piCard) THEN RETURN 0.
+        RETURN mPileDebt[piCard + 1].
+    END METHOD.
+
+    /* True when the card is an Action now: Enlightenment makes the Treasures Actions too. */
+    METHOD PUBLIC LOGICAL IsAction(INPUT piCard AS INTEGER):
+        IF CardInfo:IsAction(piCard) THEN RETURN TRUE.
+        RETURN ProphecyActive(ProphecyKind:Enlightenment) AND CardInfo:IsTreasure(piCard).
+    END METHOD.
+
+    /* True when the filter allows the card now. */
+    METHOD PUBLIC LOGICAL Fits(INPUT piCard AS INTEGER, INPUT poFilter AS CardFilter):
+        IF CardInfo:Matches(piCard, poFilter) THEN RETURN TRUE.
+        IF NOT ProphecyActive(ProphecyKind:Enlightenment) OR NOT CardInfo:IsTreasure(piCard) THEN RETURN FALSE.
+        RETURN poFilter = CardFilter:ActionCards OR poFilter = CardFilter:PeacefulActions.
+    END METHOD.
+
+    /* The buys the active player has left. Under Flourishing Trade the Action plays not used count as Buys too. */
+    METHOD PUBLIC INTEGER BuysLeft():
+        IF ProphecyActive(ProphecyKind:FlourishingTrade) THEN RETURN Buys + Actions.
+        RETURN Buys.
+    END METHOD.
+
+    /* Uses up one buy: a Buy first, then an Action play where those may be used. */
+    METHOD PUBLIC VOID SpendBuy():
+        IF BuysLeft() < 1 THEN UNDO, THROW NEW GridException("There are no buys left").
+        IF Buys > 0 THEN Buys = Buys - 1.
+        ELSE Actions = Actions - 1.
     END METHOD.
 
     /* The card of the pile at a place in the supply (1 up to SupplyTotal). */
@@ -271,6 +344,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
 
     /* What a card costs now, in coins. Every rule that prices or compares a card asks the world, because a rule in play can change it. */
     METHOD PUBLIC INTEGER CostOf(INPUT piCard AS INTEGER):
+        IF ProphecyActive(ProphecyKind:FlourishingTrade) THEN RETURN MAXIMUM(CardInfo:Cost(piCard) - 1, 0).
         RETURN CardInfo:Cost(piCard).
     END METHOD.
 
@@ -355,7 +429,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
     METHOD PUBLIC LOGICAL AnyGainableOf(INPUT piMaxCost AS INTEGER, INPUT poFilter AS CardFilter):
         VAR INTEGER i.
         DO i = 1 TO SupplyTotal:
-            IF mPile[mSupplyCard[i] + 1] > 0 AND CostsUpTo(mSupplyCard[i], piMaxCost) AND CardInfo:Matches(mSupplyCard[i], poFilter) THEN RETURN TRUE.
+            IF mPile[mSupplyCard[i] + 1] > 0 AND CostsUpTo(mSupplyCard[i], piMaxCost) AND Fits(mSupplyCard[i], poFilter) THEN RETURN TRUE.
         END.
         RETURN FALSE.
     END METHOD.
@@ -366,7 +440,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         VAR INTEGER found.
         VAR CardZone hand = PlayerAt(piSeat):Hand.
         DO i = 1 TO hand:Total:
-            IF CardInfo:Matches(hand:CardAt(i), poFilter) THEN found = found + 1.
+            IF Fits(hand:CardAt(i), poFilter) THEN found = found + 1.
         END.
         RETURN found.
     END METHOD.
@@ -429,6 +503,22 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         IF piSeat = ActiveSeat THEN GainsThisTurn = GainsThisTurn + 1.
         IF piCard = INTEGER(CardKind:Gold) THEN PlayerAt(piSeat):GainedGold = TRUE.
         IF ProphecyActive(ProphecyKind:Bureaucracy) AND CostOf(piCard) + DebtOf(piCard) > 0 THEN GainCard(piSeat, INTEGER(CardKind:Copper)).
+        IF ProphecyActive(ProphecyKind:HarshWinter) AND piSeat = ActiveSeat AND InSupply(piCard) THEN Winter(piSeat, piCard).
+        IF ProphecyActive(ProphecyKind:Growth) AND CardInfo:IsTreasure(piCard) THEN
+        DO:
+            Growing:AddCard(piCard).
+            GrowingSeats:AddCard(piSeat).
+        END.
+    END METHOD.
+
+    /* Harsh Winter: the Debt on the pile is taken, or 2 is put there. */
+    METHOD PRIVATE VOID Winter(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
+        IF mPileDebt[piCard + 1] > 0 THEN
+        DO:
+            TakeDebt(piSeat, mPileDebt[piCard + 1]).
+            mPileDebt[piCard + 1] = 0.
+        END.
+        ELSE mPileDebt[piCard + 1] = 2.
     END METHOD.
 
     METHOD PUBLIC LOGICAL GainCard(INPUT piSeat AS INTEGER, INPUT piCard AS INTEGER):
@@ -544,8 +634,9 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
         UNDO, THROW NEW GridException("There is no Shadow card " + STRING(piShadow) + " in the deck").
     END METHOD.
 
-    /* A card goes back on its supply pile. */
+    /* A card goes back on its supply pile. A card whose pile has gone from the supply has nowhere to go back to: nothing happens. */
     METHOD PUBLIC VOID ReturnToPile(INPUT piCard AS INTEGER):
+        IF NOT InSupply(piCard) THEN RETURN.
         mPile[piCard + 1] = mPile[piCard + 1] + 1.
     END METHOD.
 
@@ -605,6 +696,7 @@ CLASS ProGriddle.Games.Dominion.DominionWorld FINAL:
     METHOD PUBLIC VOID Ask(INPUT poKind AS ChoiceKind, INPUT piSeat AS INTEGER, INPUT piSource AS INTEGER, INPUT piStage AS INTEGER, INPUT piMinPicks AS INTEGER, INPUT piMaxPicks AS INTEGER, INPUT piAllowance AS INTEGER, INPUT pcHint AS CHARACTER):
         IF VALID-OBJECT(Pending) THEN UNDO, THROW NEW GridException("A question is already waiting for an answer").
         Pending = NEW PendingChoice(poKind, piSeat, piSource, piStage, piMinPicks, piMaxPicks, piAllowance, pcHint).
+        Pending:TreasuresAreActions = ProphecyActive(ProphecyKind:Enlightenment).
     END METHOD.
 
     /* Forgets the waiting question (Turn:Choose does this before it hands the answer to the card). */

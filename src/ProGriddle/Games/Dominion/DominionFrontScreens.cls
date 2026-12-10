@@ -190,6 +190,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
             WHEN DominionKingdom:HeadingEast THEN RETURN "HEADING EAST".
             WHEN DominionKingdom:SpringForward THEN RETURN "SPRING FORWARD".
             WHEN DominionKingdom:DawnOfAnEra THEN RETURN "DAWN OF AN ERA".
+            WHEN DominionKingdom:MoneyToBurn THEN RETURN "MONEY TO BURN".
             OTHERWISE RETURN "RANDOM".
         END CASE.
     END METHOD.
@@ -202,7 +203,7 @@ CLASS ProGriddle.Games.Dominion.DominionFrontScreens FINAL:
             WHEN DominionKingdom:RandomTen THEN RETURN "TEN OF THE TWENTY FOUR CARDS".
             WHEN DominionKingdom:RisingRandom THEN RETURN "TEN RISING SUN CARDS".
             WHEN DominionKingdom:HeadingEast OR WHEN DominionKingdom:DawnOfAnEra THEN RETURN "SUGGESTED BY THE RULEBOOK".
-            WHEN DominionKingdom:SpringForward THEN RETURN "SUGGESTED BY THE RULEBOOK, WITH BASE GAME CARDS".
+            WHEN DominionKingdom:SpringForward OR WHEN DominionKingdom:MoneyToBurn THEN RETURN "SUGGESTED BY THE RULEBOOK, WITH BASE GAME CARDS".
             OTHERWISE RETURN "TEN FROM RISING SUN AND CLASSIC".
         END CASE.
     END METHOD.

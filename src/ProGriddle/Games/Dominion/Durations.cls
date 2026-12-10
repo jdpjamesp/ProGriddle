@@ -51,6 +51,8 @@ CLASS ProGriddle.Games.Dominion.Durations FINAL:
                 IF NOT stays AND fresh THEN stays = Claim(lingering, card).
             END.
             IF stays THEN staying:AddCard(card).
+            /* Panic: a Treasure leaving play goes back to its pile */
+            ELSE IF CardInfo:IsTreasure(card) AND poWorld:ProphecyActive(ProphecyKind:Panic) AND poWorld:InSupply(card) THEN poWorld:ReturnToPile(card).
             ELSE who:Discard:AddCard(card).
         END.
         who:Played:RemoveAll().
