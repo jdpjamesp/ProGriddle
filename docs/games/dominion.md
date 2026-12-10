@@ -9,7 +9,7 @@ A deck building card game for you and one to three computer players, on an 800 x
 From the repository root, or from the Cookoff (`cookoff.bat`), under Strategy:
 
 ```
-"C:\Progress\OpenEdge\bin\prowin.exe" -T "%TEMP%\ProGriddle" -l 2048 -p tools/launch.p -param "run/run-dominion.p"
+"C:\Progress\OpenEdge\bin\prowin.exe" -T "%TEMP%\ProGriddle" -l 4096 -p tools/launch.p -param "run/run-dominion.p"
 ```
 
 Optional entries after the program name: a settings file (`default` for `%APPDATA%\ProGriddle\settings.json`), a number of seconds after which the window closes by itself, and a seed for the game (the last two are for scripted checks). The window takes a few seconds to appear while the card pictures are made.
