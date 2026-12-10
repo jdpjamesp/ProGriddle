@@ -3,7 +3,9 @@
    Smithy to open with it takes one Chapel and thins its deck, and late in the game a big deck makes it buy Gardens. Below that it slips, the
    more often the lower it is: instead of the sound buy it takes any card it can pay for (or nothing), and now and then it plays whatever
    action comes first in its hand. At 0 that is about two buys in three. Its answers to cards' questions are those of BigMoneyBrain. The slips
-   come from the random source given; at 100 it uses none. It reads the world and never changes it. */
+   come from the random source given; at 100 it uses none. It reads the world and never changes it.
+   In a Rising Sun game it also buys Events and makes use of the Prophecy (RisingSense), unless RisingWise is switched off, which is for
+   measuring what that is worth. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
 USING ProGriddle.Games.Dominion.*.
@@ -18,6 +20,10 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
     DEFINE PUBLIC PROPERTY Skill AS INTEGER NO-UNDO
         GET.
         PRIVATE SET.
+
+    DEFINE PUBLIC PROPERTY RisingWise AS LOGICAL NO-UNDO INITIAL TRUE
+        GET.
+        SET.
 
     CONSTRUCTOR PUBLIC SkilledBrain(INPUT piSkill AS INTEGER, INPUT poDice AS IRandom):
         IF piSkill < 0 OR piSkill > 100 THEN UNDO, THROW NEW GridException("A skill is 0 to 100, not " + STRING(piSkill)).
@@ -72,6 +78,12 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
         RETURN wanted.
     END METHOD.
 
+    METHOD PUBLIC INTEGER ChooseEvent(INPUT poWorld AS DominionWorld):
+        IF NOT RisingWise OR poWorld:EventTotal = 0 THEN RETURN ?.
+        IF Slips(1) THEN RETURN ?.
+        RETURN RisingSense:ChooseEvent(poWorld, SoundBuy(poWorld)).
+    END METHOD.
+
     METHOD PUBLIC CHARACTER Answer(INPUT poWorld AS DominionWorld):
         RETURN mAnswers:Answer(poWorld).
     END METHOD.
@@ -111,10 +123,22 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
         /* a few cards that use up the action: one, and one more for every 18 cards owned */
         VAR LOGICAL roomForMore.
         roomForMore = Terminals(who) < 1 + TRUNCATE(who:OwnedTotal() / 18, 0).
+        IF RisingWise THEN
+        DO:
+            /* cards cost 1 less, so the coins go that much further */
+            IF poWorld:ProphecyActive(ProphecyKind:FlourishingTrade) THEN coins = coins + 1.
+            /* every Action gives one back, so more of them can be held */
+            IF poWorld:ProphecyActive(ProphecyKind:GreatLeader) THEN roomForMore = Terminals(who) < 4 + TRUNCATE(who:OwnedTotal() / 18, 0).
+        END.
+        IF who:Turns > 40 THEN RETURN ToEndIt(poWorld).
+        /* under Panic the Treasures leave the deck as they are spent, and with none left nothing more is ever bought: a Copper is free */
+        IF poWorld:ProphecyActive(ProphecyKind:Panic) AND poWorld:Coins < 3 AND mAnswers:Treasures(poWorld, poWorld:ActiveSeat) < 5
+           AND InStock(poWorld, "Copper") THEN
+            RETURN INTEGER(CardKind:Copper).
         IF OpensWithChapel(poWorld) THEN RETURN INTEGER(CardKind:Chapel).
         IF TakesGardens(poWorld) THEN RETURN INTEGER(CardKind:Gardens).
         /* an Artist costs only Debt: it is taken when the coins in hand pay most of it */
-        IF coins >= 5 AND coins < 8 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:Artist)) < 2 AND InStock(poWorld, "Artist") THEN
+        IF NOT mAnswers:NoDebtNow(poWorld, poWorld:ActiveSeat) AND coins >= 5 AND coins < 8 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:Artist)) < 2 AND InStock(poWorld, "Artist") THEN
             RETURN INTEGER(CardKind:Artist).
         /* one Samurai early pays for the rest of the game */
         IF coins >= 6 AND coins < 8 AND provincesLeft > 5 AND who:OwnedCount(INTEGER(CardKind:Samurai)) < 1 AND InStock(poWorld, "Samurai") THEN
@@ -123,7 +147,7 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
            AND InStock(poWorld, "Daimyo") THEN
             RETURN INTEGER(CardKind:Daimyo).
         /* a Mountain Shrine costs only Debt too */
-        IF coins >= 4 AND coins < 6 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:MountainShrine)) < 1 AND InStock(poWorld, "MountainShrine") THEN
+        IF NOT mAnswers:NoDebtNow(poWorld, poWorld:ActiveSeat) AND coins >= 4 AND coins < 6 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:MountainShrine)) < 1 AND InStock(poWorld, "MountainShrine") THEN
             RETURN INTEGER(CardKind:MountainShrine).
         IF coins = 7 AND provincesLeft > 4 AND who:OwnedCount(INTEGER(CardKind:Rice)) < 2 AND InStock(poWorld, "Rice") THEN
             RETURN INTEGER(CardKind:Rice).
@@ -177,6 +201,24 @@ CLASS ProGriddle.Games.Dominion.SkilledBrain FINAL IMPLEMENTS IBrain:
            AND poWorld:PileCount(INTEGER(CardKind:Curse)) > 0 THEN RETURN INTEGER(CardKind:SnakeWitch).
         IF coins = 2 AND who:OwnedCount(INTEGER(CardKind:Fishmonger)) < 2 AND InStock(poWorld, "Fishmonger") THEN RETURN INTEGER(CardKind:Fishmonger).
         RETURN ?.
+    END METHOD.
+
+    /* For a game that has gone on far too long, as one can when the money has drained away: points if they can be paid for, and otherwise
+       whatever brings a pile nearest to empty, so that three empty piles end it. */
+    METHOD PRIVATE INTEGER ToEndIt(INPUT poWorld AS DominionWorld):
+        VAR INTEGER i.
+        VAR INTEGER card.
+        VAR INTEGER best = ?.
+        VAR INTEGER fewest = 1000.
+        best = FirstOf(poWorld, "Province,Duchy").
+        IF best <> ? THEN RETURN best.
+        DO i = 1 TO poWorld:SupplyTotal:
+            card = poWorld:SupplyCardAt(i).
+            IF poWorld:PileCount(card) > 0 AND poWorld:PileCount(card) < fewest AND poWorld:CostsUpTo(card, poWorld:Coins) THEN
+                ASSIGN best = card
+                       fewest = poWorld:PileCount(card).
+        END.
+        RETURN best.
     END METHOD.
 
     /* One Chapel in the first three turns, unless a Militia or a Smithy is there to open with: the Chapel would get in its way. */

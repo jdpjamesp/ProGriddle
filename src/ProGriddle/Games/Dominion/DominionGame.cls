@@ -1,4 +1,4 @@
-/* A game of Dominion from the outside: add the players (a brain for each computer, none for the human), Begin it, and then either call the Turn commands for the human or let the clock run the computer players. A window drives it as a real time game: Tick is given the milliseconds that went by, and every PaceMs of them the computer player who has to act makes one move (Step: play an action, play the treasures, buy a card, answer a question, or end the turn), so the human can follow what the computers do. It keeps each computer seat's IBrain, and what it needs to start the game again (Initialise). */
+/* A game of Dominion from the outside: add the players (a brain for each computer, none for the human), Begin it, and then either call the Turn commands for the human or let the clock run the computer players. A window drives it as a real time game: Tick is given the milliseconds that went by, and every PaceMs of them the computer player who has to act makes one move (Step: play an action, play the treasures, buy an Event or a card, answer a question, or end the turn), so the human can follow what the computers do. It keeps each computer seat's IBrain, and what it needs to start the game again (Initialise). */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
 USING ProGriddle.Engine.*.
@@ -167,13 +167,19 @@ CLASS ProGriddle.Games.Dominion.DominionGame FINAL IMPLEMENTS IRealTimeGame, IAn
             END.
             OTHERWISE
             DO:
-                IF HasTreasureInHand() THEN Turn:PlayAllTreasures(World).
+                /* a Treasure drawn after an Event was bought stays in hand */
+                IF HasTreasureInHand() AND NOT World:EventBought THEN Turn:PlayAllTreasures(World).
                 ELSE IF World:Coins > 0 AND World:PlayerAt(World:ActiveSeat):Debt > 0 THEN Turn:PayDebt(World).
                 ELSE
                 DO:
-                    pick = (IF World:BuysLeft() < 1 OR World:PlayerAt(World:ActiveSeat):Debt > 0 THEN ? ELSE brain:ChooseBuy(World)).
-                    IF pick = ? THEN Turn:EndTurn(World).
-                    ELSE Turn:Buy(World, pick).
+                    pick = (IF World:BuysLeft() < 1 OR World:PlayerAt(World:ActiveSeat):Debt > 0 THEN ? ELSE brain:ChooseEvent(World)).
+                    IF pick <> ? THEN Turn:BuyEvent(World, EventKind:GetEnum(pick)).
+                    ELSE
+                    DO:
+                        pick = (IF World:BuysLeft() < 1 OR World:PlayerAt(World:ActiveSeat):Debt > 0 THEN ? ELSE brain:ChooseBuy(World)).
+                        IF pick = ? THEN Turn:EndTurn(World).
+                        ELSE Turn:Buy(World, pick).
+                    END.
                 END.
             END.
         END CASE.

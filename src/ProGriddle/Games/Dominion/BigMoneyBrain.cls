@@ -33,13 +33,42 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
         RETURN bestAt.
     END METHOD.
 
-    /* True for a card that would eat what little deck there is: some cards must trash one, and playing them on and on leaves nothing to win with. */
+    /* True for a card better left in hand. A card that takes Debt, when it would leave more than 4 owing: played on and on, the Debt is never
+       paid off and nothing can be bought again (and none at all when NoDebtNow). And a card that would eat what little deck there is: some cards must trash one, and playing them
+       on and on leaves nothing to win with. */
     METHOD PUBLIC LOGICAL WouldWaste(INPUT poWorld AS DominionWorld, INPUT piCard AS INTEGER):
+        VAR INTEGER takes = DebtOfPlaying(piCard).
+        /* a Riverboat plays its passenger next turn, Debt and all */
+        IF piCard = INTEGER(CardKind:Riverboat) AND poWorld:BoatCard <> ? THEN takes = DebtOfPlaying(poWorld:BoatCard).
+        IF takes > 0 AND (poWorld:PlayerAt(poWorld:ActiveSeat):Debt + takes > 4 OR NoDebtNow(poWorld, poWorld:ActiveSeat)) THEN RETURN TRUE.
         IF poWorld:PlayerAt(poWorld:ActiveSeat):OwnedTotal() >= 8 THEN RETURN FALSE.
         CASE CardKind:GetEnum(piCard):
             WHEN CardKind:RiceBroker OR WHEN CardKind:Change OR WHEN CardKind:Remodel OR WHEN CardKind:Tanuki THEN RETURN TRUE.
             OTHERWISE RETURN FALSE.
         END CASE.
+    END METHOD.
+
+    METHOD PRIVATE INTEGER DebtOfPlaying(INPUT piCard AS INTEGER):
+        CASE CardKind:GetEnum(piCard):
+            WHEN CardKind:RootCellar THEN RETURN 3.
+            WHEN CardKind:Craftsman OR WHEN CardKind:ImperialEnvoy THEN RETURN 2.
+            WHEN CardKind:Litter THEN RETURN 1.
+            OTHERWISE RETURN 0.
+        END CASE.
+    END METHOD.
+
+    /* The Copper, Silver and Gold a player owns. */
+    METHOD PUBLIC INTEGER Treasures(INPUT poWorld AS DominionWorld, INPUT piSeat AS INTEGER):
+        VAR DominionPlayer who = poWorld:PlayerAt(piSeat).
+        RETURN who:OwnedCount(INTEGER(CardKind:Copper)) + who:OwnedCount(INTEGER(CardKind:Silver)) + who:OwnedCount(INTEGER(CardKind:Gold)).
+    END METHOD.
+
+    /* True when Debt may never be paid off: there is no Treasure to pay it with, or the Prophecy is Panic, under which every Treasure goes
+       back to its pile once spent. */
+    METHOD PUBLIC LOGICAL NoDebtNow(INPUT poWorld AS DominionWorld, INPUT piSeat AS INTEGER):
+        IF poWorld:Prophecy <> ? THEN
+            IF poWorld:Prophecy = INTEGER(ProphecyKind:Panic) THEN RETURN TRUE.
+        RETURN Treasures(poWorld, piSeat) = 0.
     END METHOD.
 
     METHOD PUBLIC INTEGER ChooseBuy(INPUT poWorld AS DominionWorld):
@@ -57,6 +86,11 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
         IF coins >= 5 THEN RETURN InStock(poWorld, (IF provincesLeft <= 5 THEN INTEGER(CardKind:Duchy) ELSE INTEGER(CardKind:Silver))).
         IF coins >= 3 THEN RETURN InStock(poWorld, (IF provincesLeft <= 2 THEN INTEGER(CardKind:Estate) ELSE INTEGER(CardKind:Silver))).
         IF coins = 2 AND provincesLeft <= 3 THEN RETURN InStock(poWorld, INTEGER(CardKind:Estate)).
+        RETURN ?.
+    END METHOD.
+
+    /* This player knows nothing of Events. */
+    METHOD PUBLIC INTEGER ChooseEvent(INPUT poWorld AS DominionWorld):
         RETURN ?.
     END METHOD.
 
@@ -78,6 +112,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
     METHOD PRIVATE CHARACTER FromHand(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice):
         CASE CardKind:GetEnum(poAsked:Source):
             WHEN CardKind:ThroneRoom THEN RETURN BestDouble(poWorld, poAsked).
+            WHEN CardKind:EventAsk THEN RETURN EventPicks(poWorld, poAsked).
             WHEN CardKind:Mine THEN RETURN TreasureToUpgrade(poWorld, poAsked).
             WHEN CardKind:Moneylender THEN RETURN FirstAllowed(poWorld, poAsked).
             WHEN CardKind:Chapel THEN RETURN ChapelPicks(poWorld, poAsked:Seat, poAsked:MaxPicks).
@@ -85,6 +120,16 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
             WHEN CardKind:RiverShrine OR WHEN CardKind:MountainShrine THEN RETURN ChapelPicks(poWorld, poAsked:Seat, poAsked:MaxPicks).
             WHEN CardKind:RusticVillage THEN RETURN TwoDeadCards(poWorld, poAsked:Seat).
             WHEN CardKind:Artisan THEN RETURN DeadActionOrWorst(poWorld, poAsked).
+            OTHERWISE RETURN WorstCards(poWorld, poAsked).
+        END CASE.
+    END METHOD.
+
+    /* The cards of the hand an Event asks for. The stage of its question is the Event's number times ten plus the step. */
+    METHOD PRIVATE CHARACTER EventPicks(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice):
+        CASE EventKind:GetEnum(INTEGER(TRUNCATE(poAsked:Stage / 10, 0))):
+            WHEN EventKind:Practice THEN RETURN BestDouble(poWorld, poAsked).
+            WHEN EventKind:Kintsugi THEN RETURN RisingSense:KintsugiPick(poWorld, poAsked:Seat).
+            WHEN EventKind:Asceticism OR WHEN EventKind:SeaTrade THEN RETURN ChapelPicks(poWorld, poAsked:Seat, poAsked:MaxPicks).
             OTHERWISE RETURN WorstCards(poWorld, poAsked).
         END CASE.
     END METHOD.
@@ -137,7 +182,7 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
             WHEN CardKind:SnakeWitch THEN RETURN (IF poWorld:PileCount(INTEGER(CardKind:Curse)) > 0 THEN "1" ELSE "2").
             /* a Gold early on is worth the Debt, but not on top of Debt already owed */
             WHEN CardKind:GoldMine THEN
-                RETURN (IF poWorld:PlayerAt(poAsked:Seat):Debt = 0 AND poWorld:PileCount(INTEGER(CardKind:Province)) > 4
+                RETURN (IF NOT NoDebtNow(poWorld, poAsked:Seat) AND poWorld:PlayerAt(poAsked:Seat):Debt = 0 AND poWorld:PileCount(INTEGER(CardKind:Province)) > 4
                            AND poWorld:PlayerAt(poAsked:Seat):OwnedCount(INTEGER(CardKind:Gold)) < 3 THEN "1" ELSE "2").
             OTHERWISE RETURN "1".
         END CASE.
@@ -331,6 +376,12 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
         VAR INTEGER i.
         VAR INTEGER card.
         DO i = 1 TO 9:
+            /* an Action, when that is what is asked for and none of the favourites will do */
+            IF i = 8 THEN
+            DO:
+                card = FavouriteAction(poWorld, poAsked).
+                IF card <> ? THEN RETURN card.
+            END.
             CASE i:
                 WHEN 1 THEN card = INTEGER(CardKind:Province).
                 WHEN 2 THEN card = INTEGER(CardKind:Gold).
@@ -352,6 +403,18 @@ CLASS ProGriddle.Games.Dominion.BigMoneyBrain FINAL IMPLEMENTS IBrain:
             IF Gainable(poWorld, poAsked, poWorld:SupplyCardAt(i)) THEN RETURN poWorld:SupplyCardAt(i).
         END.
         UNDO, THROW NEW GridException("There is nothing to gain").
+    END METHOD.
+
+    /* The first of the better Actions the question lets a gain take, those that give an action back first, or unknown. */
+    METHOD PRIVATE INTEGER FavouriteAction(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice):
+        VAR INTEGER i.
+        VAR INTEGER card.
+        VAR CHARACTER favourites = "Samurai,Kitsune,TeaHouse,Festival,Poet,Alley,RusticVillage,Village,Smithy,Militia,Ninja,CouncilRoom,ImperialEnvoy,Artisan".
+        DO i = 1 TO NUM-ENTRIES(favourites):
+            card = INTEGER(CardKind:GetEnum(ENTRY(i, favourites))).
+            IF Gainable(poWorld, poAsked, card) THEN RETURN card.
+        END.
+        RETURN ?.
     END METHOD.
 
     METHOD PRIVATE LOGICAL Gainable(INPUT poWorld AS DominionWorld, INPUT poAsked AS PendingChoice, INPUT piCard AS INTEGER):
