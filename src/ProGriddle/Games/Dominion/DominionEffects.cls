@@ -6,6 +6,9 @@
    Two moves come from comparing with the last look instead of from what the rules recorded: a counter of the status bar that has changed rolls
    to its new number, and cards of the viewed human's hand that are now somewhere else slide there.
 
+   Rising Sun's own moments are drawn by RisingAnimations. The Divine Wind needs the piles as they were, so the kingdom is remembered from
+   one look to the next.
+
    When a human ends the turn and draws a new hand, the view stays on them while the cards arrive before it moves to the next player. */
 USING Progress.Lang.*.
 USING ProGriddle.Core.*.
@@ -36,6 +39,10 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
     VAR PRIVATE DominionGame mGame.
     VAR PRIVATE DominionUi mUi.
     VAR PRIVATE DominionTable mTable.
+    VAR PRIVATE RisingAnimations mRising.
+    /* the kingdom piles at the last look, "card:x:y" for each, and the version of the supply they are from */
+    VAR PRIVATE CHARACTER mKingdom.
+    VAR PRIVATE INTEGER mSupplyVersion.
     /* the hand and the counters at the last look, and whose they were */
     VAR PRIVATE CHARACTER mHand.
     VAR PRIVATE INTEGER mHandSeat.
@@ -56,6 +63,7 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
         mGame = poGame.
         mUi = poUi.
         mViewed = 1.
+        mRising = NEW RisingAnimations(poCanvas, poBank, poWidgets).
     END CONSTRUCTOR.
 
     /* Turns what has happened since the last call into moves, drops the moves that are over, and tells the screen state which cards are still on their way. Called once before every frame. */
@@ -74,6 +82,7 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
             mCountedSeat = 0.
             mViewed = mUi:ViewedSeat.
             EMPTY TEMP-TABLE ttMove.
+            RememberKingdom().
         END.
         IF mUi:Choices:Animation = DominionAnimation:Off THEN
         DO:
@@ -113,9 +122,18 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
                         AddMove(DominionEffect:Riffle, world:Events:SeatOf(number), 0, DominionLayout:DeckX(), DominionLayout:HandY(), DominionLayout:DeckX(), DominionLayout:HandY(), 0, 480, "").
                 WHEN DominionDeed:PileRanOut THEN
                     AddMove(DominionEffect:PileOut, 0, world:Events:CardOf(number), PileX(world:Events:CardOf(number)), PileY(world:Events:CardOf(number)), 0, 0, 200, 480, "").
+                WHEN DominionDeed:SunTaken THEN AddSun(world:Events:SeatOf(number), world:Events:PlaceOf(number)).
+                WHEN DominionDeed:ProphecyWoke THEN AddMove(DominionEffect:ProphecyWakes, 0, 0, 0, 0, 0, 0, 0, 1960, "").
+                /* the amount of Debt is kept in cardNumber */
+                WHEN DominionDeed:DebtTaken THEN AddMove(DominionEffect:DebtLands, world:Events:SeatOf(number), world:Events:PlaceOf(number), 0, 0, 0, 0, 0, 400, "").
+                WHEN DominionDeed:DebtPaid THEN
+                    AddMove(DominionEffect:DebtPaid, world:Events:SeatOf(number), world:Events:PlaceOf(number), 0, 0, 0, 0, 0, RisingAnimations:PayingTime(world:Events:PlaceOf(number)), "").
+                WHEN DominionDeed:EventBought THEN AddMove(DominionEffect:EventBought, world:Events:SeatOf(number), world:Events:CardOf(number), 0, 0, 0, 0, 0, 240, "").
+                WHEN DominionDeed:KingdomSwept THEN AddWind().
             END CASE.
         END.
         mSeen = world:Events:Latest.
+        IF world:SupplyVersion <> mSupplyVersion THEN RememberKingdom().
         CloseUpHand(dealtTo).
         RollCounters().
         IF mUi:Refusals <> mRefusals THEN
@@ -169,6 +187,20 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
                 WHEN DominionEffect:CursePuff THEN DrawPuff(elapsed).
                 WHEN DominionEffect:CounterRoll THEN DrawRoll(elapsed).
                 WHEN DominionEffect:CloseUp THEN DrawCloseUp(elapsed).
+                WHEN DominionEffect:SunLeaves THEN
+                    mRising:SunLeaves(elapsed, ttMove.lengthMs, ttMove.fromX, ttMove.fromY, ttMove.toX, ttMove.toY).
+                WHEN DominionEffect:ProphecyWakes THEN
+                    mRising:ProphecyWakes(elapsed, ttMove.lengthMs, DominionLayout:ProphecyBox(), CAPS(ProphecyInfo:Title(ProphecyKind:GetEnum(mGame:World:Prophecy)))).
+                WHEN DominionEffect:DebtLands THEN DrawDebtLands(elapsed).
+                WHEN DominionEffect:DebtPaid THEN DrawDebtPaid(elapsed).
+                WHEN DominionEffect:ShadowLeap THEN
+                    mRising:ShadowLeaps(elapsed, ttMove.lengthMs, ttMove.cardNumber, mTable:SeatRow(ttMove.seatNumber), ttMove.fromX, ttMove.toX, ttMove.toY).
+                /* the wind waits 900 ms for the banner of the Prophecy, and its times are those of the design */
+                WHEN DominionEffect:WindPile THEN
+                    mRising:WindPile(Unscaled(elapsed), 900, ttMove.seatNumber, ttMove.cardNumber, (IF ttMove.toX = 0 THEN ? ELSE ttMove.toX), ttMove.fromX, ttMove.fromY, ttMove.toY).
+                WHEN DominionEffect:WindBand THEN
+                    mRising:WindBand(Unscaled(elapsed), 900, ttMove.fromX, ttMove.fromY, ttMove.toX, ttMove.toY).
+                WHEN DominionEffect:EventBought THEN DrawEventBought(elapsed).
             END CASE.
         END.
     END METHOD.
@@ -240,6 +272,7 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
         VAR INTEGER place.
         VAR INTEGER earlier.
         VAR INTEGER fromPlace.
+        VAR LOGICAL found.
         IF seat > mGame:World:PlayerCount OR NOT mGame:IsHuman(seat) THEN
         DO:
             mHandSeat = 0.
@@ -258,14 +291,20 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
             fromPlace = 1.
             DO place = 1 TO total:
                 IF LOOKUP(STRING(place), pcDealt) > 0 THEN NEXT.
+                found = FALSE.
                 DO earlier = fromPlace TO before:
                     IF ENTRY(earlier, mHand) <> ENTRY(place, held) THEN NEXT.
                     fromPlace = earlier + 1.
+                    found = TRUE.
                     IF DominionLayout:HandCardX(earlier, before) <> DominionLayout:HandCardX(place, total) THEN
                         AddMove(DominionEffect:CloseUp, seat, mGame:World:CardInReach(seat, place), DominionLayout:HandCardX(earlier, before), DominionLayout:HandY(),
                                 DominionLayout:HandCardX(place, total), DominionLayout:HandY(), 0, 120, "h" + STRING(place)).
                     LEAVE.
                 END.
+                /* a Shadow card that was not there before has come up out of the deck */
+                IF NOT found AND place > mGame:World:PlayerAt(seat):Hand:Total THEN
+                    AddMove(DominionEffect:ShadowLeap, seat, mGame:World:CardInReach(seat, place), DominionLayout:DeckX(), DominionLayout:HandY(),
+                            DominionLayout:HandCardX(place, total), DominionLayout:HandY(), 0, 400, "h" + STRING(place)).
             END.
         END.
         mHandSeat = seat.
@@ -341,7 +380,96 @@ CLASS ProGriddle.Games.Dominion.DominionEffects FINAL:
         RETURN DominionLayout:PileY(mGame:World, piCard).
     END METHOD.
 
+    /* The tile that left was the one after the piLeft still there. The last Sun has no tile to lift: the Prophecy waking takes over. */
+    METHOD PRIVATE VOID AddSun(INPUT piSeat AS INTEGER, INPUT piLeft AS INTEGER):
+        VAR DominionBox box = DominionLayout:ProphecyBox().
+        VAR INTEGER total = MAXIMUM(DominionRules:SunsFor(mGame:World:PlayerCount), piLeft + 1).
+        IF piLeft < 1 THEN RETURN.
+        AddMove(DominionEffect:SunLeaves, piSeat, 0, box:X + 6 + (IF total <= 10 THEN 11 ELSE 9) * piLeft, box:Y + 16,
+                DominionLayout:PlateX() + 40, DominionLayout:PlateY(piSeat) + 20, 0, 440, "").
+    END METHOD.
+
+    METHOD PRIVATE VOID RememberKingdom():
+        VAR DominionWorld world = mGame:World.
+        VAR INTEGER place.
+        VAR INTEGER card.
+        mKingdom = "".
+        mSupplyVersion = world:SupplyVersion.
+        DO place = 1 TO world:SupplyTotal:
+            card = world:SupplyCardAt(place).
+            IF NOT CardInfo:IsKingdomCard(card) THEN NEXT.
+            mKingdom = mKingdom + (IF LENGTH(mKingdom) = 0 THEN "" ELSE ",") + SUBSTITUTE("&1:&2:&3", card, PileX(card), PileY(card)).
+        END.
+    END METHOD.
+
+    /* A move for every pile there was, then one for the wind over them all. A pile's move keeps when the wind reaches it in seatNumber, the
+       new card of its place in toX (0 for none) and its turn to be dealt in toY. */
+    METHOD PRIVATE VOID AddWind():
+        VAR DominionWorld world = mGame:World.
+        VAR INTEGER i.
+        VAR INTEGER place.
+        VAR INTEGER card.
+        VAR INTEGER x.
+        VAR INTEGER y.
+        VAR INTEGER newCard.
+        VAR INTEGER leftEdge = 800.
+        VAR INTEGER topEdge = 480.
+        VAR INTEGER rightEdge.
+        VAR INTEGER bottomEdge.
+        IF LENGTH(mKingdom) = 0 THEN RETURN.
+        DO i = 1 TO NUM-ENTRIES(mKingdom):
+            x = INTEGER(ENTRY(2, ENTRY(i, mKingdom), ":")).
+            y = INTEGER(ENTRY(3, ENTRY(i, mKingdom), ":")).
+            ASSIGN leftEdge = MINIMUM(x, leftEdge)
+                   topEdge = MINIMUM(y, topEdge)
+                   rightEdge = MAXIMUM(x + 56, rightEdge)
+                   bottomEdge = MAXIMUM(y + 80, bottomEdge).
+        END.
+        DO i = 1 TO NUM-ENTRIES(mKingdom):
+            x = INTEGER(ENTRY(2, ENTRY(i, mKingdom), ":")).
+            y = INTEGER(ENTRY(3, ENTRY(i, mKingdom), ":")).
+            newCard = 0.
+            DO place = 1 TO world:SupplyTotal:
+                card = world:SupplyCardAt(place).
+                IF CardInfo:IsKingdomCard(card) AND PileX(card) = x AND PileY(card) = y THEN newCard = card.
+            END.
+            AddMove(DominionEffect:WindPile, INTEGER(TRUNCATE(480 * (x - leftEdge) / MAXIMUM(rightEdge - leftEdge, 1), 0)),
+                    INTEGER(ENTRY(1, ENTRY(i, mKingdom), ":")), x, y, newCard, INTEGER(TRUNCATE((x - leftEdge) / 64, 0)), 0, 1800, "").
+        END.
+        AddMove(DominionEffect:WindBand, 0, 0, leftEdge, topEdge, rightEdge - leftEdge, bottomEdge - topEdge, 0, 1380, "").
+    END METHOD.
+
+    /* The time of the design that a time at the chosen speed stands for. */
+    METHOD PRIVATE INTEGER Unscaled(INPUT piMs AS INTEGER):
+        RETURN (IF mUi:Choices:Animation = DominionAnimation:Short THEN piMs * 2 ELSE piMs).
+    END METHOD.
+
     /* ---------------------------------------------------------------- drawing them */
+
+    /* On the status bar for the player whose turn it is, and on the plate of anyone else. */
+    METHOD PRIVATE VOID DrawDebtLands(INPUT piElapsed AS INTEGER):
+        VAR INTEGER owed = mGame:World:PlayerAt(ttMove.seatNumber):Debt.
+        VAR LOGICAL onBar = (ttMove.seatNumber = mGame:World:ActiveSeat AND DominionAsk:DialogOf(mGame) <> DominionDialog:FromSupply).
+        IF onBar AND owed > 0 THEN
+            mRising:DebtLands(piElapsed, ttMove.lengthMs, mTable:DebtX(), DominionLayout:StatusY() + 5, MAXIMUM(owed - ttMove.cardNumber, 0), owed, TRUE).
+        ELSE IF NOT onBar THEN
+            mRising:DebtLands(piElapsed, ttMove.lengthMs, DominionLayout:PlateX() + 150, DominionLayout:PlateY(ttMove.seatNumber) + 23, 0, owed, FALSE).
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawDebtPaid(INPUT piElapsed AS INTEGER):
+        IF ttMove.seatNumber <> mGame:World:ActiveSeat OR DominionAsk:DialogOf(mGame) = DominionDialog:FromSupply THEN RETURN.
+        mRising:DebtPaid(piElapsed, ttMove.lengthMs, mTable:CounterX(3) - 16, mTable:DebtX(), DominionLayout:StatusY() + 5,
+                         ttMove.cardNumber, mGame:World:PlayerAt(ttMove.seatNumber):Debt).
+    END METHOD.
+
+    METHOD PRIVATE VOID DrawEventBought(INPUT piElapsed AS INTEGER):
+        VAR DominionWorld world = mGame:World.
+        VAR INTEGER slot.
+        DO slot = 1 TO world:EventTotal:
+            IF INTEGER(world:EventAt(slot)) = ttMove.cardNumber THEN
+                mRising:EventBought(piElapsed, ttMove.lengthMs, world:EventAt(slot), DominionLayout:EventBox(slot, world:Prophecy <> ?)).
+        END.
+    END METHOD.
 
     /* Fast start and soft landing: from 0 to 1000 for a time from 0 to the length. */
     METHOD PRIVATE INTEGER Eased(INPUT piElapsed AS INTEGER, INPUT piLength AS INTEGER):

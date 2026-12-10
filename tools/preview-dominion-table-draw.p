@@ -56,6 +56,35 @@ DO ON ERROR UNDO, THROW:
     MESSAGE "Painter built in" ETIME "ms".
 
     CASE scenario:
+        WHEN "fxsun" OR WHEN "fxwake" OR WHEN "fxowing" OR WHEN "fxpaying" OR WHEN "fxwind" OR WHEN "fxbought" OR WHEN "fxleap" THEN DO:
+            ui:Choices:Opponents = 2.
+            ui:Choices:ChooseVariant(DominionVariant:RisingSun, NEW SeededRandom(11)).
+            ui:Choices:Apply(game, ui, "TeaHouse,RusticVillage,Poet,RiverShrine,MountainShrine,Kitsune,Ninja,Alley,Rice,Artist").
+            ui:Choices:Animation = DominionAnimation:Full.
+            game:World:ActiveSeat = 1.
+            game:World:Phase = TurnPhase:Buying.
+            game:World:Buys = 2.
+            game:World:Coins = 5.
+            game:World:UseProphecy((IF scenario = "fxwind" THEN ProphecyKind:DivineWind ELSE ProphecyKind:GoodHarvest),
+                                   (IF scenario = "fxwake" OR scenario = "fxwind" THEN 1 ELSE 4)).
+            game:World:AddEvent(EventKind:Foresight).
+            game:World:AddEvent(EventKind:Gather).
+            RUN FillZone(game:World:PlayerAt(1):Hand, "Kitsune,Copper,Copper,Estate").
+            RUN FillZone(game:World:PlayerAt(1):Deck, "Copper,Copper,Copper,Estate,Copper,Silver").
+            IF scenario = "fxpaying" THEN game:World:TakeDebt(1, 4).
+            painter:Render(renderer:LastGrid, game).
+            game:Tick(3000).
+            painter:Render(renderer:LastGrid, game).
+            CASE scenario:
+                WHEN "fxsun" OR WHEN "fxwake" OR WHEN "fxwind" THEN Prophecies:TakeSun(game:World).
+                WHEN "fxowing" THEN game:World:TakeDebt(1, 4).
+                WHEN "fxpaying" THEN Turn:PayDebt(game:World).
+                WHEN "fxbought" THEN Turn:BuyEvent(game:World, EventKind:Foresight).
+                WHEN "fxleap" THEN game:World:PlayerAt(1):Deck:AddCard(INTEGER(CardKind:Ninja)).
+            END CASE.
+            painter:Render(renderer:LastGrid, game).
+            game:Tick(INTEGER(ENTRY(4, SESSION:PARAMETER, "|"))).
+        END.
         WHEN "action" THEN DO:
             RUN FillZone(game:World:PlayerAt(1):Hand, "Militia,Market,Copper,Copper,Silver,Estate,Gold").
             RUN FillZone(game:World:PlayerAt(1):Played, "Village,Smithy").

@@ -16,9 +16,16 @@ Optional entries after the program name: a settings file (`default` for `%APPDAT
 
 ## Rising Sun
 
-The setup screen has a **Variant** switch: Classic is the game described here, Rising Sun adds the expansion. Each variant remembers the kingdom last chosen for it. Rising Sun offers three kingdoms: **Random** (ten Rising Sun cards, the default), **Mixed** (ten drawn from Rising Sun and the classic cards together) and **Heading East**, the rulebook's first suggestion, dealt with the Progress Prophecy.
+The setup screen has a **Variant** switch: Classic is the game described here, Rising Sun adds the expansion. Each variant remembers the kingdom last chosen for it. It has Debt, Shadow, Duration and Command cards, Events, Omens and all fifteen Prophecies, and twenty-five kingdom cards of its own: Litter, Root Cellar, Imperial Envoy, Craftsman, Gold Mine, Change, Artist, Rice, Rice Broker, Aristocrat, Alley, Fishmonger, Ninja, Ronin, Tanuki, Snake Witch, Tea House, Rustic Village, Poet, River Shrine, Mountain Shrine, Kitsune, Samurai, Riverboat and Daimyo. Four more basic game cards, Artisan, Harbinger, Merchant and Poacher, are there for the rulebook's kingdoms. The art is the designer's own (section 14 of `docs/design/dominion-art.md`).
 
-The expansion is being built in stages. So far it has Debt, Shadow cards, Duration and Command cards, Omens with nine of the Prophecies, and twenty-five kingdom cards: Litter, Root Cellar, Imperial Envoy, Craftsman, Gold Mine, Change, Artist, Rice, Rice Broker, Aristocrat, Alley, Fishmonger, Ninja, Ronin, Tanuki, Snake Witch, Tea House, Rustic Village, Poet, River Shrine, Mountain Shrine, Kitsune, Samurai, Riverboat and Daimyo. The art is the designer's own (section 14 of `docs/design/dominion-art.md`). Events and the other six Prophecies are not in yet.
+| Kingdom | What it comes with |
+|---|---|
+| Heading East | the Progress Prophecy |
+| Dawn of an Era | the Kind Emperor Prophecy and the Practice Event |
+| Spring Forward | the Rapid Expansion Prophecy, and Market on the Riverboat |
+| Money to Burn | the Panic Prophecy and the Gather Event |
+| Random (the default) | ten Rising Sun cards and two Events |
+| Mixed | ten from Rising Sun and the classic cards together, and two Events |
 
 **Debt**: some cards give you Debt, and a card may cost Debt instead of coins (Artist costs 8 Debt, so it can be bought with no coins at all). While you owe any Debt you cannot buy. Pay it off at any point in your turn, one coin each, with the PAY DEBT button or B. A card that gains "a card costing up to" some number can never gain one that costs Debt. What each player owes is shown as a red token on their plate.
 
@@ -39,6 +46,28 @@ The expansion is being built in stages. So far it has Debt, Shadow cards, Durati
 | Progress | cards you gain go onto your deck |
 | Rapid Expansion | an Action or Treasure you gain is set aside and played at the start of your next turn |
 | Sickness | at the start of your turn, gain a Curse onto your deck or discard 3 cards |
+| Divine Wind | when the last Sun goes, every kingdom pile is taken away and ten new ones are dealt |
+| Enlightenment | Treasures are Actions too; played in your Action phase one gives +1 Card and +1 Action instead of its coins |
+| Flourishing Trade | cards cost 1 less, and unused Action plays can be used as Buys |
+| Growth | when you gain a Treasure, you gain a cheaper card |
+| Harsh Winter | when you gain a card on your turn, you take the Debt lying on its pile, or else leave 2 Debt there |
+| Panic | a Treasure gives +2 Buys when played, and goes back to its pile when it leaves play |
+
+**Events**: a Rising Sun game may have one or two Events beside the Prophecy. An Event is bought in your Buy phase with a buy and its cost, and does its work at once; it is not a card you keep. After buying one you can play no more Treasures that turn.
+
+| Event | Cost | What it does |
+|---|---|---|
+| Amass | 2 | if you have no Actions in play, gain an Action costing up to 5 |
+| Asceticism | 2 | pay any number of coins to trash that many cards from your hand |
+| Continue | 8 Debt | once a turn: gain a non-Attack Action costing up to 4, go back to your Action phase and play it, +1 Action and +1 Buy |
+| Credit | 2 | gain an Action or Treasure costing up to 8 and take Debt equal to its cost |
+| Foresight | 2 | reveal cards until an Action; it is set aside and comes into your hand at the end of the turn |
+| Gather | 7 | gain a card costing exactly 3, one costing exactly 4 and one costing exactly 5 |
+| Kintsugi | 3 | trash a card from your hand; if you have gained a Gold this game, gain a card costing up to 2 more |
+| Practice | 3 | you may play an Action from your hand twice |
+| Receive Tribute | 5 | if you gained 3 cards this turn, gain up to 3 differently named Actions you have none of in play |
+| Sea Trade | 4 | +1 Card for each Action you have in play, then trash up to that many cards |
+
 
 ## Your name and your choices
 
@@ -60,6 +89,7 @@ The game ends after a turn in which the last Province was taken or a third suppl
 |---|---|
 | click a card in your hand | play it, or pick it when a card asks |
 | click a supply pile | buy it, or gain it when a card asks |
+| click an Event | buy it (Rising Sun) |
 | rest on a card, or right click | see it at full size, always in the same place at the right, below the buttons |
 | click a player's plate | see their cards |
 | click the trash or a discard pile | see what is in it |
@@ -111,15 +141,23 @@ The strengths are measured with `tools/brain-arena.p` (two players): each step o
 
 A strong opponent takes one Chapel in its first turns when there is no Militia or Smithy to open with, and thins its deck without leaving itself short of money. Late in a game a deck of 20 cards or more makes it buy Gardens. It does not seek out Throne Rooms: no rule for buying them beat leaving them alone. When it has one, it doubles the card that does most when played twice.
 
+## The opponents in Rising Sun
+
+They buy Events (all but Continue, whose 8 Debt costs more than it brings), count Flourishing Trade's lower prices and Great Leader's free actions, and take the better Action when a card or Prophecy gives one away. They do not take Debt they could not pay off, which under Panic means none at all, and in a game that has run past 40 turns they buy to run the piles out. Against the same opponent that ignores Events and Prophecies they win about 56 games in 100 with two Events on the table.
+
 ## Animations
 
 Cards slide into play, fly from the deck to your hand, and from the supply to a discard pile with a sparkle. A shuffle riffles, a trashed card crumbles, an emptied pile flashes, a refused click shakes, a Curse arrives in a grey puff, the counters roll to their new numbers, the hand closes up after a card leaves it, the card under the pointer comes in over two frames, and a banner says whose turn it is. When you end your turn your new hand is dealt before the view moves on. The title deals its cards and then a glint crosses its name every few seconds, and the winner gets confetti. The setup screen has Full, Short (twice as fast) and Off.
+
+In Rising Sun a Sun lifts off the Prophecy and flies to whoever took it; the last one brings a banner, THE SUN HAS RISEN; Debt drops onto the counter and coins fly into it when it is paid; a Shadow card leaps up out of the deck; a bought Event is punched and a ghost of it rises; and the Divine Wind sweeps the old kingdom away before the new piles are dealt.
 
 ## Sound
 
 Effects only, with no background music: cards played, drawn, discarded, shuffled and torn up, coins for treasures and a buy, drums for an attack, a clang for a Moat, a sour pair of notes for a curse, a bell for an empty pile and for your turn, knocks for a refused click, and a short flourish for winning or losing. They are timed to the animations, and the computers' draws and shuffles are left out unless you are looking at them. The SOUND button on the table (under HELP AND RULES), the one in the pause menu, or M switches sound off, and `sound.on` and `sound.volume` are shared with the other games.
 
 The sounds are 16 bit, 44.1 kHz WAV files in `src/ProGriddle/Games/Dominion/Sounds`, made by `python tools/gen-dominion-sounds.py`: change the script and run it. `DominionCue` names them, `DominionCues` says when they play and `DominionSounds` loads them.
+
+Rising Sun has a set of its own in `Sounds/Rising`, of koto, taiko, wooden clappers, temple bells, singing bowls and flute, with extra sounds for a Sun, the Prophecy waking, Debt, Events, the Divine Wind and Shadow cards.
 
 ## Not built yet
 
@@ -133,7 +171,8 @@ The sounds are 16 bit, 44.1 kHz WAV files in `src/ProGriddle/Games/Dominion/Soun
 | `DominionUi`, `DominionChoices` | what the screen remembers, and the setup of the next game |
 | `DominionPainter` | draws a screen only when something it shows has changed |
 | `SkilledBrain`, `DominionRating` | a computer player with a strength, and your rating |
-| `DominionEvents`, `DominionEffects` | the rules record what moved, and the effects turn that into timed moves on the game's clock |
+| `DominionEvents`, `DominionEffects`, `RisingAnimations` | the rules record what happened, and the effects turn that into timed moves on the game's clock |
+| `EventEffect`, `Prophecies`, `RisingSense` | what the Events and Prophecies do, and what the computer players make of the Events |
 | `DominionTable`, `DominionDialogs`, `DominionFrontScreens`, `DominionInfoScreens` | the screens |
 | `DominionInput`, `DominionHits` | the mouse and keys |
 | `DominionLayout`, `DominionPages`, `DominionAsk` | where things are, shared by drawing and clicking |

@@ -355,6 +355,11 @@ CLASS ProGriddle.Games.Dominion.DominionTable FINAL:
         RETURN penX.
     END METHOD.
 
+    /* Where the diamond of the Debt counter is, across the status bar, whether or not any is owed now. Its number is 16 to the right. */
+    METHOD PUBLIC INTEGER DebtX():
+        RETURN CounterX(3) + CardText:BigWidth(STRING(mGame:World:Coins), 2) + 17.
+    END METHOD.
+
     METHOD PRIVATE CHARACTER CounterWord(INPUT piCounter AS INTEGER, INPUT piAmount AS INTEGER):
         IF piCounter = 1 THEN RETURN (IF piAmount = 1 THEN "ACTION" ELSE "ACTIONS").
         RETURN (IF piAmount = 1 THEN "BUY" ELSE "BUYS").
